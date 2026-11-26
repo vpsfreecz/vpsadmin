@@ -167,7 +167,7 @@ test('OAuth forgot-password link reaches the recovery form', async ({ page }) =>
   await forgotPassword.click();
 
   await expect(page).toHaveURL(/auth\.vpsadmin\.test\/oauth2\/password-reset/);
-  await expect(page.getByRole('img', { name: 'vpsFree.cz' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'vpsAdmin', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Back to sign in' })).toHaveCSS(
     'text-align',
@@ -259,7 +259,7 @@ test('expired password recovery form offers a new link and sign-in', async ({ pa
   await page.context().clearCookies();
   await page.getByRole('button', { name: 'Change password' }).click();
 
-  await expect(page.getByRole('img', { name: 'vpsFree.cz' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'vpsAdmin', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', {
     name: 'Password recovery could not continue',
   })).toBeVisible();
@@ -270,7 +270,7 @@ test('expired password recovery form offers a new link and sign-in', async ({ pa
   await expect(requestNewLink).toBeVisible();
   await expect(requestNewLink).toHaveAttribute(
     'href',
-    '/oauth2/password-reset?client_id=vpsadmin-webui-test&ui_locales=en',
+    'http://auth.vpsadmin.test/oauth2/password-reset?client_id=vpsadmin-webui-test&ui_locales=en&theme=auto',
   );
   const backToSignIn = page.getByRole('link', { name: 'Back to sign in' });
   await expect(backToSignIn).toBeVisible();
@@ -292,7 +292,7 @@ test('invalid Czech password recovery link stays on the branded page', async ({ 
     { waitUntil: 'domcontentloaded' },
   );
 
-  await expect(page.getByRole('img', { name: 'vpsFree.cz' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'vpsAdmin', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', {
     name: 'V obnovení hesla nejde pokračovat',
   })).toBeVisible();
