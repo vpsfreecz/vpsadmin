@@ -72,7 +72,9 @@ select:
   - api/db/seeds/**
   - api/lib/vpsadmin.rb
   - api/lib/vpsadmin/api.rb
+  - api/lib/vpsadmin/api/i18n/catalog.rb
   - api/lib/vpsadmin/api/plugin/**
+  - api/models/sys_config.rb
   - api/db/schema.rb
   layers:
   - mock
@@ -1045,6 +1047,11 @@ select:
   - user-namespace
   - vps-clone-descendants
   - vps-migrate
+- id: oauth-appearance-source-test
+  paths:
+  - tools/oauth-appearance-test.cjs
+  cases:
+  - webui#auth
 - id: authentication-runtime
   paths:
   - api/lib/vpsadmin/api/authentication/**

@@ -34,6 +34,12 @@ function auth() {
   };
   const view = (variant, language, values, extra = {}) => ({ ...extra, headers: { 'content-type': 'text/html', ...extra.headers }, body: renderAuthView(variant, language, values) });
   const languageFor = (req) => req.query.ui_locales === 'cs' ? 'cs' : 'en';
+  const recoveryTheme = (theme) => assert.ok(['light', 'dark', 'auto'].includes(theme));
+  const recoveryQuery = (query) => {
+    if (Object.hasOwn(query, 'theme')) recoveryTheme(query.theme);
+    const { theme, ...values } = query;
+    return values;
+  };
   const routes = [
     { id: 'auth.completed', method: 'GET', path: '/_auth/oauth2/authorize', query: oauthQuery,
       headers: { cookie: (value) => value?.includes(`vpsadmin_password_recovery_completed=${fixtures.passwordRecovery.completionToken}`) },
@@ -54,8 +60,11 @@ function auth() {
     } },
     { id: 'auth.recovery-request', method: 'GET', path: '/oauth2/password-reset', min: 3, max: 10,
       query: (query) => {
-        for (const key of Object.keys(query)) assert.ok(['client_id', 'ui_locales', 'identifier'].includes(key));
-        if (query.identifier) assert.equal(query.identifier, fixtures.admin.username);
+        const values = recoveryQuery(query);
+        for (const key of Object.keys(values)) assert.ok(['client_id', 'ui_locales', 'identifier'].includes(key));
+        if (Object.hasOwn(values, 'client_id')) assert.equal(values.client_id, 'vpsadmin-webui-test');
+        if (Object.hasOwn(values, 'ui_locales')) assert.ok(['en', 'cs'].includes(values.ui_locales));
+        if (Object.hasOwn(values, 'identifier')) assert.ok(['', fixtures.admin.username].includes(values.identifier));
       },
       response: (req) => {
         let response = view('recovery-request', languageFor(req));
@@ -63,21 +72,38 @@ function auth() {
         return response;
       } },
     { id: 'auth.recovery-submit', method: 'POST', path: '/oauth2/password-reset', body: (body) => {
-      assert.match(body.identifier, /^unknown-default-\d+@example\.test$/); assert.ok(body.csrf_token);
+      assert.deepEqual(Object.keys(body).sort(), ['client_id', 'csrf_token', 'identifier', 'theme', 'ui_locales']);
+      recoveryTheme(body.theme);
+      assert.match(body.identifier, /^unknown-default-\d+@example\.test$/); assert.match(body.csrf_token, /\S/);
       assert.equal(body.client_id, 'vpsadmin-webui-test');
+      assert.equal(body.ui_locales, 'en');
     }, response: view('recovery-sent', 'en') },
     { id: 'auth.recovery-password', method: 'GET', path: '/oauth2/password-reset/password', min: 2, max: 3,
-      query: (query) => { for (const key of Object.keys(query)) assert.ok(['client_id', 'ui_locales'].includes(key)); },
+      query: (query) => {
+        const values = recoveryQuery(query);
+        for (const key of Object.keys(values)) assert.ok(['client_id', 'ui_locales'].includes(key));
+        if (Object.hasOwn(values, 'client_id')) assert.equal(values.client_id, 'vpsadmin-webui-test');
+        if (Object.hasOwn(values, 'ui_locales')) assert.equal(values.ui_locales, 'en');
+      },
       headers: { cookie: (value) => value?.includes(`vpsadmin_password_recovery=${fixtures.passwordRecovery.formToken}`) },
       response: view('recovery-password', 'en', { CSRF: 'fixture-recovery-csrf' }) },
     { id: 'auth.recovery-expired', method: 'POST', path: '/oauth2/password-reset/password',
       query: { client_id: 'vpsadmin-webui-test', ui_locales: 'en' }, headers: { cookie: (value) => !value?.includes('vpsadmin_password_recovery=') },
-      body: { csrf_token: 'fixture-recovery-csrf', new_password: 'new-password-one', repeat_new_password: 'new-password-one', sign_out_all: '1' },
+      body: (body) => {
+        recoveryTheme(body.theme);
+        const { theme, ...values } = body;
+        assert.deepEqual(values, { csrf_token: 'fixture-recovery-csrf', new_password: 'new-password-one', repeat_new_password: 'new-password-one', sign_out_all: '1' });
+      },
       response: view('recovery-expired', 'en', {}, { status: 400 }) },
-    { id: 'auth.recovery-link', method: 'GET', path: '/oauth2/password-reset/continue', query: { client_id: 'vpsadmin-webui-test', ui_locales: 'cs' },
+    { id: 'auth.recovery-link', method: 'GET', path: '/oauth2/password-reset/continue',
+      query: (query) => assert.deepEqual(recoveryQuery(query), { client_id: 'vpsadmin-webui-test', ui_locales: 'cs' }),
       response: view('recovery-landing', 'cs') },
     { id: 'auth.recovery-link-rejected', method: 'POST', path: '/oauth2/password-reset/continue', query: { client_id: 'vpsadmin-webui-test', ui_locales: 'cs' },
-      body: (body) => { assert.equal(body.token, 'invalid-token'); assert.ok(body.csrf_token); }, response: view('recovery-invalid', 'cs') },
+      body: (body) => {
+        assert.deepEqual(Object.keys(body).sort(), ['csrf_token', 'theme', 'token']);
+        recoveryTheme(body.theme);
+        assert.equal(body.token, 'invalid-token'); assert.match(body.csrf_token, /\S/);
+      }, response: view('recovery-invalid', 'cs') },
     { id: 'auth.public-stats', method: 'GET', path: '/v7.0/cluster/public_stats', min: 2, max: 40, response: { json: ok({ cluster: { user_count: 2, vps_count: 0, ipv4_left: 10 } }) } },
     { id: 'auth.public-nodes', method: 'GET', path: '/v7.0/nodes/public_status', min: 2, max: 40, response: { json: ok({ nodes: [] }) } },
     { id: 'auth.news', method: 'GET', path: '/v7.0/news_logs', min: 1, max: 40,

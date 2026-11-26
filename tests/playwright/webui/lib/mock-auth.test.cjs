@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
 const { Scenario } = require('./mock-api.cjs');
-const { withSession } = require('./mock/session.cjs');
+const { renderAuthView, withSession } = require('./mock/session.cjs');
 const { auth } = require('./mock/scenarios/auth.cjs');
 
 const productRoot = process.env.VPSADMIN_WEBUI_AUTH_SOURCE_ROOT;
@@ -92,6 +92,107 @@ test('auth freshness rejects drift or removal of each generated source and view'
   }
 });
 
+function recoveryRequests() {
+  return [
+    { get: 'auth.recovery-request', post: 'auth.recovery-submit', view: 'recovery-request', language: 'en',
+      url: '/oauth2/password-reset?client_id=vpsadmin-webui-test&ui_locales=en&identifier=fixture-admin',
+      fields: { identifier: 'unknown-default-123@example.test' } },
+    { get: 'auth.recovery-password', post: 'auth.recovery-expired', view: 'recovery-password', language: 'en',
+      url: '/oauth2/password-reset/password?client_id=vpsadmin-webui-test&ui_locales=en',
+      fields: { new_password: 'new-password-one', repeat_new_password: 'new-password-one', sign_out_all: '1' },
+      headers: { cookie: 'vpsadmin_password_recovery=fixture-recovery-form' } },
+    { get: 'auth.recovery-link', post: 'auth.recovery-link-rejected', view: 'recovery-landing', language: 'cs',
+      url: '/oauth2/password-reset/continue?client_id=vpsadmin-webui-test&ui_locales=cs', fields: { token: 'invalid-token' } },
+  ].map((entry) => {
+    const html = renderAuthView(entry.view, entry.language, { CSRF: 'fixture-recovery-csrf' });
+    const form = html.match(/<form\b[^>]*action="([^"]+)"[^>]*method="post"[^>]*>([\s\S]*?)<\/form>/);
+    assert.ok(form, `Missing generated recovery form: ${entry.view}`);
+    const hidden = [...form[2].matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)"[^>]*>/g)];
+    assert.equal(hidden.filter((input) => input[1] === 'theme').length, 1);
+    assert.match(form[2], /name="theme" value="auto" data-appearance-field/);
+    return { ...entry, action: form[1].replaceAll('&amp;', '&'),
+      body: { ...Object.fromEntries(hidden.map((input) => [input[1], input[2]])), ...entry.fields } };
+  });
+}
+
+test('generated OAuth recovery links accept empty or populated scalar identifiers', async () => {
+  const definition = auth();
+  const route = definition.routes.find((candidate) => candidate.id === 'auth.recovery-request');
+  for (const [view, user] of [['oauth-credentials', ''], ['oauth-completed', ''], ['oauth-invalid', definition.fixtures.admin.username]]) {
+    const html = renderAuthView(view, 'en', { USER: user });
+    const link = html.match(/<a data-appearance-link href="([^"]+)">Forgot your password\?<\/a>/);
+    assert.ok(link, `Missing generated recovery link: ${view}`);
+    const url = new URL(link[1].replaceAll('&amp;', '&'), 'http://auth.vpsadmin.test');
+    assert.equal(url.searchParams.get('identifier'), user);
+    url.searchParams.set('theme', 'auto');
+    const scenario = new Scenario('recovery-link', { routes: [route] });
+    const response = await scenario.dispatch({ method: 'GET', url: url.href });
+    assert.equal(response.status, 200);
+    assert.match(response.body, /Reset your password/);
+    assert.equal(scenario.result().rejected, 0);
+    assert.equal(scenario.result().counts[route.id], 1);
+  }
+  for (const suffix of ['identifier=other', 'identifier=&identifier=', 'identifier=fixture-admin&identifier=fixture-admin', 'identifier[]=', 'unexpected=1']) {
+    const scenario = new Scenario('recovery-link', { routes: [route] });
+    assert.equal((await scenario.dispatch({ method: 'GET', url: `/oauth2/password-reset?client_id=vpsadmin-webui-test&ui_locales=en&theme=auto&${suffix}` })).status, 599);
+    assert.equal(scenario.result().counts[route.id], 0);
+  }
+});
+
+test('recovery fixtures accept the generated forms and only bounded scalar themes', async () => {
+  const definition = auth();
+  for (const entry of recoveryRequests()) {
+    const get = definition.routes.find((route) => route.id === entry.get);
+    const post = definition.routes.find((route) => route.id === entry.post);
+    const dispatch = async (route, url, body, headers = entry.headers || {}) => {
+      const scenario = new Scenario('recovery', { routes: [route] });
+      const response = await scenario.dispatch({ method: route.method, url, headers,
+        rawBody: body === undefined ? '' : new URLSearchParams(body).toString() });
+      assert.equal(scenario.result().rejected, response.status === 599 ? 1 : 0);
+      assert.equal(scenario.result().counts[route.id], response.status === 599 ? 0 : 1);
+      return response;
+    };
+    assert.equal((await dispatch(get, entry.url)).status, 200);
+    for (const theme of ['auto', 'light', 'dark']) {
+      assert.equal((await dispatch(get, `${entry.url}&theme=${theme}`)).status, 200);
+      const response = await dispatch(post, entry.action, { ...entry.body, theme }, { 'content-type': 'application/x-www-form-urlencoded' });
+      assert.equal(response.status, entry.post === 'auth.recovery-expired' ? 400 : 200);
+    }
+    for (const suffix of ['theme=', 'theme=invalid', 'theme=auto&theme=dark', 'theme[]=auto',
+      'unexpected=1', 'client_id=foreign', 'ui_locales=invalid']) {
+      assert.equal((await dispatch(get, `${entry.url}&${suffix}`)).status, 599, `${entry.get}: ${suffix}`);
+    }
+    for (const theme of [undefined, '', 'invalid', null, false, ['auto'], { value: 'auto' }]) {
+      const body = { ...entry.body, theme };
+      if (theme === undefined) delete body.theme;
+      const scenario = new Scenario('recovery', { routes: [post] });
+      assert.equal((await scenario.dispatch({ method: 'POST', url: entry.action,
+        headers: { 'content-type': 'application/json' }, rawBody: JSON.stringify(body) })).status, 599);
+    }
+    for (const key of Object.keys(entry.body)) {
+      const body = { ...entry.body };
+      delete body[key];
+      assert.equal((await dispatch(post, entry.action, body, { 'content-type': 'application/x-www-form-urlencoded' })).status, 599, `${entry.post}: missing ${key}`);
+    }
+    const encoded = new URLSearchParams(entry.body);
+    for (const extra of ['theme=dark', 'theme[]=auto', 'unexpected=1']) {
+      const scenario = new Scenario('recovery', { routes: [post] });
+      assert.equal((await scenario.dispatch({ method: 'POST', url: entry.action,
+        headers: { 'content-type': 'application/x-www-form-urlencoded' }, rawBody: `${encoded}&${extra}` })).status, 599);
+    }
+    for (const key of Object.keys(entry.body).filter((key) => key !== 'theme')) {
+      assert.equal((await dispatch(post, entry.action, { ...entry.body, [key]: key === 'csrf_token' ? '' : 'wrong' }, { 'content-type': 'application/x-www-form-urlencoded' })).status, 599, `${entry.post}: changed ${key}`);
+      const scenario = new Scenario('recovery', { routes: [post] });
+      assert.equal((await scenario.dispatch({ method: 'POST', url: entry.action,
+        headers: { 'content-type': 'application/x-www-form-urlencoded' }, rawBody: `${encoded}&${key}=${entry.body[key]}` })).status, 599, `${entry.post}: duplicate ${key}`);
+    }
+    for (const suffix of ['?unexpected=1', '&theme=auto', '&client_id=foreign']) {
+      const url = `${entry.action}${entry.action.includes('?') ? suffix.replace('?', '&') : suffix.replace('&', '?')}`;
+      assert.equal((await dispatch(post, url, entry.body, { 'content-type': 'application/x-www-form-urlencoded' })).status, 599);
+    }
+  }
+});
+
 test('auth journey preserves actual rendered forms/JS and finite session/recovery hand-offs', async () => {
   const definition = auth();
   const scenario = new Scenario('auth', withSession(definition));
@@ -111,20 +212,20 @@ test('auth journey preserves actual rendered forms/JS and finite session/recover
   const reset = await call('POST', '/_auth/oauth2/authorize', { ...query, user: definition.fixtures.requiredPasswordReset.username, password: definition.fixtures.requiredPasswordReset.password });
   assert.match(reset.body, /value="fixture-password-reset"/);
   assert.equal(/OpenStruct|\$2a\$/.test(reset.body), false, 'Synthetic render context was not replaced by the scenario hand-off');
-  for (const suffix of ['', '?client_id=vpsadmin-webui-test&ui_locales=en', '?identifier=fixture-admin']) {
+  for (const suffix of ['', '?client_id=vpsadmin-webui-test&ui_locales=en&theme=auto', '?identifier=fixture-admin&theme=dark']) {
     const page = await call('GET', `/oauth2/password-reset${suffix}`);
     assert.match(page.body, /Reset your password/);
     if (suffix.includes('identifier')) assert.match(page.body, /value="fixture-admin"/);
   }
-  await call('POST', '/oauth2/password-reset', { identifier: 'unknown-default-123@example.test', csrf_token: 'fixture-csrf', client_id: 'vpsadmin-webui-test' });
+  await call('POST', '/oauth2/password-reset', { identifier: 'unknown-default-123@example.test', csrf_token: 'fixture-csrf', client_id: 'vpsadmin-webui-test', ui_locales: 'en', theme: 'auto' });
   await call('GET', '/oauth2/password-reset/password', undefined, { cookie: 'vpsadmin_password_recovery=fixture-recovery-form' });
-  await call('GET', '/oauth2/password-reset/password?client_id=vpsadmin-webui-test&ui_locales=en', undefined, { cookie: 'vpsadmin_password_recovery=fixture-recovery-form' });
-  const expired = await call('POST', '/oauth2/password-reset/password?client_id=vpsadmin-webui-test&ui_locales=en', { csrf_token: 'fixture-recovery-csrf', new_password: 'new-password-one', repeat_new_password: 'new-password-one', sign_out_all: '1' });
+  await call('GET', '/oauth2/password-reset/password?client_id=vpsadmin-webui-test&ui_locales=en&theme=light', undefined, { cookie: 'vpsadmin_password_recovery=fixture-recovery-form' });
+  const expired = await call('POST', '/oauth2/password-reset/password?client_id=vpsadmin-webui-test&ui_locales=en', { csrf_token: 'fixture-recovery-csrf', new_password: 'new-password-one', repeat_new_password: 'new-password-one', sign_out_all: '1', theme: 'auto' });
   assert.equal(expired.status, 400);
   assert.match(expired.body, /This password recovery session is no longer valid/);
-  const landing = await call('GET', '/oauth2/password-reset/continue?client_id=vpsadmin-webui-test&ui_locales=cs');
+  const landing = await call('GET', '/oauth2/password-reset/continue?client_id=vpsadmin-webui-test&ui_locales=cs&theme=auto');
   assert.match(landing.body, /window.location.hash.slice\(1\)/);
-  await call('POST', '/oauth2/password-reset/continue?client_id=vpsadmin-webui-test&ui_locales=cs', { token: 'invalid-token', csrf_token: 'fixture-csrf' });
+  await call('POST', '/oauth2/password-reset/continue?client_id=vpsadmin-webui-test&ui_locales=cs', { token: 'invalid-token', csrf_token: 'fixture-csrf', theme: 'auto' });
   for (let count = 0; count < 2; count += 1) {
     await call('GET', '/v7.0/cluster/public_stats');
     await call('GET', '/v7.0/nodes/public_status');

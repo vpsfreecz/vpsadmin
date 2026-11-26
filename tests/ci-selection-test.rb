@@ -16,6 +16,28 @@ class CiTestSelectionTest < Minitest::Test
     selector.select(paths).to_h
   end
 
+  def test_global_configuration_and_catalog_keep_shared_consumers
+    expected = (selector.inventory.core_ids + selector.inventory.ids_for_layers(%w[mock wire])).uniq.sort
+    %w[api/models/sys_config.rb api/lib/vpsadmin/api/i18n/catalog.rb].each do |path|
+      result = selected(path)
+      assert_equal 'selected', result.fetch('mode')
+      assert_empty result.fetch('unknown_paths')
+      assert_equal expected, result.fetch('required_ids')
+      assert_equal ['shared-environment'], result.fetch('matched_rules').map { |rule| rule.fetch('rule') }
+    end
+  end
+
+  def test_oauth_appearance_source_test_keeps_its_browser_consumer
+    result = selected('tools/oauth-appearance-test.cjs')
+    assert_equal 'selected', result.fetch('mode')
+    assert_empty result.fetch('unknown_paths')
+    assert_equal ['webui#auth'], result.fetch('required_ids')
+    assert_empty result.fetch('required_by_layer').fetch('backend')
+    assert_empty result.fetch('required_by_layer').fetch('wire')
+    assert_equal ['tools/oauth-appearance-extra-test.cjs'],
+                 selected('tools/oauth-appearance-extra-test.cjs').fetch('unknown_paths')
+  end
+
   def test_snapshot_removal_keeps_its_physical_case_and_private_browser_consumer
     physical = 'storage/dataset-snapshot-removal'
     assert_equal [physical], selected('tests/suite/storage/dataset-snapshot-removal.nix').fetch('required_ids')
