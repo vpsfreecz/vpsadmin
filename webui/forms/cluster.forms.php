@@ -7,6 +7,7 @@ function cluster_header()
     $return_url = urlencode($_SERVER['REQUEST_URI']);
 
     $xtpl->sbar_add(_("VPS overview"), '?page=cluster&action=vps');
+    vps_evidence_sidebar(false);
     $xtpl->sbar_add(_("System config"), '?page=cluster&action=sysconfig');
     $xtpl->sbar_add(_("Register new node"), '?page=cluster&action=newnode');
     $xtpl->sbar_add(_("Manage OS templates"), '?page=cluster&action=templates');

@@ -50,18 +50,20 @@ function vps_pressure_history_page($vps): void
         $xtpl->form_add_select(_('Period') . ':', 'pressure_days', ['7' => _('Last 7 days'), '30' => _('Last 30 days')], $days);
         $xtpl->form_out(_('Show'));
         $xtpl->table_title(_('History'));
-        foreach ([_('Date (UTC)'), _('Recorded time'), _('Observation')] as $label) {
-            $xtpl->table_add_category(h($label));
-        }
+        $xtpl->table_add_category('<span title="' . h(_('Local date at the start of the UTC day.')) . '">' . h(_('Date')) . '</span>');
+        $xtpl->table_add_category(h(_('Recorded time')));
         foreach ($rows as $item) {
             $row = vps_incident_attributes($item);
-            $xtpl->table_td(h($row['id']));
+            $date = '<time datetime="' . h($row['from_at']) . '">' . h(tolocaltz($row['from_at'], 'Y-m-d')) . '</time>';
+            if ($row['partial_day'] === true) {
+                $date .= '<br>' . h(_('In progress'));
+            }
+            $xtpl->table_td($date);
             $xtpl->table_td($row['recorded_us'] === null ? h(_('No recorded data')) : vps_evidence_duration($row['recorded_us']));
-            $xtpl->table_td($row['partial_day'] === true ? h(_('Today (partial day)')) : '');
             $xtpl->table_tr();
         }
         $xtpl->table_td(h(_('Recorded time')), false, false, 1);
-        $xtpl->table_td($meta['total_recorded_us'] === null ? h(_('No recorded data')) : vps_evidence_duration($meta['total_recorded_us']), false, false, 2);
+        $xtpl->table_td($meta['total_recorded_us'] === null ? h(_('No recorded data')) : vps_evidence_duration($meta['total_recorded_us']));
         $xtpl->table_tr();
         $xtpl->table_out();
         if ($meta['ownership_limited'] === true) {

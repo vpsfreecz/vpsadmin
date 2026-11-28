@@ -22,11 +22,16 @@ function vps_evidence_url(array $params = []): string
     return '?' . http_build_query(['page' => 'vps_evidence'] + $params, '', '&', PHP_QUERY_RFC3986);
 }
 
-function vps_evidence_sidebar(): void
+function vps_evidence_sidebar(bool $withIcon = true): void
 {
     global $xtpl;
     if (vps_evidence_resource()) {
-        $xtpl->sbar_add(_('Memory pressure'), vps_evidence_url(), 'vps-evidence.menu');
+        $label = h(_('VPS issues'));
+        $xtpl->sbar_add(
+            ($withIcon ? '<img src="template/icons/vps_ip_list.png" title="' . $label . '" /> ' : '') . $label,
+            vps_evidence_url(),
+            'vps-evidence.menu'
+        );
     }
 }
 
@@ -41,6 +46,10 @@ function vps_evidence_params($input = null): array
             throw new InvalidArgumentException();
         }
         $value = $_GET[$field];
+        // Nullable resource SELECTs use zero for their all-items option.
+        if (in_array($field, ['node', 'location', 'environment'], true) && $value === '0') {
+            continue;
+        }
         if (!is_string($value) || !ctype_digit($value) || filter_var($value, FILTER_VALIDATE_INT) === false
             || (int) $value < ($field === 'offset' ? 0 : 1) || ($field === 'limit' && (int) $value > 100)) {
             throw new InvalidArgumentException();
@@ -58,7 +67,10 @@ function vps_evidence_params($input = null): array
 
 function vps_evidence_date($value): string
 {
-    return $value === null ? h(_('Not available')) : h(tolocaltz($value, 'Y-m-d H:i:s.u P'));
+    if ($value === null) {
+        return h(_('Not available'));
+    }
+    return '<time datetime="' . h($value) . '">' . h(tolocaltz($value)) . '</time>';
 }
 
 function vps_evidence_bool($value): string
@@ -74,24 +86,18 @@ function vps_evidence_fact($label, $value): string
 function vps_evidence_details(array $row): string
 {
     $seconds = static fn($value) => $value === null ? h(_('Not available')) : h(sprintf(_('%s s'), $value));
-    $credit = $row['credit_us'] === null ? h(_('Not available'))
-        : h(sprintf(_('%s s'), incident_evidence_seconds($row['credit_us'])));
-    $observation = ['no_data' => _('No observations'), 'fresh' => _('Fresh observation'), 'stale' => _('Stale observation')];
-    $qualification = ['qualified' => _('Qualified'), 'ineligible' => _('Ineligible'), 'unknown' => _('Unknown')];
-    $facts = vps_evidence_fact(_('Recorded time'), $credit)
+    $facts = vps_evidence_fact(_('Recorded time'), vps_evidence_recorded_time($row))
         . vps_evidence_fact(_('Window start'), vps_evidence_date($row['window_from']))
         . vps_evidence_fact(_('Window end'), vps_evidence_date($row['window_to']))
         . vps_evidence_fact(_('Window length'), $seconds($row['window_seconds']))
-        . vps_evidence_fact(_('Reporting threshold'), $seconds($row['threshold_seconds']))
+        . vps_evidence_fact(_('Reporting threshold'), h(vps_evidence_threshold_text($row) ?? _('Unavailable')))
         . vps_evidence_fact(_('Repeat period'), $seconds($row['repeat_seconds']))
-        . vps_evidence_fact(_('Observation'), h($observation[$row['observation_state']] ?? _('Unknown')))
-        . vps_evidence_fact(_('Qualification'), h($qualification[$row['qualification'] ?? 'unknown'] ?? _('Unknown')))
         . vps_evidence_fact(_('Last observed'), vps_evidence_date($row['last_observed_at']))
-        . vps_evidence_fact(_('Observation age'), $seconds($row['observation_age_seconds']))
         . vps_evidence_fact(_('Incident reporting enabled'), vps_evidence_bool($row['reporting_enabled']))
-        . vps_evidence_fact(_('Current observations meet reporting criteria'), vps_evidence_bool($row['report_eligible']))
-        . vps_evidence_fact(_('Report due'), vps_evidence_bool($row['report_due']))
         . vps_evidence_fact(_('Last incident'), vps_evidence_date($row['last_incident_at']));
+    if ($row['configuration_valid'] !== true) {
+        $facts .= vps_evidence_fact(_('Configuration'), h(_('Invalid configuration')));
+    }
     $measurement = incident_evidence_measurement($row['measurement']);
     $quantity = incident_evidence_quantity($row['peak_value'], $row['peak_unit']);
     $peak = $measurement !== null && $quantity !== null
@@ -103,9 +109,20 @@ function vps_evidence_details(array $row): string
     $facts .= vps_evidence_fact(_('Condition'), h($condition !== null && $quantity !== null && $operator !== null
         ? sprintf($operator, $condition, $quantity) : _('Not available')));
     $vps = vps_incident_attributes($row['vps']);
-    return '<details><summary>' . h(_('Details')) . '</summary><dl>' . $facts . '</dl></details>'
+    return '<details><summary>' . h(_('Details')) . '</summary><dl>' . $facts . '</dl>'
         . '<a href="' . h(vps_incident_history_url((object) ['id' => (int) $vps['id']])) . '">'
-        . h(_('Incident history')) . '</a>';
+        . h(_('Incident history')) . '</a></details>';
+}
+
+function vps_evidence_recorded_time(array $row): string
+{
+    if ($row['configuration_valid'] !== true) {
+        return h(_('Unavailable'));
+    }
+    if ($row['credit_us'] === 0 && $row['observation_state'] === 'no_data') {
+        return h(_('No observations'));
+    }
+    return vps_evidence_duration($row['credit_us']);
 }
 
 function vps_evidence_duration($value): string
@@ -124,17 +141,31 @@ function vps_evidence_period($seconds): string
         : sprintf(_('Last %s s'), $seconds));
 }
 
-function vps_evidence_threshold(array $row): string
+function vps_evidence_threshold_text(array $row): ?string
 {
     $threshold = $row['threshold_seconds'];
     if ($threshold === null || $threshold <= 0 || $row['credit_us'] === null || $row['configuration_valid'] !== true) {
+        return null;
+    }
+    return sprintf(_('%s s'), incident_evidence_seconds($row['credit_us']) . '/' . $threshold);
+}
+
+function vps_evidence_threshold(array $row): string
+{
+    $value = vps_evidence_threshold_text($row);
+    if ($value === null) {
         return h(_('Unavailable'));
     }
+    $threshold = $row['threshold_seconds'];
     $duration = incident_evidence_seconds($row['credit_us']);
+    if ($row['credit_us'] === 0 && $row['observation_state'] === 'no_data') {
+        return h($value);
+    }
     $label = sprintf(_('%s s recorded / %s s threshold; %s'), $duration, $threshold, strip_tags(vps_evidence_period($row['window_seconds'])));
     $ratio = min(1, max(0, $row['credit_us'] / ($threshold * 1000000)));
-    return '<meter min="0" max="1" value="' . h((string) $ratio) . '" aria-label="' . h($label)
-        . '" aria-valuetext="' . h($label) . '">' . h($label) . '</meter><br>' . vps_evidence_duration($threshold * 1000000);
+    $color = $ratio >= 0.8 ? 'danger' : 'warning';
+    return '<meter class="vps-evidence-meter ' . $color . '" min="0" max="1" value="' . h((string) $ratio) . '" aria-label="' . h($label)
+        . '" aria-valuetext="' . h($label) . '">' . h($label) . '</meter><br>' . h($value);
 }
 
 function vps_evidence_cells(array $row): array
@@ -149,27 +180,9 @@ function vps_evidence_cells(array $row): array
         $cells[] = $node ? node_link((object) ['id' => (int) $node['id'], 'domain_name' => h($node['domain_name'] ?? '')]) : '-';
     }
     $cells[] = '<span data-vpsadmin-doc-id="vps-evidence.signal">' . h($row['signal'] === 'rtnl_latency' ? _('Memory pressure') : $row['label']) . '</span>';
-    $cells[] = vps_evidence_duration($row['credit_us']);
+    $cells[] = vps_evidence_recorded_time($row);
     $cells[] = vps_evidence_period($row['window_seconds']);
     $cells[] = vps_evidence_threshold($row);
-    $states = [];
-    if ($row['configuration_valid'] !== true) {
-        $states[] = _('Invalid configuration');
-    } elseif ($row['credit_us'] === null) {
-        $states[] = _('Unavailable');
-    } else {
-        $observations = ['no_data' => _('No observations'), 'fresh' => _('Fresh observation'), 'stale' => _('Stale observation')];
-        $states[] = $observations[$row['observation_state']] ?? _('Unknown');
-        if ($row['window_complete'] !== true) {
-            $states[] = _('Incomplete observations');
-        }
-        if ($row['reporting_enabled'] === false) {
-            $states[] = _('Reporting disabled');
-        }
-    }
-    $cells[] = implode('<br>', array_map('h', $states)) . '<br>' . h(_('Last observed')) . ': ' . vps_evidence_date($row['last_observed_at']);
-    $cells[] = '<a href="?page=adminvps&amp;action=evidence&amp;veid=' . $id . '">' . h(_('Details')) . '</a>'
-        . vps_evidence_details($row);
     return $cells;
 }
 
@@ -226,10 +239,10 @@ function vps_evidence_footer(array $meta, array $params, int $columns): void
 function vps_evidence_page($vps = null): void
 {
     global $xtpl;
-    $xtpl->title(_('Memory pressure'));
+    $xtpl->title(_('VPS issues'));
     $resource = vps_evidence_resource($vps === null ? null : $vps->id);
     if (!$resource) {
-        $xtpl->perex(_('Memory pressure data is unavailable.'), '');
+        $xtpl->perex(_('VPS issue data is unavailable.'), '');
         return;
     }
     try {
@@ -246,21 +259,24 @@ function vps_evidence_page($vps = null): void
         if ($vps === null) {
             vps_evidence_filter_form($resource->index->getParameters('input'), $params);
         }
-        $xtpl->table_title(_('Memory pressure'));
+        $xtpl->table_title(_('VPS issues'));
         $headers = [_('VPS')];
         if (isAdmin()) {
             $headers[] = _('User');
             $headers[] = _('Node');
         }
-        array_push($headers, _('Issue'), _('Recorded time'), _('Period'), _('Reporting threshold'), _('Observation'), _('Details'));
+        array_push($headers, _('Issue'), _('Recorded time'), _('Period'), _('Reporting threshold'));
         foreach ($headers as $label) {
             $xtpl->table_add_category(h($label));
         }
         foreach ($rows as $row) {
-            foreach (vps_evidence_cells(vps_incident_attributes($row)) as $cell) {
+            $attributes = vps_incident_attributes($row);
+            foreach (vps_evidence_cells($attributes) as $cell) {
                 $xtpl->table_td($cell);
             }
             $xtpl->table_tr();
+            $xtpl->table_td(vps_evidence_details($attributes), false, false, count($headers));
+            $xtpl->table_tr(false, 'vps-evidence-details-row', 'vps-evidence-details-row');
         }
         if (count($rows) === 0) {
             $xtpl->table_td(h($meta['configuration_valid'] === true ? _('No recorded time matches these filters.') : _('Invalid configuration')), false, false, count($headers));
@@ -270,13 +286,14 @@ function vps_evidence_page($vps = null): void
             vps_evidence_footer($meta, $params, count($headers));
         }
         $xtpl->table_out();
-        $xtpl->parsed_blocks['main.table'] .= '<p>' . h(_('Read at')) . ': ' . vps_evidence_date($meta['read_at']) . '</p></section>';
+        $xtpl->parsed_blocks['main.table'] .= '<p>' . h(_('Time zone')) . ': ' . h(date_default_timezone_get()) . '</p>';
+        $xtpl->parsed_blocks['main.table'] .= '</section>';
         if ($vps !== null) {
             vps_pressure_history_page($vps);
         }
     } catch (InvalidArgumentException $e) {
         $xtpl->perex(_('Invalid filter value.'), '');
     } catch (\HaveAPI\Client\Exception\Base|RuntimeException $e) {
-        $xtpl->perex(_('Unable to load memory pressure data.'), '');
+        $xtpl->perex(_('Unable to load VPS issue data.'), '');
     }
 }

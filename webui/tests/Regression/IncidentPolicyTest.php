@@ -453,6 +453,7 @@ final class IncidentPolicyTest extends TestCase
         self::assertSame(0, $xpath->query('//*[@name="incident_enforcement_enabled"]')->length);
         self::assertSame(1, $xpath->query('//select[@name="incident_policy"]')->length);
         self::assertSame(1, $xpath->query('//select[@name="incident_status"]')->length);
+        self::assertSame('Issue status:', trim($xpath->query('//select[@name="incident_status"]/ancestor::tr/td[1]')->item(0)->textContent));
         self::assertSame(['incident_policy' => 'alpha', 'incident_status' => 'warning'], vps_incident_list_filters($input));
     }
 

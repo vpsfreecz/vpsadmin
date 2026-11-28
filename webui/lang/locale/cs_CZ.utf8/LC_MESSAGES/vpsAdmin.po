@@ -254,7 +254,7 @@ msgstr "Zobrazit"
 
 #: forms/admin_incidents.forms.php forms/dns.forms.php
 #: forms/incident_policy.forms.php forms/incidents.forms.php
-#: forms/vps_evidence.forms.php lib/functions.lib.php
+#: lib/functions.lib.php
 msgid "Unknown"
 msgstr "Neznámý"
 
@@ -1382,8 +1382,8 @@ msgstr "Maximální počet dní překročení kvóty datasetu (refquota)"
 
 #: forms/dataset.forms.php forms/monitoring.forms.php forms/outage.forms.php
 #: forms/security_advisory.forms.php forms/users.forms.php
-#: pages/page_lifetimes.php pages/page_networking.php
-#: pages/page_transactions.php
+#: forms/vps_pressure_history.forms.php pages/page_lifetimes.php
+#: pages/page_networking.php pages/page_transactions.php
 msgid "Date"
 msgstr "Datum"
 
@@ -2273,6 +2273,10 @@ msgstr "Počet hlášení incidentů dosáhl limitu pro vypnutí VPS"
 #: forms/incident_policy.forms.php
 msgid "Too many incident reports: warning limit reached"
 msgstr "Počet hlášení incidentů dosáhl limitu pro upozornění"
+
+#: forms/incident_policy.forms.php
+msgid "Issue status"
+msgstr "Status problému"
 
 #: forms/incident_policy.forms.php
 msgctxt "incident-policy-column"
@@ -5554,7 +5558,7 @@ msgstr "Vytvořit VPS: Vybrat lokaci (1/4)"
 msgid "Back to user selection"
 msgstr "Zpět k výběru uživatele"
 
-#: forms/vps.forms.php
+#: forms/vps.forms.php forms/vps_evidence.forms.php
 msgid "Configuration"
 msgstr "Konfigurace"
 
@@ -5815,8 +5819,8 @@ msgid "Configure OOM reports"
 msgstr "Konfigurace OOM reportů"
 
 #: forms/vps.forms.php forms/vps_evidence.forms.php pages/page_vps_evidence.php
-msgid "Memory pressure"
-msgstr "Paměťová zátěž"
+msgid "VPS issues"
+msgstr "Problémy VPS"
 
 #: forms/vps.forms.php
 msgid "Report incident"
@@ -6138,28 +6142,7 @@ msgstr "Líné smazání"
 msgid "Do not delete VPS immediately, but after passing of predefined time."
 msgstr "Neodstraňujte VPS okamžitě, ale po uplynutí předem definované doby."
 
-#: forms/vps_evidence.forms.php
-msgid "Fresh observation"
-msgstr "Čerstvé pozorování"
-
-#: forms/vps_evidence.forms.php
-msgid "No observations"
-msgstr "bez pozorování"
-
-#: forms/vps_evidence.forms.php
-msgid "Stale observation"
-msgstr "Zastaralé pozorování"
-
-#: forms/vps_evidence.forms.php
-msgid "Ineligible"
-msgstr "Nesplňuje podmínky"
-
-#: forms/vps_evidence.forms.php
-msgid "Qualified"
-msgstr "Splňuje podmínky"
-
 #: forms/vps_evidence.forms.php forms/vps_pressure_history.forms.php
-#| msgid "Recorded"
 msgid "Recorded time"
 msgstr "Zaznamenaný čas"
 
@@ -6176,55 +6159,35 @@ msgid "Window length"
 msgstr "Délka okna"
 
 #: forms/vps_evidence.forms.php
-#| msgid "Report threshold"
 msgid "Reporting threshold"
 msgstr "Práh hlášení"
 
 #: forms/vps_evidence.forms.php
-msgid "Repeat period"
-msgstr "Interval opakování"
-
-#: forms/vps_evidence.forms.php forms/vps_pressure_history.forms.php
-msgid "Observation"
-msgstr "Pozorování"
+msgid "Unavailable"
+msgstr "nedostupné"
 
 #: forms/vps_evidence.forms.php
-msgid "Qualification"
-msgstr "Splnění podmínek"
+msgid "Repeat period"
+msgstr "Interval opakování"
 
 #: forms/vps_evidence.forms.php
 msgid "Last observed"
 msgstr "Poslední pozorování"
 
 #: forms/vps_evidence.forms.php
-msgid "Observation age"
-msgstr "Stáří pozorování"
-
-#: forms/vps_evidence.forms.php
 msgid "Incident reporting enabled"
 msgstr "Hlášení incidentů povoleno"
-
-#: forms/vps_evidence.forms.php
-msgid "Current observations meet reporting criteria"
-msgstr "Aktuální pozorování splňují podmínky pro hlášení"
-
-#: forms/vps_evidence.forms.php
-msgid "Report due"
-msgstr "Podmínky pro nové hlášení splněny"
 
 #: forms/vps_evidence.forms.php
 msgid "Condition"
 msgstr "Podmínka"
 
 #: forms/vps_evidence.forms.php
-#| msgid "unavailable"
-msgid "Unavailable"
-msgstr "nedostupné"
+msgid "No observations"
+msgstr "bez pozorování"
 
 #: forms/vps_evidence.forms.php
 #, php-format
-#| msgid "Last %d day"
-#| msgid_plural "Last %d days"
 msgid "Last %s day"
 msgid_plural "Last %s days"
 msgstr[0] "Poslední %s den"
@@ -6233,7 +6196,6 @@ msgstr[2] "Posledních %s dní"
 
 #: forms/vps_evidence.forms.php
 #, php-format
-#| msgid "Last use"
 msgid "Last %s s"
 msgstr "Posledních %s s"
 
@@ -6243,63 +6205,48 @@ msgid "%s s recorded / %s s threshold; %s"
 msgstr "Zaznamenáno %s s / práh %s s; %s"
 
 #: forms/vps_evidence.forms.php
-#| msgid "No observations"
-msgid "Incomplete observations"
-msgstr "neúplná pozorování"
+msgid "Memory pressure"
+msgstr "Paměťová zátěž"
 
 #: forms/vps_evidence.forms.php
-#| msgid "Network disabled"
-msgid "Reporting disabled"
-msgstr "hlášení vypnuto"
+msgid "VPS issue data is unavailable."
+msgstr "Údaje o problémech VPS nejsou k dispozici."
 
 #: forms/vps_evidence.forms.php
-#| msgid "Current credit is unavailable."
-msgid "Memory pressure data is unavailable."
-msgstr "Údaje o paměťové zátěži nejsou dostupné."
-
-#: forms/vps_evidence.forms.php
-#| msgid "No current matches for these filters."
 msgid "No recorded time matches these filters."
 msgstr "Těmto filtrům neodpovídají žádné záznamy."
 
-#: forms/vps_evidence.forms.php
-msgid "Read at"
-msgstr "Načteno"
+#: forms/vps_evidence.forms.php lib/tips.lib.php pages/page_adminm.php
+msgid "Time zone"
+msgstr "Časové pásmo"
 
 #: forms/vps_evidence.forms.php
-#| msgid "Unable to access resource"
-msgid "Unable to load memory pressure data."
-msgstr "Údaje o paměťové zátěži se nepodařilo načíst."
+msgid "Unable to load VPS issue data."
+msgstr "Údaje o problémech VPS se nepodařilo načíst."
 
 #: forms/vps_pressure_history.forms.php
-#| msgid "No kernel history is available yet."
 msgid "History is unavailable."
 msgstr "Historie není dostupná."
 
 #: forms/vps_pressure_history.forms.php
-#| msgid "Last %d day"
-#| msgid_plural "Last %d days"
 msgid "Last 30 days"
 msgstr "Posledních 30 dní"
 
 #: forms/vps_pressure_history.forms.php
-#| msgid "Last %d day"
-#| msgid_plural "Last %d days"
 msgid "Last 7 days"
 msgstr "Posledních 7 dní"
 
 #: forms/vps_pressure_history.forms.php
-msgid "Date (UTC)"
-msgstr "Datum (UTC)"
+msgid "Local date at the start of the UTC day."
+msgstr "Místní datum na začátku dne v UTC."
 
 #: forms/vps_pressure_history.forms.php
-#| msgid "No recorded action"
+msgid "In progress"
+msgstr "Probíhá"
+
+#: forms/vps_pressure_history.forms.php
 msgid "No recorded data"
 msgstr "bez záznamů"
-
-#: forms/vps_pressure_history.forms.php
-msgid "Today (partial day)"
-msgstr "Dnes (část dne)"
 
 #: forms/vps_pressure_history.forms.php
 msgid "History for the current owner"
@@ -6513,10 +6460,6 @@ msgstr "Vypůjčený token se nepodařilo zneplatnit"
 #: lib/tips.lib.php
 msgid "Dismiss"
 msgstr "Propustit"
-
-#: lib/tips.lib.php pages/page_adminm.php
-msgid "Time zone"
-msgstr "Časové pásmo"
 
 #: lib/tips.lib.php
 msgid "vpsAdmin can show dates and times in your local time zone."
@@ -9933,6 +9876,53 @@ msgstr "Upravit pole nápovědy"
 #: public/index.php
 msgid "Help"
 msgstr "Pomoc"
+
+#~ msgid "j M Y H:i"
+#~ msgstr "j. n. Y H:i"
+
+#~ msgid "Fresh observation"
+#~ msgstr "Čerstvé pozorování"
+
+#~ msgid "Stale observation"
+#~ msgstr "Zastaralé pozorování"
+
+#~ msgid "Ineligible"
+#~ msgstr "Nesplňuje podmínky"
+
+#~ msgid "Qualified"
+#~ msgstr "Splňuje podmínky"
+
+#~ msgid "Observation"
+#~ msgstr "Pozorování"
+
+#~ msgid "Qualification"
+#~ msgstr "Splnění podmínek"
+
+#~ msgid "Observation age"
+#~ msgstr "Stáří pozorování"
+
+#~ msgid "Current observations meet reporting criteria"
+#~ msgstr "Aktuální pozorování splňují podmínky pro hlášení"
+
+#~ msgid "Report due"
+#~ msgstr "Podmínky pro nové hlášení splněny"
+
+#~| msgid "No observations"
+#~ msgid "Incomplete observations"
+#~ msgstr "neúplná pozorování"
+
+#~| msgid "Network disabled"
+#~ msgid "Reporting disabled"
+#~ msgstr "hlášení vypnuto"
+
+#~ msgid "Read at"
+#~ msgstr "Načteno"
+
+#~ msgid "Date (UTC)"
+#~ msgstr "Datum (UTC)"
+
+#~ msgid "Today (partial day)"
+#~ msgstr "Dnes (část dne)"
 
 #~ msgid "Evidence"
 #~ msgstr "Podklady"

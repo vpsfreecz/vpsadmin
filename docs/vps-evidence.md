@@ -214,13 +214,21 @@ settings are invalid, observation freshness uses the signal handler default; it
 does not validate the configuration.
 
 Peaks use compatible typed measurements from contributing intervals and retain
-the lower-bound flag when any contributing observation was pending. Dates retain
+the lower-bound flag when any contributing observation was pending. API dates retain
 microseconds. Member responses omit administrative owner/node references and
 never expose raw receipt, target or run data. The PHP views use the existing VPS
-detail Memory pressure action and a positive-only fleet table. They show exact
-recorded duration, the configured period and an accessible reporting-threshold
-meter, with timezone-aware current-window dates and links to existing incident
-history. Administrator owner/node links use the ordinary authorized destinations.
+detail VPS issues action and a positive-only fleet table. Memory pressure is an
+issue type. The views show exact
+recorded duration, the configured period and the recorded/limit seconds beside
+an accessible reporting-threshold meter, with orange below 80% and red from 80%
+of the reporting threshold. The
+display cutoff does not affect reporting or enforcement. Details expand in a
+full-width table row. Timestamps use the ordinary WebUI formatter in the account
+timezone, whose name is shown once. History shows the local date at the start of
+each unchanged UTC day. These dates do not change the UTC aggregation or turn it
+into local-day totals. Empty history means no recorded
+data, while the current partial UTC period is marked In progress. Administrator
+owner/node links and incident-history links use the ordinary authorized destinations.
 New filter controls appear only when the API declares those inputs. They do not
 poll or provide editing controls.
 

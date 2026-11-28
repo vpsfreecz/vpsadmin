@@ -982,7 +982,7 @@ function vps_details_submenu($vps)
     $xtpl->sbar_add(_('Configure OOM reports'), '?page=oom_reports&action=rule_list&vps=' . $vps->id);
     vps_incident_sidebar($vps, $return_url);
     if (vps_evidence_resource($vps->id)) {
-        $xtpl->sbar_add(_('Memory pressure'), '?page=adminvps&action=evidence&veid=' . (int) $vps->id, 'vps.evidence.menu');
+        $xtpl->sbar_add(_('VPS issues'), '?page=adminvps&action=evidence&veid=' . (int) $vps->id, 'vps.evidence.menu');
     }
 
     if (isAdmin()) {

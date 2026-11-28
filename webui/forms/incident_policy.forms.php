@@ -128,7 +128,7 @@ function vps_incident_filter_form($input)
     }
     $xtpl->form_add_select(_('Policy') . ':', 'incident_policy', $choices, get_val('incident_policy'));
     if (isset($input->incident_status)) {
-        $xtpl->form_add_select(_('Status') . ':', 'incident_status', ['' => _('All')] + vps_incident_status_labels(), get_val('incident_status'));
+        $xtpl->form_add_select(_('Issue status') . ':', 'incident_status', ['' => _('All')] + vps_incident_status_labels(), get_val('incident_status'));
     }
 
 }

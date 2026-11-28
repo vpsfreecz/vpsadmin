@@ -17,7 +17,16 @@ test('VPS evidence navigation keeps empty data distinct from health and scopes m
   await page.locator('[data-vpsadmin-doc-id="vps.evidence.menu"]').click();
   await expect(page).toHaveURL(new RegExp(`action=evidence.*veid=${vpsId}`));
   const detail = page.locator('[data-vpsadmin-doc-id="vps.evidence.page"]');
+  await expect(page.locator('#content-in h1')).toHaveText('VPS issues');
   await expect(detail).toContainText('No observations');
+  await expect(detail.locator('meter')).toHaveCount(0);
+  await expect(detail).not.toContainText('Read at');
+  await expect(detail.getByRole('columnheader', { name: 'Observation', exact: true })).toHaveCount(0);
+  const expandedDetails = detail.locator('tr.vps-evidence-details-row > td');
+  await expect(expandedDetails).toHaveAttribute('colspan', '7');
+  await expandedDetails.locator('summary').click();
+  await expect(expandedDetails.locator('details')).toHaveAttribute('open', '');
+  await expect(detail.locator('a[href*="action=evidence"]')).toHaveCount(0);
   await expect(detail).not.toContainText('Zero recorded credit does not establish');
   await expect(detail.locator('form')).toHaveCount(0);
   await expect(detail.getByRole('columnheader', { name: 'User', exact: true })).toHaveCount(1);
@@ -32,8 +41,10 @@ test('VPS evidence navigation keeps empty data distinct from health and scopes m
   await page.locator('[data-vpsadmin-doc-id="vps.evidence.menu"]').click();
   await expect(detail).toBeVisible();
   await expect(detail.getByRole('columnheader', { name: /^(User|Node)$/ })).toHaveCount(0);
-  await expect(detail.locator('dt').filter({ hasText: /^Current observations meet reporting criteria$/ })
-    .locator('xpath=following-sibling::dd[1]')).toHaveText('No');
+  await expect(detail).toContainText('No observations');
+  await expect(detail.locator('tr.vps-evidence-details-row > td')).toHaveAttribute('colspan', '5');
+  await expect(detail).not.toContainText('Stale observation');
+  await expect(detail).not.toContainText('Incomplete observations');
   await page.goto(`/?page=vps_evidence&vps=${vpsId}`);
   await expect(page.locator('[data-vpsadmin-doc-id="vps-evidence.overview"]'))
     .toContainText('No recorded time matches these filters.');

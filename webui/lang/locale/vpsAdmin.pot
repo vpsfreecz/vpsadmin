@@ -255,7 +255,7 @@ msgstr ""
 
 #: forms/admin_incidents.forms.php forms/dns.forms.php
 #: forms/incident_policy.forms.php forms/incidents.forms.php
-#: forms/vps_evidence.forms.php lib/functions.lib.php
+#: lib/functions.lib.php
 msgid "Unknown"
 msgstr ""
 
@@ -1359,8 +1359,8 @@ msgstr ""
 
 #: forms/dataset.forms.php forms/monitoring.forms.php forms/outage.forms.php
 #: forms/security_advisory.forms.php forms/users.forms.php
-#: pages/page_lifetimes.php pages/page_networking.php
-#: pages/page_transactions.php
+#: forms/vps_pressure_history.forms.php pages/page_lifetimes.php
+#: pages/page_networking.php pages/page_transactions.php
 msgid "Date"
 msgstr ""
 
@@ -2241,6 +2241,10 @@ msgstr ""
 
 #: forms/incident_policy.forms.php
 msgid "Too many incident reports: warning limit reached"
+msgstr ""
+
+#: forms/incident_policy.forms.php
+msgid "Issue status"
 msgstr ""
 
 #: forms/incident_policy.forms.php
@@ -5442,7 +5446,7 @@ msgstr ""
 msgid "Back to user selection"
 msgstr ""
 
-#: forms/vps.forms.php
+#: forms/vps.forms.php forms/vps_evidence.forms.php
 msgid "Configuration"
 msgstr ""
 
@@ -5701,7 +5705,7 @@ msgid "Configure OOM reports"
 msgstr ""
 
 #: forms/vps.forms.php forms/vps_evidence.forms.php pages/page_vps_evidence.php
-msgid "Memory pressure"
+msgid "VPS issues"
 msgstr ""
 
 #: forms/vps.forms.php
@@ -6024,26 +6028,6 @@ msgstr ""
 msgid "Do not delete VPS immediately, but after passing of predefined time."
 msgstr ""
 
-#: forms/vps_evidence.forms.php
-msgid "Fresh observation"
-msgstr ""
-
-#: forms/vps_evidence.forms.php
-msgid "No observations"
-msgstr ""
-
-#: forms/vps_evidence.forms.php
-msgid "Stale observation"
-msgstr ""
-
-#: forms/vps_evidence.forms.php
-msgid "Ineligible"
-msgstr ""
-
-#: forms/vps_evidence.forms.php
-msgid "Qualified"
-msgstr ""
-
 #: forms/vps_evidence.forms.php forms/vps_pressure_history.forms.php
 msgid "Recorded time"
 msgstr ""
@@ -6065,15 +6049,11 @@ msgid "Reporting threshold"
 msgstr ""
 
 #: forms/vps_evidence.forms.php
-msgid "Repeat period"
-msgstr ""
-
-#: forms/vps_evidence.forms.php forms/vps_pressure_history.forms.php
-msgid "Observation"
+msgid "Unavailable"
 msgstr ""
 
 #: forms/vps_evidence.forms.php
-msgid "Qualification"
+msgid "Repeat period"
 msgstr ""
 
 #: forms/vps_evidence.forms.php
@@ -6081,19 +6061,7 @@ msgid "Last observed"
 msgstr ""
 
 #: forms/vps_evidence.forms.php
-msgid "Observation age"
-msgstr ""
-
-#: forms/vps_evidence.forms.php
 msgid "Incident reporting enabled"
-msgstr ""
-
-#: forms/vps_evidence.forms.php
-msgid "Current observations meet reporting criteria"
-msgstr ""
-
-#: forms/vps_evidence.forms.php
-msgid "Report due"
 msgstr ""
 
 #: forms/vps_evidence.forms.php
@@ -6101,7 +6069,7 @@ msgid "Condition"
 msgstr ""
 
 #: forms/vps_evidence.forms.php
-msgid "Unavailable"
+msgid "No observations"
 msgstr ""
 
 #: forms/vps_evidence.forms.php
@@ -6122,27 +6090,23 @@ msgid "%s s recorded / %s s threshold; %s"
 msgstr ""
 
 #: forms/vps_evidence.forms.php
-msgid "Incomplete observations"
+msgid "Memory pressure"
 msgstr ""
 
 #: forms/vps_evidence.forms.php
-msgid "Reporting disabled"
-msgstr ""
-
-#: forms/vps_evidence.forms.php
-msgid "Memory pressure data is unavailable."
+msgid "VPS issue data is unavailable."
 msgstr ""
 
 #: forms/vps_evidence.forms.php
 msgid "No recorded time matches these filters."
 msgstr ""
 
-#: forms/vps_evidence.forms.php
-msgid "Read at"
+#: forms/vps_evidence.forms.php lib/tips.lib.php pages/page_adminm.php
+msgid "Time zone"
 msgstr ""
 
 #: forms/vps_evidence.forms.php
-msgid "Unable to load memory pressure data."
+msgid "Unable to load VPS issue data."
 msgstr ""
 
 #: forms/vps_pressure_history.forms.php
@@ -6158,15 +6122,15 @@ msgid "Last 7 days"
 msgstr ""
 
 #: forms/vps_pressure_history.forms.php
-msgid "Date (UTC)"
+msgid "Local date at the start of the UTC day."
+msgstr ""
+
+#: forms/vps_pressure_history.forms.php
+msgid "In progress"
 msgstr ""
 
 #: forms/vps_pressure_history.forms.php
 msgid "No recorded data"
-msgstr ""
-
-#: forms/vps_pressure_history.forms.php
-msgid "Today (partial day)"
 msgstr ""
 
 #: forms/vps_pressure_history.forms.php
@@ -6373,10 +6337,6 @@ msgstr ""
 
 #: lib/tips.lib.php
 msgid "Dismiss"
-msgstr ""
-
-#: lib/tips.lib.php pages/page_adminm.php
-msgid "Time zone"
 msgstr ""
 
 #: lib/tips.lib.php

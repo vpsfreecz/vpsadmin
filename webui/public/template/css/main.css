@@ -278,6 +278,14 @@ div#l_form {float: right; padding-bottom: 5px;}
 
 div.page_listing {text-align: center;}
 
+/* Recorded issue time uses the existing warning/error palette, never green. */
+meter.vps-evidence-meter {--vps-evidence-color:#FFBE30; accent-color:var(--vps-evidence-color);}
+meter.vps-evidence-meter.danger {--vps-evidence-color:#FF5555;}
+meter.vps-evidence-meter::-webkit-meter-optimum-value,
+meter.vps-evidence-meter::-webkit-meter-suboptimum-value,
+meter.vps-evidence-meter::-webkit-meter-even-less-good-value {background:var(--vps-evidence-color);}
+meter.vps-evidence-meter::-moz-meter-bar {background:var(--vps-evidence-color);}
+
 #slogan_wrap { width: 1100px; }
 #version { float: left; }
 #langbox { float: right; }
