@@ -72,9 +72,11 @@ Install backend migration `20261125120000`, event handlers and compatible
 templates before enabling node collection. Backend reporting remains disabled
 until an administrator enables it. Exposure is unknown for old nodes that do
 not send evidence events.
-A separate site incident declaration can select codename `rtnl_latency`, source
-kind `node_oomd_evidence`, node attribution and source action `none`. Existing
-restart/stop-only selectors retain their meaning. See
+The site can extend its existing memory-pressure incident policy to select
+codename `rtnl_latency`, source kind `node_oomd_evidence`, node attribution and
+source action `none`, alongside its restart/stop reports. An independent policy
+is not required. This changes future membership, without reclassifying earlier
+reports or resetting saved settings. See
 [incident policies](incident-escalation.md).
 
 For a software rollback, disable collection and reporting and preserve the

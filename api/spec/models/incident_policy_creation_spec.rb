@@ -23,6 +23,62 @@ RSpec.describe IncidentReport do
                         text: 'Private source details', detected_at: now, **values)
   end
 
+  it 'records both qualified memory-pressure sources once under the original policy' do
+    install_incident_policy_fixture
+    [%w[oomd node_vps_event restart], %w[oomd node_vps_event stop],
+     %w[rtnl_latency node_oomd_evidence none]].each_with_index do |(codename, kind, action), index|
+      report = ordinary(codename:, source_kind: kind, source_action: action,
+                        source_node_id: vps.node_id, source_key: "memory-pressure-#{index}").tap(&:save!)
+      expect(report.incident_policy_evaluations.sole).to have_attributes(policy_key: 'oomd', matched: true)
+      report.save!
+      expect(report.incident_policy_evaluations.count).to eq(1)
+    end
+    manual = ordinary(codename: 'rtnl_latency').tap(&:save!)
+    expect(manual.incident_policy_evaluations.sole.matched).to be(false)
+    expect(IncidentEscalation.new(vps, policy_key: 'oomd', now:).counts).to eq([3, 3])
+    expect(vps.vps_incident_actions).to be_empty
+  end
+
+  it 'retains retired memberships and both settings without backfilling the surviving policy' do
+    install_incident_policy_fixture
+    combined = IncidentEscalation.rule('oomd')
+    previous = combined.dup
+    previous.selector = ->(ctx) { ctx.report[:codename] == 'oomd' }
+    retired = IncidentEscalation::RuleBuilder.new(:rtnl_latency)
+    retired.labels en: 'Retired RTNL policy'
+    retired.limits warning: 3, stop: 10
+    retired.applies_if { |ctx| ctx.report[:codename] == 'rtnl_latency' }
+    stub_const('IncidentEscalation::RULES', { 'oomd' => previous.freeze, 'rtnl_latency' => retired.build }.freeze)
+    SysConfig.find_by!(category: 'incident_policy_oomd', name: 'warning_limit').update!(value: 4)
+    SysConfig.create!(category: 'incident_policy_rtnl_latency', name: 'mode', value: 'observe', data_type: 'String')
+    SysConfig.create!(category: 'incident_policy_rtnl_latency', name: 'warning_limit', value: 2, data_type: 'Integer')
+    vps.vps_incident_policies.create!(policy_key: 'oomd', warning_limit_override: 2, stop_limit_override: 8)
+    vps.vps_incident_policies.create!(policy_key: 'rtnl_latency', warning_limit_override: 1, stop_limit_override: 3)
+    vps.update!(incident_enforcement_enabled: false)
+    old = [ordinary(codename: 'oomd', detected_at: now - 2).tap(&:save!),
+           ordinary(codename: 'rtnl_latency', detected_at: now - 1).tap(&:save!)]
+    saved = IncidentPolicyEvaluation.where(incident_report: old).order(:id).map(&:attributes)
+    settings = SysConfig.where(category: %w[incident_policy_oomd incident_policy_rtnl_latency]).order(:id).map(&:attributes)
+    overrides = vps.vps_incident_policies.order(:policy_key).pluck(:policy_key, :warning_limit_override, :stop_limit_override)
+    stub_const('IncidentEscalation::RULES', { 'oomd' => combined }.freeze)
+
+    report = nil
+    expect do
+      report = ordinary(codename: 'rtnl_latency', source_kind: 'node_oomd_evidence', source_action: 'none',
+                        source_node_id: vps.node_id, source_key: 'new-combined-report').tap(&:save!)
+      old.each(&:save!)
+      report.save!
+    end.not_to(change { [VpsIncidentAction.count, described_class.where(source_kind: 'incident_policy_notice').count] })
+    expect(report.incident_policy_evaluations.sole).to have_attributes(policy_key: 'oomd', matched: true)
+    expect(IncidentEscalation.new(vps, policy_key: 'oomd', now:).counts).to eq([2, 2])
+    expect(IncidentPolicyEvaluation.where(incident_report: old).order(:id).map(&:attributes)).to eq(saved)
+    expect(SysConfig.where(category: %w[incident_policy_oomd incident_policy_rtnl_latency]).order(:id).map(&:attributes)).to eq(settings)
+    expect(vps.vps_incident_policies.order(:policy_key).pluck(:policy_key, :warning_limit_override, :stop_limit_override)).to eq(overrides)
+    expect(vps.reload.incident_enforcement_enabled).to be(false)
+    expect(IncidentEscalation.rule('oomd').category).to eq('incident_policy_oomd')
+    expect { IncidentEscalation.rule('rtnl_latency') }.to raise_error(ArgumentError)
+  end
+
   it 'has no policies without declarations and never invents a builtin OOM policy' do
     expect(IncidentEscalation::RULES).to be_empty
     report = ordinary(codename: 'oomd').tap(&:save!)
