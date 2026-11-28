@@ -10,6 +10,8 @@ require 'nodectld/storage_status'
 require 'nodectld/shaper'
 require 'nodectld/ct_top'
 require 'nodectld/ct_monitor'
+require 'nodectld/watchdog_db_probe'
+require 'nodectld/amqp_watchdog'
 
 module NodeCtld
   EXIT_OK = 0
@@ -56,7 +58,9 @@ module NodeCtld
       @queues = Queues.new(self)
       @mount_reporter = MountReporter.new
       @remote_control = RemoteControl.new(self)
+      @watchdog_db_probe = WatchdogDbProbe.new(config: $CFG.get(:db))
       NodeBunny.connect
+      @amqp_watchdog = NodeBunny.watchdog
       @node = Node.new
       @pool_status = PoolStatus.new
       @node_status = NodeStatus.new(@pool_status)
@@ -280,6 +284,22 @@ module NodeCtld
     # an intentional skip. A responsive control thread must not hide a stall.
     def record_transaction_progress
       @last_transaction_progress_monotonic = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    end
+
+    # Snapshot metadata without waiting for SQL, publisher gates or Bunny locks.
+    def amqp_watchdog_status(verify_episode: nil)
+      amqp = @amqp_watchdog.snapshot
+      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      verify = amqp[:started_at].is_a?(Numeric) && verify_episode == amqp[:episode] &&
+               now - amqp[:started_at] >= TransactionWatchdog::RESTART_AFTER
+      {
+        amqp:,
+        amqp_db: @watchdog_db_probe.snapshot(episode: amqp[:episode], request: verify)
+      }
+    end
+
+    def amqp_watchdog_debug
+      @amqp_watchdog.debug
     end
 
     def do_commands(db)

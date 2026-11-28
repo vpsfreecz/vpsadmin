@@ -476,4 +476,4 @@ select:
   - paths:
       - "nodectld/**"
       - "libnodectld/**"
-    tags: ["node", "supervisor", "vps", "storage", "network", "dns"]
+    tags: ["node", "supervisor", "vps", "storage", "network", "dns", "admin"]

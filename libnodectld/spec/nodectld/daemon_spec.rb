@@ -19,6 +19,36 @@ RSpec.describe NodeCtld::Daemon do
     daemon.resume
   end
 
+  describe '#amqp_watchdog_status' do
+    let(:metadata) { instance_double(NodeCtld::AmqpWatchdog) }
+    let(:probe) { instance_double(NodeCtld::WatchdogDbProbe) }
+
+    before do
+      daemon.instance_variable_set(:@amqp_watchdog, metadata)
+      daemon.instance_variable_set(:@watchdog_db_probe, probe)
+      allow(Process).to receive(:clock_gettime).with(Process::CLOCK_MONOTONIC).and_return(1000)
+      allow(probe).to receive(:snapshot).and_return(state: :pending)
+    end
+
+    it 'schedules only an overdue same-episode independent read without business SQL' do
+      allow(metadata).to receive(:snapshot).and_return(episode: 1, started_at: 100)
+      expect(daemon.amqp_watchdog_status(verify_episode: 1)).to include(amqp_db: { state: :pending })
+      expect(probe).to have_received(:snapshot).with(episode: 1, request: true)
+    end
+
+    it 'does not schedule reads for an idle, early or replaced episode' do
+      allow(metadata).to receive(:snapshot).and_return(episode: nil, started_at: nil)
+      daemon.amqp_watchdog_status(verify_episode: 1)
+      expect(probe).to have_received(:snapshot).with(episode: nil, request: false)
+      allow(metadata).to receive(:snapshot).and_return(episode: 2, started_at: 999)
+      daemon.amqp_watchdog_status(verify_episode: 2)
+      expect(probe).to have_received(:snapshot).with(episode: 2, request: false)
+      allow(metadata).to receive(:snapshot).and_return(episode: 2, started_at: 100)
+      daemon.amqp_watchdog_status(verify_episode: 1)
+      expect(probe).to have_received(:snapshot).with(episode: 2, request: false).twice
+    end
+  end
+
   def selected_ids(limit = nil)
     ids = []
 

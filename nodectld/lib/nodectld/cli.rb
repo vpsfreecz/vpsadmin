@@ -4,6 +4,7 @@ require 'nodectld/config'
 require 'nodectld/daemon'
 require 'nodectld/remote_control'
 require 'nodectld/transaction_watchdog'
+require 'nodectld/watchdog_db_probe'
 require 'io/wait'
 require 'timeout'
 
@@ -193,12 +194,33 @@ module NodeCtld
 
     def run_watchdog(pid, daemon_started_at:)
       state = TransactionWatchdog.new(started_at: daemon_started_at)
+      amqp_state = TransactionWatchdog.new(started_at: daemon_started_at)
+      @amqp_followup_at = @amqp_followup_key = nil
+      normal_check_at = monotonic_now + WATCHDOG_CHECK_INTERVAL
 
       loop do
-        v = @watchdog_queue.pop(timeout: WATCHDOG_CHECK_INTERVAL)
+        deadline = [normal_check_at, @amqp_followup_at].compact.min
+        v = @watchdog_queue.pop(timeout: [deadline - monotonic_now, 0].max)
         break if v == :stop
 
+        now = monotonic_now
+        followup_due = @amqp_followup_at && now >= @amqp_followup_at
+        @amqp_followup_at = nil if followup_due
+        if followup_due && now < normal_check_at
+          begin
+            response = get_daemon_response(:watchdog_status, params: { verify_amqp: nil })
+            if amqp_watchdog_restart?(amqp_state, response, verify: false, expected_probe: @amqp_followup_key)
+              stop_for_amqp(pid)
+              break
+            end
+          rescue StandardError => e
+            log "Watchdog: AMQP follow-up unavailable: #{e.class}"
+          end
+          next
+        end
+
         last_check = nil
+        response = nil
 
         begin
           response = get_daemon_response(:watchdog_status)
@@ -223,16 +245,79 @@ module NodeCtld
 
         log_watchdog_debug(result.stale_for) if result.debug && !result.restart
 
-        next unless result.restart
+        if result.restart
+          log 'Watchdog: transaction polling did not recover in time, restarting'
+          @stop = true
+          stop_daemon(pid)
+          break
+        elsif amqp_watchdog_restart?(amqp_state, response)
+          stop_for_amqp(pid)
+          break
+        end
 
-        log 'Watchdog: transaction polling did not recover in time, restarting'
-        @stop = true
-        stop_daemon(pid)
-        break
+        # An early AMQP result read does not evaluate or reset this old cadence.
+        normal_check_at = monotonic_now + WATCHDOG_CHECK_INTERVAL
       end
     end
 
-    def get_daemon_response(command)
+    def stop_for_amqp(pid)
+      log 'Watchdog: AMQP is blocked with a fresh successful database read, restarting'
+      @stop = true
+      stop_daemon(pid)
+    end
+
+    def amqp_watchdog_restart?(state, response, verify: true, expected_probe: nil)
+      amqp = response&.dig(:response, :amqp) if response&.dig(:status) == 'ok'
+      return false unless amqp.is_a?(Hash)
+
+      daemon_started_at = response.dig(:response, :start_monotonic)
+      return false unless daemon_started_at.is_a?(Numeric)
+
+      if @amqp_followup_key && @amqp_followup_key.first(2) != [daemon_started_at, amqp[:episode]]
+        @amqp_followup_at = @amqp_followup_key = nil
+      end
+
+      now = monotonic_now
+      result = state.observe(now:, last_check: amqp[:started_at] || now)
+      log "Watchdog: AMQP recovered after #{result.recovered_from.to_i} seconds" if result.recovered_from
+      log "Watchdog: AMQP is blocked for #{result.stale_for.to_i}/#{TransactionWatchdog::RESTART_AFTER} seconds" if result.warn
+      log_watchdog_debug(result.stale_for, amqp: true) if result.debug && !result.restart
+      return false unless result.restart && amqp[:episode]
+      return false if amqp[:settling_until] && now < amqp[:settling_until]
+
+      # Scheduling is asynchronous. A fresh success is consumed before another
+      # attempt, and this response rechecks the current AMQP episode before stop.
+      existing_probe = response.dig(:response, :amqp_db) || {}
+      verified = if verify && !WatchdogDbProbe.eligible?(existing_probe, episode: amqp[:episode], now:)
+                   get_daemon_response(:watchdog_status, params: { verify_amqp: amqp[:episode] })
+                 else
+                   response
+                 end
+      current = verified.dig(:response, :amqp) if verified[:status] == 'ok'
+      now = monotonic_now
+      probe = verified.dig(:response, :amqp_db) || {}
+      followup_key = [daemon_started_at, amqp[:episode], probe[:attempt]]
+      return false if expected_probe && followup_key != expected_probe
+
+      if verify && probe[:state] == 'pending' && probe[:episode] == amqp[:episode] &&
+         probe[:started_at].is_a?(Numeric) && probe[:attempt] &&
+         probe[:attempt] != existing_probe[:attempt] && @amqp_followup_key != followup_key
+        @amqp_followup_key = followup_key
+        @amqp_followup_at = probe[:started_at] + WatchdogDbProbe::BUDGET
+      end
+      eligible = verified.dig(:response, :start_monotonic) == daemon_started_at &&
+                 current && current[:episode] == amqp[:episode] && current[:started_at] &&
+                 now - current[:started_at] >= TransactionWatchdog::RESTART_AFTER &&
+                 !(current[:settling_until] && now < current[:settling_until]) &&
+                 WatchdogDbProbe.eligible?(probe, episode: current[:episode], now:)
+      log 'Watchdog: AMQP restart suppressed: database read failed, pending, stale or unknown' unless eligible
+      !!eligible
+    rescue StandardError => e
+      log "Watchdog: AMQP verification unavailable: #{e.class}"
+      false
+    end
+
+    def get_daemon_response(command, params: {})
       sock = nil
       deadline = monotonic_now + WATCHDOG_RPC_TIMEOUT
 
@@ -244,7 +329,7 @@ module NodeCtld
         sock = UNIXSocket.new(NodeCtld::RemoteControl::SOCKET)
         _greetings = remote_receive(sock, deadline:)
 
-        sock.puts({ command:, params: {} }.to_json)
+        sock.puts({ command:, params: }.to_json)
 
         remote_receive(sock, deadline:)
       end
@@ -272,7 +357,17 @@ module NodeCtld
       JSON.parse(buf, symbolize_names: true)
     end
 
-    def log_watchdog_debug(stale_for)
+    def log_watchdog_debug(stale_for, amqp: false)
+      if amqp
+        log "Watchdog: AMQP is blocked for #{stale_for.to_i} seconds, collecting AMQP backtraces"
+        response = get_daemon_response(:watchdog_debug)
+        Array(response.dig(:response, :amqp_threads)).each do |thread|
+          log "Watchdog: AMQP thread status: #{thread[:status].inspect}"
+          thread[:backtrace].each { |line| log "Watchdog: AMQP backtrace: #{line}" }
+        end
+        return
+      end
+
       log "Watchdog: transaction polling is stale for #{stale_for.to_i} seconds, " \
           'collecting transaction-loop backtrace'
       response = get_daemon_response(:watchdog_debug)

@@ -27,8 +27,10 @@ module NodeCtld
     end
 
     def close
-      @reply_queue.delete
-      @channel.close
+      NodeBunny.required_operation(:rpc_close) do
+        @reply_queue.delete
+        @channel.close
+      end
     end
 
     # The caller retains this token and the exact facts after an uncertain reply.
@@ -126,8 +128,12 @@ module NodeCtld
     attr_accessor :response
 
     def setup_channel
+      NodeBunny.required_operation(:rpc_setup) { |token| setup_channel_with_retries(token) }
+    end
+
+    def setup_channel_with_retries(token)
       SETUP_RETRIES.times do |i|
-        return setup_channel_once
+        return setup_channel_once(token)
       rescue ::Timeout::Error
         # NodeBunny recovers the connection before propagating a channel-open
         # timeout. Later setup methods use per-channel continuations, so leave
@@ -141,13 +147,19 @@ module NodeCtld
         sleep(SETUP_RETRY_DELAY)
       end
 
-      setup_channel_once
+      setup_channel_once(token)
     end
 
-    def setup_channel_once
+    def setup_channel_once(token)
+      @channel = nil
       @channel = NodeBunny.create_channel
       @exchange = @channel.direct(NodeBunny.exchange_name)
       setup_reply_queue
+    rescue ::Timeout::Error
+      # Channel-open timeouts were observed before NodeBunny forced recovery.
+      # Later setup timeouts are new failures, even on the same retry token.
+      NodeBunny.watchdog.operation_failed(token, propagated: @channel.nil?)
+      raise
     end
 
     def setup_reply_queue
@@ -212,6 +224,7 @@ module NodeCtld
         log(:debug, "request id=#{@call_id[0..7]} command=#{command} args=#{args.inspect} kwargs=#{kwargs.inspect}")
       end
 
+      request_generation = NodeBunny.watchdog.snapshot[:generation]
       NodeBunny.publish_wait(
         @exchange,
         {
@@ -248,6 +261,7 @@ module NodeCtld
         log(:debug, "response id=#{@call_id[0..7]} time=#{(Time.now - t1).round(3)}s value=#{@response.inspect}")
       end
 
+      NodeBunny.rpc_succeeded(generation: request_generation)
       @response
     end
 
