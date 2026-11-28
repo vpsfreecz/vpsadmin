@@ -23,6 +23,9 @@ RSpec.describe NodeCtld::NodeBunny do
   let(:node_bunny) do
     described_class.send(:allocate).tap do |instance|
       instance.instance_variable_set(:@connection, connection)
+      watchdog = NodeCtld::AmqpWatchdog.new
+      watchdog.ready
+      instance.instance_variable_set(:@watchdog, watchdog)
       instance.instance_variable_set(:@channel_creation_mutex, Mutex.new)
       monitor = Monitor.new
       instance.instance_variable_set(:@connection_recovery_mutex, monitor)
@@ -60,6 +63,13 @@ RSpec.describe NodeCtld::NodeBunny do
     expect(connection.instance_variable_get(:@channels)).to be_empty
     expect(connection.next_channel_id).to eq(channel_id)
     expect { connection.send(:wait_on_continuations) }.to raise_error(::Timeout::Error)
+  end
+
+  it 'does not turn an application error into an AMQP failure episode' do
+    expect do
+      node_bunny.required_operation(:setup) { raise ArgumentError, 'application input' }
+    end.to raise_error(ArgumentError)
+    expect(node_bunny.watchdog.snapshot[:started_at]).to be_nil
   end
 
   it 'excludes a timed-out channel from Bunny recovery and restores surviving channels' do
@@ -111,12 +121,16 @@ RSpec.describe NodeCtld::NodeBunny do
     started.pop
     Timeout.timeout(1) { Thread.pass until publisher.status == 'sleep' }
 
+    expect(node_bunny.watchdog.snapshot[:operations].map { |op| op[:kind] }).to eq([:publish])
+    expect(node_bunny.watchdog.snapshot[:recovering]).to be(true)
+
     expect(exchange).not_to have_received(:publish)
 
     connection.send(:notify_of_recovery_completion)
 
     expect(Timeout.timeout(1) { publisher.value }).to eq(:published)
     expect(exchange).to have_received(:publish).with('payload').once
+    expect(node_bunny.watchdog.snapshot[:operations]).to be_empty
   ensure
     publisher&.kill
   end
@@ -160,6 +174,7 @@ RSpec.describe NodeCtld::NodeBunny do
     expect(node_bunny.instance_variable_get(:@connection_recovering)).to be(false)
     expect(node_bunny.publish_drop(exchange, 'payload')).to be(false)
     expect(exchange).to have_received(:publish).with('payload').once
+    expect(node_bunny.watchdog.snapshot[:started_at]).to be_nil
 
     gate = node_bunny.instance_variable_get(:@connection_recovery_mutex)
     expect(Thread.new do
@@ -217,6 +232,8 @@ RSpec.describe NodeCtld::NodeBunny do
 
     publisher = Thread.new { node_bunny.publish_wait(exchange, 'payload') }
     Timeout.timeout(1) { publish_started.pop }
+    snapshot = Timeout.timeout(1) { node_bunny.watchdog.snapshot }
+    expect(snapshot[:operations].map { |op| op[:kind] }).to eq([:publish])
     recovery = Thread.new { connection.send(:notify_of_recovery_attempt_start) }
 
     expect(node_bunny.publish_drop(exchange, 'optional')).to be(false)

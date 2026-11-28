@@ -2,6 +2,7 @@
 
 require 'spec_helper'
 require 'bunny'
+require 'nodectld/amqp_watchdog'
 require 'nodectld/rpc_client'
 
 RSpec.describe NodeCtld::RpcClient do
@@ -12,11 +13,16 @@ RSpec.describe NodeCtld::RpcClient do
   before do
     stub_const("#{described_class}::SETUP_RETRY_DELAY", 0)
     $CFG.patch(rpc_client: { debug: false })
-    allow(NodeCtld::NodeBunny).to receive(:exchange_name).and_return('node:test')
+    allow(NodeCtld::NodeBunny).to receive_messages(
+      exchange_name: 'node:test',
+      watchdog: instance_double(NodeCtld::AmqpWatchdog, operation_failed: nil),
+      rpc_succeeded: nil
+    )
     allow(channel).to receive(:direct).with('node:test').and_return(exchange)
     allow(channel).to receive(:queue).with('', exclusive: true).and_return(reply_queue)
     allow(reply_queue).to receive(:bind).with(exchange, routing_key: '')
     allow(reply_queue).to receive(:subscribe)
+    allow(NodeCtld::NodeBunny).to receive(:required_operation).and_yield(1)
   end
 
   it 'sends incident creation through the write transport with the caller token and unchanged facts' do
@@ -40,6 +46,7 @@ RSpec.describe NodeCtld::RpcClient do
     described_class.new
 
     expect(NodeCtld::NodeBunny).to have_received(:create_channel).twice
+    expect(NodeCtld::NodeBunny.watchdog).to have_received(:operation_failed).with(1, propagated: true)
     expect(channel).to have_received(:direct).with('node:test')
     expect(reply_queue).to have_received(:subscribe)
   end
@@ -55,6 +62,7 @@ RSpec.describe NodeCtld::RpcClient do
 
     expect(NodeCtld::NodeBunny).to have_received(:create_channel).twice
     expect(timed_out_channel).not_to have_received(:queue)
+    expect(NodeCtld::NodeBunny.watchdog).to have_received(:operation_failed).with(1, propagated: false)
     expect(channel).to have_received(:queue).with('', exclusive: true)
     expect(reply_queue).to have_received(:subscribe)
   end
@@ -125,5 +133,40 @@ RSpec.describe NodeCtld::RpcClient do
     expect(timed_out).to be(true)
     expect(NodeCtld::NodeBunny).to have_received(:create_channel)
       .exactly(described_class::SETUP_RETRIES + 1).times
+  end
+
+  it 'observes blocking cleanup through recovery without changing its call order' do
+    metadata = NodeCtld::AmqpWatchdog.new
+    metadata.ready
+    allow(NodeCtld::NodeBunny).to receive(:required_operation) do |kind, &block|
+      token = metadata.started(kind)
+      begin
+        block.call
+      ensure
+        metadata.finished(token)
+      end
+    end
+    client = described_class.allocate
+    client.instance_variable_set(:@reply_queue, reply_queue)
+    client.instance_variable_set(:@channel, channel)
+    entered = Queue.new
+    finish = Queue.new
+    allow(reply_queue).to receive(:delete) {
+      entered << true
+      finish.pop
+    }
+    allow(channel).to receive(:close)
+    cleanup = Thread.new { client.close }
+    entered.pop
+    metadata.recovery_started
+    metadata.recovery_completed
+    expect(metadata.snapshot[:operations].map { |op| op[:kind] }).to eq([:rpc_close])
+    expect(channel).not_to have_received(:close)
+    finish << true
+    cleanup.value
+    expect(metadata.snapshot[:operations]).to be_empty
+    expect(channel).to have_received(:close).once
+  ensure
+    cleanup&.kill
   end
 end

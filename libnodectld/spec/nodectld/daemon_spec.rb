@@ -19,6 +19,72 @@ RSpec.describe NodeCtld::Daemon do
     daemon.resume
   end
 
+  describe '#watchdog_status' do
+    let(:metadata) { instance_double(NodeCtld::AmqpWatchdog) }
+    let(:probe) { instance_double(NodeCtld::WatchdogDbProbe) }
+    let(:amqp) { { episode: 1, started_at: 100.0, settling_until: nil } }
+
+    before do
+      daemon.instance_variable_set(:@start_monotonic, 91.0)
+      daemon.instance_variable_set(:@last_transaction_progress_monotonic, 100.0)
+      daemon.instance_variable_set(:@amqp_watchdog, metadata)
+      daemon.instance_variable_set(:@watchdog_db_probe, probe)
+      allow(Process).to receive(:clock_gettime).with(Process::CLOCK_MONOTONIC).and_return(1000.0)
+      allow(metadata).to receive(:snapshot).and_return(amqp)
+      allow(probe).to receive(:snapshot).and_return(state: :pending)
+    end
+
+    it 'keeps normal and nil verification reads free of SQL scheduling' do
+      result = daemon.watchdog_status
+      expect(result).to include(pid: Process.pid, start_monotonic: 91.0, watchdog_db: { state: :pending })
+      daemon.watchdog_status(verify_key: nil)
+      expect(probe).to have_received(:snapshot).with(episode: [Process.pid, 91.0, 100.0, [1, 100.0]], request: false).twice
+    end
+
+    it 'requests one independent read for the complete live decision key' do
+      key = [Process.pid, 91.0, 100.0, [1, 100.0]]
+      daemon.watchdog_status(verify_key: key)
+      expect(probe).to have_received(:snapshot).with(episode: key, request: true)
+    end
+
+    it 'does not schedule SQL during explicit stop, while pause retains ordinary decisions' do
+      allow(daemon).to receive_messages(run?: false, paused?: false)
+      key = [Process.pid, 91.0, 100.0, [1, 100.0]]
+      expect(daemon.watchdog_status(verify_key: key)).to include(stopping: true)
+      expect(probe).to have_received(:snapshot).with(episode: key, request: false)
+      allow(daemon).to receive(:paused?).and_return(true)
+      expect(daemon.watchdog_status(verify_key: key)).to include(stopping: false)
+      expect(probe).to have_received(:snapshot).with(episode: key, request: true)
+    end
+
+    it 'handles transaction-only failure without an AMQP episode' do
+      amqp.merge!(episode: nil, started_at: nil)
+      key = [Process.pid, 91.0, 100.0, nil]
+      daemon.watchdog_status(verify_key: key)
+      expect(probe).to have_received(:snapshot).with(episode: key, request: true)
+    end
+
+    it 'refuses a stale key after progress, AMQP recovery or incarnation change' do
+      key = [Process.pid, 91.0, 100.0, [1, 100.0]]
+      daemon.instance_variable_set(:@last_transaction_progress_monotonic, 999.0)
+      daemon.watchdog_status(verify_key: key)
+      expect(probe).to have_received(:snapshot).with(episode: [Process.pid, 91.0, nil, [1, 100.0]], request: false)
+      amqp.merge!(episode: nil, started_at: nil)
+      daemon.watchdog_status(verify_key: key)
+      expect(probe).to have_received(:snapshot).with(episode: nil, request: false)
+    end
+
+    it 'validates the wrapper fork sentinel only before any real progress' do
+      daemon.instance_variable_set(:@last_transaction_progress_monotonic, nil)
+      key = [Process.pid, 91.0, ['initial', 90.0], [1, 100.0]]
+      daemon.watchdog_status(verify_key: key)
+      expect(probe).to have_received(:snapshot).with(episode: key, request: true)
+      daemon.instance_variable_set(:@last_transaction_check_monotonic, 100.0)
+      daemon.watchdog_status(verify_key: key)
+      expect(probe).to have_received(:snapshot).with(episode: [Process.pid, 91.0, 100.0, [1, 100.0]], request: false)
+    end
+  end
+
   def selected_ids(limit = nil)
     ids = []
 

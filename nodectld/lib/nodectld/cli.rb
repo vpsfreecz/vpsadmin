@@ -4,6 +4,8 @@ require 'nodectld/config'
 require 'nodectld/daemon'
 require 'nodectld/remote_control'
 require 'nodectld/transaction_watchdog'
+require 'nodectld/watchdog_db_probe'
+require 'nodectld/watchdog_policy'
 require 'io/wait'
 require 'timeout'
 
@@ -97,6 +99,7 @@ module NodeCtld
       loop do
         r, w = IO.pipe
 
+        daemon_started_at = monotonic_now
         pid = Process.fork do
           reset_child_signal_handlers
           $stdout.reopen(w)
@@ -106,6 +109,7 @@ module NodeCtld
           run_daemon
         end
 
+        @daemon_pid = pid
         w.close
 
         Signal.trap('CHLD') do
@@ -117,6 +121,8 @@ module NodeCtld
 
         %w[TERM INT].each do |sig|
           Signal.trap(sig) do
+            next if @stop
+
             @stop = true
             @stop_thread = Thread.new { stop_daemon(pid) }
           end
@@ -127,7 +133,6 @@ module NodeCtld
         end
 
         if watchdog
-          daemon_started_at = Process.clock_gettime(Process::CLOCK_MONOTONIC)
           @watchdog_thread = Thread.new { run_watchdog(pid, daemon_started_at:) }
         end
 
@@ -140,6 +145,7 @@ module NodeCtld
         end
 
         Process.waitpid(pid)
+        @daemon_pid = nil
         @stop_queue << pid
 
         if watchdog
@@ -192,47 +198,142 @@ module NodeCtld
     end
 
     def run_watchdog(pid, daemon_started_at:)
-      state = TransactionWatchdog.new(started_at: daemon_started_at)
+      policy = WatchdogPolicy.new(pid:, started_at: daemon_started_at)
+      @watchdog_followup_at = @watchdog_followup_key = @watchdog_deferred = nil
+      normal_check_at = monotonic_now + WATCHDOG_CHECK_INTERVAL
 
       loop do
-        v = @watchdog_queue.pop(timeout: WATCHDOG_CHECK_INTERVAL)
-        break if v == :stop
+        deadline = [normal_check_at, @watchdog_followup_at].compact.min
+        event = @watchdog_queue.pop(timeout: [deadline - monotonic_now, 0].max)
+        break if event == :stop || !watchdog_child?(pid)
 
-        last_check = nil
+        normal_due = monotonic_now >= normal_check_at
+        expected_probe = normal_due ? nil : @watchdog_followup_key
+        @watchdog_followup_at = nil
+        observed = policy.observe(read_watchdog_status, now: monotonic_now, expected_probe:)
 
-        begin
-          response = get_daemon_response(:watchdog_status)
-          if response[:status] == 'ok'
-            last_check = response[:response][:last_transaction_progress_monotonic] ||
-                         response[:response][:last_transaction_check_monotonic]
+        if observed.snapshot.nil?
+          @watchdog_followup_key = nil
+          log "Watchdog: local control unavailable for #{observed.control.stale_for.to_i} seconds" if observed.control.warn
+          if observed.action == :restart
+            stop_for_watchdog(pid, reasons: ['control_unavailable'])
+            break
           end
-        rescue StandardError => e
-          log "Watchdog: Failed to check daemon status: #{e.message} (#{e.class})"
+        else
+          if normal_due && observed.action != :stopping && !log_watchdog_observation(observed)
+            policy.observe(nil, now: monotonic_now)
+            @watchdog_followup_at = @watchdog_followup_key = nil
+            normal_check_at = monotonic_now + WATCHDOG_CHECK_INTERVAL
+            next
+          end
+          if normal_due && observed.action != :stopping &&
+             [observed.transaction, observed.amqp].any? { |result| result.debug && !result.restart }
+            observed = policy.observe(read_watchdog_status, now: monotonic_now)
+            unless observed.snapshot
+              @watchdog_followup_at = @watchdog_followup_key = nil
+              normal_check_at = monotonic_now + WATCHDOG_CHECK_INTERVAL
+              next
+            end
+          end
+          authorized = watchdog_authorization(policy, observed, request: normal_due, expected_probe:)
+          if authorized && watchdog_child?(pid)
+            stop_for_watchdog(pid, reasons: authorized.reasons, db: 'healthy')
+            break
+          end
         end
 
-        result = state.observe(now: monotonic_now, last_check:)
-
-        if result.recovered_from
-          log "Watchdog: transaction polling recovered after #{result.recovered_from.to_i} seconds"
-        end
-
-        if result.warn
-          log 'Watchdog: transaction polling is stale for ' \
-              "#{result.stale_for.to_i}/#{TransactionWatchdog::RESTART_AFTER} seconds"
-        end
-
-        log_watchdog_debug(result.stale_for) if result.debug && !result.restart
-
-        next unless result.restart
-
-        log 'Watchdog: transaction polling did not recover in time, restarting'
-        @stop = true
-        stop_daemon(pid)
-        break
+        # A read-only early result never moves the ordinary check cadence.
+        normal_check_at = monotonic_now + WATCHDOG_CHECK_INTERVAL if normal_due
       end
     end
 
-    def get_daemon_response(command)
+    def watchdog_child?(pid)
+      !@stop && @daemon_pid == pid
+    end
+
+    def stop_for_watchdog(pid, reasons:, db: nil)
+      return unless watchdog_child?(pid)
+
+      @stop = true
+      message = "Watchdog: restart reasons=#{reasons.join(',')}"
+      message += " db=#{db}" if db
+      log message
+      stop_daemon(pid)
+    end
+
+    def read_watchdog_status(params: {})
+      get_daemon_response(:watchdog_status, params:)
+    rescue StandardError => e
+      log "Watchdog: Failed to check daemon status: #{e.class}"
+      nil
+    end
+
+    def log_watchdog_observation(observed)
+      available = true
+      { transaction: observed.transaction, amqp: observed.amqp }.each do |reason, result|
+        label = reason == :transaction ? 'transaction polling' : 'AMQP'
+        log "Watchdog: #{label} recovered after #{result.recovered_from.to_i} seconds" if result.recovered_from
+        if result.warn
+          log "Watchdog: #{label} is #{reason == :transaction ? 'stale' : 'blocked'} for " \
+              "#{result.stale_for.to_i}/#{TransactionWatchdog::RESTART_AFTER} seconds"
+        end
+        if result.debug && !result.restart && !log_watchdog_debug(result.stale_for, amqp: reason == :amqp)
+          available = false
+        end
+      end
+      available
+    end
+
+    def watchdog_authorization(policy, observed, request:, expected_probe: nil)
+      if observed.key.nil?
+        @watchdog_followup_at = @watchdog_followup_key = @watchdog_deferred = nil
+        return
+      end
+
+      if @watchdog_followup_key && @watchdog_followup_key.first != observed.key
+        @watchdog_followup_at = @watchdog_followup_key = nil
+      end
+      probe = observed.snapshot[:watchdog_db] || {}
+      state = observed.db_state
+      # Log the completed failure before a new asynchronous attempt replaces it.
+      log_watchdog_deferred(observed.reasons, state) unless state == 'healthy'
+      current = observed
+      if request && observed.action == :defer
+        current = policy.observe(read_watchdog_status(params: { verify_watchdog: observed.key }), now: monotonic_now)
+        if current.snapshot.nil? || current.key != observed.key
+          @watchdog_followup_at = @watchdog_followup_key = nil
+          return
+        end
+      end
+
+      latest = current.snapshot[:watchdog_db] || {}
+      key = [current.key, latest[:attempt]]
+      return if expected_probe && key != expected_probe
+
+      if request && latest[:state].to_s == 'pending' && latest[:episode] == current.key &&
+         latest[:attempt] && latest[:attempt] != probe[:attempt] &&
+         WatchdogPolicy.time?(latest[:started_at], now: monotonic_now) && @watchdog_followup_key != key
+        @watchdog_followup_key = key
+        @watchdog_followup_at = latest[:started_at] + WatchdogDbProbe::BUDGET
+      end
+      if current.action != :restart
+        log_watchdog_deferred(current.reasons, current.db_state)
+        return
+      end
+
+      @watchdog_deferred = nil
+      current
+    end
+
+    def log_watchdog_deferred(reasons, state)
+      diagnostic = [reasons, state]
+      return if @watchdog_deferred == diagnostic
+
+      @watchdog_deferred = diagnostic
+      log "Watchdog: deferred reasons=#{reasons.join(',')} db=#{state}"
+    end
+
+    def get_daemon_response(command, params: {})
       sock = nil
       deadline = monotonic_now + WATCHDOG_RPC_TIMEOUT
 
@@ -244,7 +345,7 @@ module NodeCtld
         sock = UNIXSocket.new(NodeCtld::RemoteControl::SOCKET)
         _greetings = remote_receive(sock, deadline:)
 
-        sock.puts({ command:, params: {} }.to_json)
+        sock.puts({ command:, params: }.to_json)
 
         remote_receive(sock, deadline:)
       end
@@ -272,21 +373,35 @@ module NodeCtld
       JSON.parse(buf, symbolize_names: true)
     end
 
-    def log_watchdog_debug(stale_for)
+    def log_watchdog_debug(stale_for, amqp: false)
+      if amqp
+        log "Watchdog: AMQP is blocked for #{stale_for.to_i} seconds, collecting AMQP backtraces"
+        response = get_daemon_response(:watchdog_debug)
+        return false unless response[:status] == 'ok'
+
+        Array(response.dig(:response, :amqp_threads)).each do |thread|
+          log "Watchdog: AMQP thread status: #{thread[:status].inspect}"
+          thread[:backtrace].each { |line| log "Watchdog: AMQP backtrace: #{line}" }
+        end
+        return true
+      end
+
       log "Watchdog: transaction polling is stale for #{stale_for.to_i} seconds, " \
           'collecting transaction-loop backtrace'
       response = get_daemon_response(:watchdog_debug)
 
       unless response[:status] == 'ok'
         log "Watchdog: Failed to collect transaction-loop backtrace: #{response.inspect}"
-        return
+        return false
       end
 
       thread = response[:response][:transaction_thread]
       log "Watchdog: transaction-loop thread status: #{thread[:status].inspect}"
       thread[:backtrace].each { |line| log "Watchdog: transaction-loop backtrace: #{line}" }
+      true
     rescue StandardError => e
       log "Watchdog: Failed to collect transaction-loop backtrace: #{e.message} (#{e.class})"
+      false
     end
 
     def reset_child_signal_handlers

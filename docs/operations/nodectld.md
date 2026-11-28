@@ -8,22 +8,83 @@ load and reload. Standard-mode nodes retain their configured facilities.
 
 ## Watchdog and service supervision
 
-The nodectld wrapper monitors transaction-loop progress using a monotonic
-clock. The loop reports progress after a successful database poll, or when it
-deliberately skips polling because it is paused, draining active work or has
-full queues. Only the transaction thread updates this timestamp. A responsive
-`nodectl status` alone does not prove that
-transactions are progressing: the control thread can respond while the polling
-thread is blocked.
+The wrapper checks transaction polling and RabbitMQ recovery every 30 seconds.
+It measures each stall separately with a monotonic clock. After 600 seconds
+it logs a warning. At 810 seconds it requests diagnostics, including a
+backtrace of the polling thread for a transaction stall. At 900 seconds it
+decides whether to restart the daemon.
 
-The wrapper checks every 30 seconds. After 600 seconds without loop progress
-it logs warnings; after 810 seconds it requests the polling thread's
-backtrace; after 900 seconds it stops the daemon. Control requests have a
-10-second timeout. Shutdown sends TERM, then KILL if the child has not exited
-within 60 seconds. These thresholds measure loop progress, not the duration of
-an individual transaction. The watchdog leaves a healthy paused loop running;
-use `nodectl resume` to resume its work. Pause state is in memory and does not
-survive a process restart.
+| What the wrapper observes | What it does |
+| --- | --- |
+| The daemon responds and neither timer has expired | Keeps it running without a separate SQL check. |
+| Transaction polling, AMQP or both are overdue | Checks database access. A fresh successful read allows one restart for all reasons that still apply. |
+| The database read fails or its result is uncertain | Defers the restart and keeps the original stall times. |
+| The daemon gives no valid local status for 900 seconds | Stops the child even if it cannot check the database. |
+
+Only the transaction thread reports polling progress. It does so after a
+successful poll or when it deliberately skips one because the daemon is
+paused, is draining active work or has full queues. An individual transaction
+can take longer than 900 seconds without stalling the loop. A healthy paused
+loop can stay paused indefinitely. Use `nodectl resume` to resume work.
+Restarting the process clears the pause.
+
+During an explicit stop or restart, the wrapper lets the child finish active
+work. It keeps checking local control and cancels any pending watchdog restart
+for a transaction or AMQP stall.
+
+The AMQP timer covers Bunny recovery and blocked operations that the daemon
+requires, including channel setup, publishing, and RPC setup and cleanup.
+An idle connection alone never starts the timer. After a recovery pass, all
+required operations must finish and recovery must be inactive. The watchdog
+then accepts an RPC round trip from the current recovery generation or 30
+seconds of inactivity. Near the deadline it allows AMQP to settle for up to
+30 seconds once. Repeated callbacks cannot extend that allowance or delay a
+restart for stalled transaction polling.
+
+A failed operation needs subsequent evidence of recovery from a successful
+required operation, an RPC reply or a completed recovery pass. Replies from
+an earlier generation still reach their callers. Only current replies count
+toward recovery. Bunny can skip a failed queue or consumer declaration, so
+check the [actual application work](#investigating-stalled-work) even after
+the connection settles.
+
+A database outage can stall transaction polling at the same time as RabbitMQ
+recovery. Restarting during that outage is unlikely to help. While the child
+responds, the wrapper requires `SELECT 1 FROM transactions LIMIT 1` to succeed
+on a separate connection. An empty result counts as success. The read checks
+authentication and table access. Writes, locks and the broker can still fail.
+If a reload changes the database settings, the watchdog discards results from
+the previous settings and checks the new database before restarting.
+
+The daemon runs one asynchronous probe at a time with a 10-second budget.
+Status requests never wait for SQL. The wrapper checks once near the probe
+deadline without delaying the regular checks. It discards late results and
+waits for an overrun probe to finish before starting another. A successful
+read is valid for at most 30 seconds, for the same child and the same stalls.
+If either stall clears or changes during the read, the wrapper reassesses
+the remaining reasons on the next regular check.
+
+The journal shows why the wrapper waited or restarted. For example,
+`Watchdog: deferred reasons=transaction,amqp db=failed` means both timers
+expired and the read failed. Pending, unknown, stale and overrun results also
+defer the restart. This can continue indefinitely while the child responds.
+Check database connectivity and table access. Once a fresh read succeeds,
+the wrapper can restart without another 900-second wait. If both stalls
+persist it logs `Watchdog: restart reasons=transaction,amqp db=healthy`.
+
+The local control deadline runs from fork until the first valid status reply,
+then from the last valid reply. Each request times out after 10 seconds.
+Malformed replies and replies from another process do not reset the deadline.
+A single missed reply after a long database outage therefore cannot trigger
+an immediate restart. If the deadline expires, the wrapper logs
+`Watchdog: restart reasons=control_unavailable`. This also covers a child
+stuck during startup before it opens the control socket.
+
+The wrapper sends TERM once and sends KILL if the child has not exited within
+60 seconds. The watchdog has no separate broker probe or restart backoff.
+A persistent broker outage can lead to repeated restarts. Transaction
+acknowledgments, retries after uncertain writes and redelivery follow the
+usual [transaction rules](../transactions.md#failure-and-rollback).
 
 On NixOS, `vpsadmin-nodectld.service` runs this wrapper for every role. systemd
 restarts it after five seconds, including a successful wrapper exit during
@@ -121,12 +182,15 @@ effects if a process dies between performing work and confirming it in the
 database. Follow the [transaction failure semantics](../transactions.md#failure-and-rollback)
 before retrying or changing chain state manually.
 
-The generated service unit and daemon package must come from the intended
-deployment. Updating only the executable does not change an already generated
-unit that bypasses the wrapper. Rollback to such a unit also removes its watchdog
-coverage; inspect the effective unit after activation or rollback.
+Update or roll back the wrapper and daemon together. They share the local
+watchdog status format. Check that the generated service unit and daemon
+package both come from the intended deployment. Updating the executable alone
+leaves any existing unit that bypasses the wrapper in place. Rolling back to
+such a unit also removes watchdog coverage. Inspect the effective unit after
+activation or rollback.
 
 Sources: [minimal-mode policy](../../libnodectld/lib/nodectld/config.rb),
 [watchdog thresholds](../../libnodectld/lib/nodectld/transaction_watchdog.rb),
+[restart policy](../../libnodectld/lib/nodectld/watchdog_policy.rb),
 [wrapper](../../nodectld/lib/nodectld/cli.rb), and
 [NixOS service](../../nixos/modules/vpsadmin/nodectld/nixos.nix).

@@ -123,7 +123,8 @@ select:
   - admin/location-network-primary-switch
   - admin/nodectl-read-and-queue-control
   - admin/nodectl-refresh-and-runtime-state
-  - admin/nodectld-minimal-watchdog
+  - admin/nodectld-minimal-watchdog#recovery
+  - admin/nodectld-minimal-watchdog#watchdog
   - admin/remote-mount-state
   - admin/scheduler-socket-control
   - alerts/incident-escalation
@@ -267,7 +268,8 @@ select:
   paths:
   - tests/suite/network/common.nix
   cases:
-  - admin/nodectld-minimal-watchdog
+  - admin/nodectld-minimal-watchdog#recovery
+  - admin/nodectld-minimal-watchdog#watchdog
   - dns/secondary-transfer-errors
   - dns/server-zone-lifecycle
   - dns/zone-transfer-config
@@ -1115,6 +1117,13 @@ select:
   - libnodectld/lib/nodectld/queue*.rb
   - libnodectld/lib/nodectld/console/**
   - libnodectld/lib/nodectld/config.rb
+  - libnodectld/lib/nodectld/amqp_watchdog.rb
+  - libnodectld/lib/nodectld/watchdog_policy.rb
+  - libnodectld/lib/nodectld/watchdog_db_probe.rb
+  - libnodectld/lib/nodectld/node_bunny.rb
+  - libnodectld/lib/nodectld/rpc_client.rb
+  - libnodectld/lib/nodectld/remote_commands/watchdog_*.rb
+  - libnodectld/libnodectld.gemspec
   operations:
   - node-control
   core: true
@@ -1548,7 +1557,8 @@ select:
   - tests/ruby-source-gem-isolation-check.nix
   - tests/ruby-source-gem-isolation/**
   cases:
-  - admin/nodectld-minimal-watchdog
+  - admin/nodectld-minimal-watchdog#recovery
+  - admin/nodectld-minimal-watchdog#watchdog
 skip_except:
 - api/spec/spec_helper.rb
 - api/spec/support/**/*.rb

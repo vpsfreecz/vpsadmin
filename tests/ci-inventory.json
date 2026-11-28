@@ -49,7 +49,15 @@
       ],
       "core": false
     },
-    "admin/nodectld-minimal-watchdog": {
+    "admin/nodectld-minimal-watchdog#recovery": {
+      "test_name": "admin-nodectld-minimal-watchdog",
+      "layer": "backend",
+      "operations": [
+        "node-control"
+      ],
+      "core": false
+    },
+    "admin/nodectld-minimal-watchdog#watchdog": {
       "test_name": "admin-nodectld-minimal-watchdog",
       "layer": "backend",
       "operations": [

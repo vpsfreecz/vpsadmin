@@ -12,6 +12,45 @@ RSpec.describe NodeCtld::AppConfig do
     cfg.instance_variable_set(:@cfg, Marshal.load(Marshal.dump(NodeCtld::IMPLICIT_CONFIG)))
   end
 
+  describe '#try_db_config' do
+    it 'returns the current DB hash identity and notices patch replacements without callbacks' do
+      first = cfg.get(:db)
+      expect(cfg.try_db_config).to equal(first)
+      cfg.patch(db: { hosts: ['replacement'] })
+      expect(cfg.try_db_config).to equal(cfg.get(:db))
+      expect(cfg.try_db_config).not_to equal(first)
+    end
+
+    it 'returns immediately when the config lock is held, without releasing another caller lock' do
+      cfg.sync do
+        expect(cfg.try_db_config).to be_nil
+        expect(cfg.instance_variable_get(:@mutex).owned?).to be(true)
+      end
+      expect(cfg.try_db_config).to equal(cfg.get(:db))
+    end
+
+    it 'observes settings published by reload even when its later RPC skips callbacks' do
+      first = cfg.try_db_config
+      callback = instance_spy(Proc)
+      cfg.on_update(:watchdog_test) { callback.call }
+      allow(File).to receive(:read).with(cfg.file).and_return({ db: { hosts: ['replacement'] } }.to_yaml)
+      allow(Dir).to receive(:glob).and_return([])
+      allow(cfg).to receive(:load_db_settings).and_raise(RuntimeError, 'later RPC unavailable')
+
+      expect { cfg.reload }.to raise_error(RuntimeError, 'later RPC unavailable')
+      expect(callback).not_to have_received(:call)
+      expect(cfg.try_db_config).not_to equal(first)
+      expect(cfg.try_db_config[:hosts]).to eq(['replacement'])
+    end
+
+    it 'releases its acquired lock even when configuration is absent' do
+      cfg.instance_variable_set(:@cfg, nil)
+      expect(cfg.try_db_config).to be_nil
+      expect(cfg.instance_variable_get(:@mutex).try_lock).to be(true)
+      cfg.instance_variable_get(:@mutex).unlock
+    end
+  end
+
   it 'symbolizes nested keys when patching runtime config' do
     cfg.patch(
       'mbuffer' => {

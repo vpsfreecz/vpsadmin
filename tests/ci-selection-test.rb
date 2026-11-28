@@ -16,6 +16,35 @@ class CiTestSelectionTest < Minitest::Test
     selector.select(paths).to_h
   end
 
+  def test_watchdog_scripts_and_runtime_keep_exact_recovery_coverage
+    cases = %w[admin/nodectld-minimal-watchdog#recovery admin/nodectld-minimal-watchdog#watchdog]
+    result = selected('tests/suite/admin/nodectld-minimal-watchdog.nix')
+    assert_equal cases, result.fetch('required_ids')
+    assert_empty result.fetch('unknown_paths')
+    refute_includes selector.inventory.ids, 'admin/nodectld-minimal-watchdog'
+
+    %w[amqp_watchdog.rb watchdog_policy.rb watchdog_db_probe.rb node_bunny.rb rpc_client.rb
+       remote_commands/watchdog_status.rb remote_commands/watchdog_debug.rb].each do |source|
+      result = selected("libnodectld/lib/nodectld/#{source}")
+      assert_empty result.fetch('unknown_paths'), source
+      assert_empty cases - result.fetch('required_ids'), source
+    end
+    assert_empty cases - selected('libnodectld/libnodectld.gemspec').fetch('required_ids')
+  end
+
+  def test_unified_watchdog_policy_keeps_both_real_backend_scripts
+    result = selected('libnodectld/lib/nodectld/watchdog_policy.rb')
+    cases = %w[admin/nodectld-minimal-watchdog#recovery admin/nodectld-minimal-watchdog#watchdog]
+    assert_empty result.fetch('unknown_paths')
+    assert_equal cases, result.fetch('required_ids') & cases
+    assert_empty cases - result.fetch('required_by_layer').fetch('backend')
+    assert_empty cases & result.fetch('deferred_ids')
+    assert_includes result.fetch('matched_rules').map { |rule| rule.fetch('rule') }, 'node-control-runtime'
+    cases.each do |id|
+      assert_equal 'backend', selector.inventory.cases.fetch(id).fetch('layer')
+    end
+  end
+
   def test_global_configuration_and_catalog_keep_shared_consumers
     expected = (selector.inventory.core_ids + selector.inventory.ids_for_layers(%w[mock wire])).uniq.sort
     %w[api/models/sys_config.rb api/lib/vpsadmin/api/i18n/catalog.rb].each do |path|
@@ -319,7 +348,8 @@ class CiTestSelectionTest < Minitest::Test
       'alerts' => %w[alerts/incident-escalation alerts/incident-report-process
                      alerts/lifetime-and-daily-report alerts/oom-report-notify-and-prune],
       'cluster' => %w[cluster/1-node cluster/2-node],
-      'network' => %w[admin/nodectld-minimal-watchdog dns/secondary-transfer-errors
+      'network' => %w[admin/nodectld-minimal-watchdog#recovery admin/nodectld-minimal-watchdog#watchdog
+                      dns/secondary-transfer-errors
                       dns/server-zone-lifecycle dns/zone-transfer-config network/export-enable-disable-hosts
                       network/export-lifecycle network/network-interface-lifecycle
                       network/network-interface-routes-and-host-ips network/network-interface-shaper-and-rename
@@ -341,7 +371,8 @@ class CiTestSelectionTest < Minitest::Test
 
   def test_remote_common_includes_transitive_cross_family_consumers_without_unrelated_core
     result = selected('tests/suite/storage/remote-common.nix')
-    %w[admin/location-network-primary-switch admin/nodectld-minimal-watchdog alerts/incident-escalation
+    %w[admin/location-network-primary-switch admin/nodectld-minimal-watchdog#recovery
+       admin/nodectld-minimal-watchdog#watchdog alerts/incident-escalation
        client/snapshot-download cluster/node-evacuate-concurrency dns/secondary-transfer-errors
        download-mounter network/export-lifecycle pool/create storage/dataset-migrate-with-exports
        storage/complex-rotation-order-pending supervisor/runtime-ingestion tasks/prometheus-export
@@ -560,7 +591,8 @@ class CiTestSelectionTest < Minitest::Test
     end
     assert_includes selector.inventory.ids_for_operations(['vps-reinstall']), 'vps/reinstall-with-user-data-and-keys'
     %w[tests/ruby-source-gem-isolation-check.nix tests/ruby-source-gem-isolation/evaluate.nix].each do |path|
-      assert_equal ['admin/nodectld-minimal-watchdog'], selected(path).fetch('required_ids')
+      assert_equal %w[admin/nodectld-minimal-watchdog#recovery admin/nodectld-minimal-watchdog#watchdog],
+                   selected(path).fetch('required_ids')
     end
   end
 

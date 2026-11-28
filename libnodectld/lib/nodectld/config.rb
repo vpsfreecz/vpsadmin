@@ -416,6 +416,17 @@ module NodeCtld
       val
     end
 
+    # Watchdog status must remain responsive while reload holds the config lock.
+    def try_db_config
+      return unless @mutex.try_lock
+
+      begin
+        @cfg && @cfg[:db]
+      ensure
+        @mutex.unlock
+      end
+    end
+
     def minimal?
       sync { @cfg[:mode] == 'minimal' }
     end

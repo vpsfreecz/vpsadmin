@@ -10,6 +10,9 @@ require 'nodectld/storage_status'
 require 'nodectld/shaper'
 require 'nodectld/ct_top'
 require 'nodectld/ct_monitor'
+require 'nodectld/watchdog_db_probe'
+require 'nodectld/watchdog_policy'
+require 'nodectld/amqp_watchdog'
 
 module NodeCtld
   EXIT_OK = 0
@@ -56,7 +59,9 @@ module NodeCtld
       @queues = Queues.new(self)
       @mount_reporter = MountReporter.new
       @remote_control = RemoteControl.new(self)
+      @watchdog_db_probe = WatchdogDbProbe.new(config: -> { $CFG.try_db_config })
       NodeBunny.connect
+      @amqp_watchdog = NodeBunny.watchdog
       @node = Node.new
       @pool_status = PoolStatus.new
       @node_status = NodeStatus.new(@pool_status)
@@ -280,6 +285,29 @@ module NodeCtld
     # an intentional skip. A responsive control thread must not hide a stall.
     def record_transaction_progress
       @last_transaction_progress_monotonic = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    end
+
+    # Snapshot metadata without waiting for SQL, publisher gates or Bunny locks.
+    def watchdog_status(verify_key: nil)
+      snapshot = {
+        pid: Process.pid,
+        stopping: !run? && !paused?,
+        start_monotonic: @start_monotonic,
+        last_transaction_check_monotonic: @last_transaction_check_monotonic,
+        last_transaction_progress_monotonic: @last_transaction_progress_monotonic,
+        amqp: @amqp_watchdog.snapshot
+      }
+      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      initial_progress = WatchdogPolicy.initial_progress(verify_key, snapshot:)
+      decision = WatchdogPolicy.decision(snapshot, now:, initial_progress:)
+      key = decision[:key]
+      snapshot.merge(watchdog_db: @watchdog_db_probe.snapshot(
+        episode: key, request: !snapshot[:stopping] && !key.nil? && verify_key == key
+      ))
+    end
+
+    def amqp_watchdog_debug
+      @amqp_watchdog.debug
     end
 
     def do_commands(db)
