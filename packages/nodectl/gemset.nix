@@ -32,16 +32,18 @@
   bunny = {
     dependencies = [
       "amq-protocol"
+      "logger"
+      "openssl"
       "sorted_set"
     ];
     groups = [ "default" ];
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "10hnkm1ky0ivihxbfw3hka5bl2vi9wh6dlg42xdckagak2pf8bq7";
+      sha256 = "0c7jysd02f0lmkl6dhxh625ilrz1pmlkrl0al8vdf40iryxvkpk4";
       type = "gem";
     };
-    version = "2.24.0";
+    version = "3.6.0";
   };
   coderay = {
     groups = [ "default" ];
@@ -316,6 +318,16 @@
       type = "gem";
     };
     version = "4.2.1";
+  };
+  openssl = {
+    groups = [ "default" ];
+    platforms = [ ];
+    source = {
+      remotes = [ "https://rubygems.org" ];
+      sha256 = "1hj7wwp4r3jhvnyd8ik85wbs25cq1w61r28pv6ddyn5fd0lasdqh";
+      type = "gem";
+    };
+    version = "4.0.2";
   };
   osctl = {
     dependencies = [

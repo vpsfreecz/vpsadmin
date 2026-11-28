@@ -23,7 +23,7 @@ Gem::Specification.new do |s|
   s.required_ruby_version = ">= #{File.read('../.ruby-version').strip}"
 
   s.add_dependency 'base64'
-  s.add_dependency 'bunny', '~> 2.24.0'
+  s.add_dependency 'bunny', '~> 3.6.0'
   s.add_dependency 'filelock'
   s.add_dependency 'ipaddress', '~> 0.8.3'
   s.add_dependency 'json'

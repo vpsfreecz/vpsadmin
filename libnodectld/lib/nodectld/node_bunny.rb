@@ -128,7 +128,7 @@ module NodeCtld
 
       exchange.publish(msg, **)
       true
-    rescue Bunny::ConnectionClosedError
+    rescue Bunny::ConnectionClosedError, Bunny::ChannelAlreadyClosed
       log(:warn, 'publish_drop: connection currently closed, message dropped')
       false
     ensure

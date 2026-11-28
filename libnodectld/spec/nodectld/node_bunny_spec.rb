@@ -62,6 +62,41 @@ RSpec.describe NodeCtld::NodeBunny do
     expect { connection.send(:wait_on_continuations) }.to raise_error(::Timeout::Error)
   end
 
+  it 'excludes a timed-out channel from Bunny recovery and restores surviving channels' do
+    node_bunny
+    surviving_channel = Bunny::Channel.new(connection)
+    recovered_channels = []
+    open_ok = AMQ::Protocol::Channel::OpenOk.new(AMQ::Protocol::EMPTY_STRING)
+
+    allow(transport).to receive_messages(host: 'broker.test', port: 5672)
+    allow(connection).to receive(:create_channel) do
+      connection.open_channel(Bunny::Channel.new(connection))
+    end
+    allow(connection).to receive(:sleep)
+    allow(connection).to receive(:initialize_transport)
+    allow(connection).to receive(:start) do
+      connection.send(:reset_continuations)
+      connection
+    end
+    allow(connection).to receive(:close_transport) do
+      allow(transport).to receive(:send_frame) do |frame|
+        recovered_channels << frame.channel
+        connection.handle_frame(frame.channel, open_ok)
+      end
+
+      connection.handle_network_failure(IOError.new('closed stream'))
+    end
+
+    expect { node_bunny.create_channel }.to raise_error(::Timeout::Error)
+
+    expect(recovered_channels).to eq([surviving_channel.number])
+    expect(node_bunny.send(:registered_channels)).to eq([surviving_channel])
+    expect(surviving_channel).to be_open
+    expect(connection).not_to be_recovering_from_network_failure
+    expect(node_bunny.instance_variable_get(:@connection_recovering)).to be(false)
+    expect(node_bunny.instance_variable_get(:@connection_recovery_generation)).to eq(1)
+  end
+
   it 'waits for channel recovery before publishing a required message' do
     exchange = instance_double(Bunny::Exchange)
     allow(exchange).to receive(:publish).and_return(:published)
@@ -114,6 +149,39 @@ RSpec.describe NodeCtld::NodeBunny do
     ).once
   ensure
     publisher&.kill
+  end
+
+  it 'drops a real closed-channel publication before the recovery callback without retrying' do
+    channel = Bunny::Channel.new(connection)
+    exchange = channel.default_exchange
+    channel.connection_closed!
+    allow(exchange).to receive(:publish).and_call_original
+
+    expect(node_bunny.instance_variable_get(:@connection_recovering)).to be(false)
+    expect(node_bunny.publish_drop(exchange, 'payload')).to be(false)
+    expect(exchange).to have_received(:publish).with('payload').once
+
+    gate = node_bunny.instance_variable_get(:@connection_recovery_mutex)
+    expect(Thread.new do
+      acquired = gate.try_enter
+      gate.exit if acquired
+      acquired
+    end.value).to be(true)
+  end
+
+  it 'propagates unrelated optional-publish errors and releases the publisher gate' do
+    exchange = instance_double(Bunny::Exchange)
+    allow(exchange).to receive(:publish).and_raise(ArgumentError, 'invalid publication')
+
+    expect { node_bunny.publish_drop(exchange, 'payload') }.to raise_error(ArgumentError, 'invalid publication')
+    expect(exchange).to have_received(:publish).once
+
+    gate = node_bunny.instance_variable_get(:@connection_recovery_mutex)
+    expect(Thread.new do
+      acquired = gate.try_enter
+      gate.exit if acquired
+      acquired
+    end.value).to be(true)
   end
 
   it 'drops an optional message while channel recovery is in progress' do
