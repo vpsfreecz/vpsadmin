@@ -106,6 +106,31 @@ RSpec.describe 'VpsAdmin::API::Resources::UserAccount', requires_plugins: :payme
   end
 
   describe 'Update' do
+    %i[anonymous user support].each do |role|
+      it "rejects #{role} writes without changing payment settings or user expiration" do
+        account = user.user_account
+        account_before = account.attributes
+        expiration_before = user.expiration_date
+        request = lambda do
+          json_put update_path(user.id), user_account: {
+            monthly_payment: 999,
+            paid_until: Time.utc(2030, 1, 1).iso8601
+          }
+        end
+
+        if role == :anonymous
+          request.call
+        else
+          as(SpecSeed.public_send(role), &request)
+        end
+
+        expect_status(role == :anonymous ? 401 : 403)
+        expect(json['status']).to be(false)
+        expect(account.reload.attributes).to eq(account_before)
+        expect(user.reload.expiration_date).to eq(expiration_before)
+      end
+    end
+
     it 'updates monthly_payment for admin' do
       as(admin) { json_put update_path(user.id), user_account: { monthly_payment: '150' } }
 

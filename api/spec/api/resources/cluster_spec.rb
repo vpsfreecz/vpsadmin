@@ -54,6 +54,15 @@ RSpec.describe 'VpsAdmin::API::Resources::Cluster' do
     json.dig('response', 'clusters') || json['response'] || []
   end
 
+  def expect_search_result_types
+    search_results.each do |row|
+      expect(row.fetch('resource')).to be_a(String)
+      expect(row.fetch('id')).to be_a(Integer)
+      expect(row.fetch('attribute')).to be_a(String)
+      expect(row.fetch('value')).to be_a(String)
+    end
+  end
+
   def response_errors
     json.dig('response', 'errors') || json['errors'] || {}
   end
@@ -319,6 +328,8 @@ RSpec.describe 'VpsAdmin::API::Resources::Cluster' do
   end
 
   describe 'Search' do
+    include CoreResourceSpecHelpers
+
     it 'rejects unauthenticated access' do
       json_post search_path, cluster: { value: 'user' }
 
@@ -372,6 +383,76 @@ RSpec.describe 'VpsAdmin::API::Resources::Cluster' do
       expect(result).not_to be_nil
       expect(result['attribute'].to_s).to eq('id')
       expect(result['value'].to_s).to eq(SpecSeed.user.id.to_s)
+    end
+
+    it 'returns the exact VPS identity for a hostname search' do
+      vps = create_vps!(user: SpecSeed.other_user, node: SpecSeed.node, hostname: 'jumpto-vps-target')
+
+      as(SpecSeed.admin) { json_post search_path, cluster: { value: vps.hostname } }
+
+      expect_status(200)
+      expect(json['status']).to be(true)
+      expect(search_results).to contain_exactly(
+        'resource' => 'Vps', 'id' => vps.id, 'attribute' => 'hostname', 'value' => vps.hostname
+      )
+      expect_search_result_types
+    end
+
+    it 'returns the network, routed address, VPS and owner identities for a VPS address' do
+      vps = create_vps!(user: SpecSeed.other_user, node: SpecSeed.node)
+      netif = NetworkInterface.create!(vps: vps, name: 'eth0', kind: :veth_routed)
+      network = SpecSeed.network_v4
+      ip = create_ip!(addr: '192.0.2.81', network: network, netif: netif)
+
+      as(SpecSeed.admin) { json_post search_path, cluster: { value: ip.ip_addr } }
+
+      expect_status(200)
+      expect(json['status']).to be(true)
+      expect(search_results).to contain_exactly(
+        { 'resource' => 'Network', 'id' => network.id, 'attribute' => 'network', 'value' => network.to_s },
+        { 'resource' => 'IpAddress', 'id' => ip.id, 'attribute' => 'address', 'value' => ip.to_s },
+        { 'resource' => 'Vps', 'id' => vps.id, 'attribute' => 'ip_addr', 'value' => ip.ip_addr },
+        { 'resource' => 'User', 'id' => SpecSeed.other_user.id, 'attribute' => 'ip_addr', 'value' => ip.ip_addr }
+      )
+      expect_search_result_types
+    end
+
+    it 'returns the network, export address, export and owner identities for an export address' do
+      export = create_export!(user: SpecSeed.other_user)
+      netif = NetworkInterface.create!(export: export, name: 'eth0', kind: :veth_routed)
+      network = SpecSeed.network_v4
+      ip = create_ip!(addr: '192.0.2.82', network: network, netif: netif)
+      HostIpAddress.create!(ip_address: ip, ip_addr: ip.ip_addr, auto_add: true)
+
+      as(SpecSeed.admin) { json_post search_path, cluster: { value: ip.ip_addr } }
+
+      expect_status(200)
+      expect(json['status']).to be(true)
+      expect(search_results).to contain_exactly(
+        { 'resource' => 'Network', 'id' => network.id, 'attribute' => 'network', 'value' => network.to_s },
+        { 'resource' => 'IpAddress', 'id' => ip.id, 'attribute' => 'address', 'value' => ip.to_s },
+        { 'resource' => 'Export', 'id' => export.id, 'attribute' => 'ip_addr', 'value' => ip.ip_addr },
+        { 'resource' => 'User', 'id' => SpecSeed.other_user.id, 'attribute' => 'ip_addr', 'value' => ip.ip_addr }
+      )
+      expect_search_result_types
+    end
+
+    it 'returns exact VPS, export and transaction chain identities for numeric searches' do
+      vps = create_vps!(user: SpecSeed.user, node: SpecSeed.node)
+      export = create_export!(user: SpecSeed.other_user)
+      chain = nil
+      with_current_context(user: SpecSeed.admin) { chain = build_transaction_chain! }
+
+      [vps, export, chain].each do |record|
+        as(SpecSeed.admin) { json_post search_path, cluster: { value: record.id.to_s } }
+
+        expect_status(200)
+        expect(json['status']).to be(true)
+        expect(search_results).to include(
+          'resource' => record.class.name, 'id' => record.id, 'attribute' => 'id', 'value' => record.id.to_s
+        )
+        expect_search_result_types
+      end
     end
 
     it 'trims whitespace' do

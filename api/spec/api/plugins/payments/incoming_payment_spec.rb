@@ -152,6 +152,25 @@ RSpec.describe 'VpsAdmin::API::Resources::IncomingPayment', requires_plugins: :p
   end
 
   describe 'Update' do
+    %i[anonymous user support].each do |role|
+      it "rejects #{role} writes without changing the incoming payment" do
+        payment_before = payment_old.attributes
+        request = lambda do
+          json_put update_path(payment_old.id), incoming_payment: { state: 'ignored' }
+        end
+
+        if role == :anonymous
+          request.call
+        else
+          as(SpecSeed.public_send(role), &request)
+        end
+
+        expect_status(role == :anonymous ? 401 : 403)
+        expect(json['status']).to be(false)
+        expect(payment_old.reload.attributes).to eq(payment_before)
+      end
+    end
+
     it 'updates payment state for admin' do
       as(admin) { json_put update_path(payment_old.id), incoming_payment: { state: 'ignored' } }
 

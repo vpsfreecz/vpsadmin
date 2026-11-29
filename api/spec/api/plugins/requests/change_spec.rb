@@ -434,6 +434,65 @@ RSpec.describe 'VpsAdmin::API::Resources::UserRequest::Change', requires_plugins
       expect(json['status']).to be(false)
     end
 
+    { deny: 'denied', ignore: 'ignored' }.each do |action, state|
+      %i[anonymous user support].each do |role|
+        it "rejects #{role} #{action} resolution without changing the request or user" do
+          request_before = c_user_awaiting.attributes
+          user_before = user.attributes.slice('full_name', 'email', 'address')
+          chains_before = TransactionChain.count
+          request = lambda do
+            json_post resolve_path(c_user_awaiting.id), change: { action: action.to_s, reason: 'forbidden' }
+          end
+
+          if role == :anonymous
+            request.call
+          else
+            as(SpecSeed.public_send(role), &request)
+          end
+
+          expect_status(role == :anonymous ? 401 : 403)
+          expect(json['status']).to be(false)
+          expect(c_user_awaiting.reload.attributes).to eq(request_before)
+          expect(user.reload.attributes.slice('full_name', 'email', 'address')).to eq(user_before)
+          expect(TransactionChain.count).to eq(chains_before)
+        end
+      end
+
+      it "allows admins to #{action} without applying changes and rejects repeated resolution" do
+        req = build_change(
+          user: user,
+          state: :awaiting,
+          attrs: { full_name: 'Unwanted Name', email: 'unwanted@example.test', address: 'Unwanted Address' }
+        )
+        user_before = user.attributes.slice('full_name', 'email', 'address')
+        mail_id = req.last_mail_id
+
+        as(admin) { json_post resolve_path(req.id), change: { action: action.to_s, reason: 'Resolution reason' } }
+
+        expect_status(200)
+        expect(json['status']).to be(true)
+        expect(req.reload).to have_attributes(
+          state: state,
+          admin_id: admin.id,
+          admin_response: 'Resolution reason',
+          last_mail_id: mail_id + 1
+        )
+        expect(user.reload.attributes.slice('full_name', 'email', 'address')).to eq(user_before)
+
+        resolved_before = req.attributes
+        chains_before = TransactionChain.count
+
+        as(admin) { json_post resolve_path(req.id), change: { action: action.to_s, reason: 'Repeated reason' } }
+
+        expect_status(200)
+        expect(json['status']).to be(false)
+        expect(errors.keys.map(&:to_s)).to include('state')
+        expect(req.reload.attributes).to eq(resolved_before)
+        expect(user.reload.attributes.slice('full_name', 'email', 'address')).to eq(user_before)
+        expect(TransactionChain.count).to eq(chains_before)
+      end
+    end
+
     it 'allows admins to approve and applies changes' do
       req = build_change(
         user: user,

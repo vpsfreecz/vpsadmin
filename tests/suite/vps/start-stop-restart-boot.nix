@@ -17,7 +17,7 @@ import ../../make-test.nix (
 
     description = ''
       Exercise the runtime VPS lifecycle on a single node: start, stop,
-      restart, and rescue boot.
+      restart, forced stop/restart, and rescue boot.
     '';
 
     tags = [
@@ -70,7 +70,7 @@ import ../../make-test.nix (
       end
 
       describe 'lifecycle actions', order: :defined do
-        it 'runs start, stop, restart, and rescue boot end to end' do
+        it 'runs start, stop, restart, forced power actions, and rescue boot end to end' do
           pool = create_pool(
             services,
             node_id: node1_id,
@@ -113,6 +113,37 @@ import ../../make-test.nix (
             expected_handles: [tx_types(services).fetch('vps_restart')]
           )
           wait_for_vps_on_node(services, vps_id: vps.fetch('id'), node_id: node1_id, running: true)
+
+          [['restart', 'vps_restart', 'running'], ['stop', 'vps_stop', 'stopped']].each do |action, tx_type, state|
+            response = vps_action(
+              services,
+              args: ['vps', action, vps.fetch('id').to_s],
+              parameters: { force: true }
+            )
+            handle = tx_types(services).fetch(tx_type)
+            expect_vps_chain_done(
+              services,
+              response,
+              label: "force-#{action}",
+              expected_handles: [handle]
+            )
+            input = services.api_ruby_json(code: <<~RUBY)
+              tx = Transaction.find_by!(transaction_chain_id: #{Integer(response.fetch('chain_id'))}, handle: #{Integer(handle)})
+              puts JSON.dump(JSON.parse(tx.input).fetch('input'))
+            RUBY
+            expect(input.fetch('kill')).to eq(true)
+            node.wait_for_osctl_container(vps.fetch('id').to_s, state: state, timeout: 120)
+            wait_for_vps_on_node(services, vps_id: vps.fetch('id'), node_id: node1_id, running: state == 'running')
+          end
+
+          start_response = vps_action(services, args: ['vps', 'start', vps.fetch('id').to_s])
+          expect_vps_chain_done(
+            services,
+            start_response,
+            label: 'start-after-force-stop',
+            expected_handles: [tx_types(services).fetch('vps_start')]
+          )
+          node.wait_for_osctl_container(vps.fetch('id').to_s, state: 'running', timeout: 120)
 
           boot_response = vps_boot(
             services,
