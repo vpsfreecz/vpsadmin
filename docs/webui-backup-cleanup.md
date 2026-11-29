@@ -3,9 +3,8 @@
 The dataset editor places the administrator cleanup form immediately below the
 Backup plans form when the API advertises `Dataset.DisableBackups`. It remains
 available with no plans. The plan-removal explanation is inside Backup plans.
-VPS backups links to the same confirmation with the VPS root dataset. Ordinary
-plan removal keeps its existing behavior and explains that primary and backup
-snapshots remain.
+Ordinary plan removal keeps its existing behavior and explains that primary and
+backup snapshots remain.
 The action removes the selected datasets from all backup plans and deletes their
 local snapshots; shared plan definitions and other datasets' memberships remain.
 

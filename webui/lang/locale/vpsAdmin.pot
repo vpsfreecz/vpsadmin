@@ -335,14 +335,14 @@ msgstr ""
 msgid "Uncertain"
 msgstr ""
 
-#: forms/admin_incidents.forms.php forms/backup.forms.php
-#: forms/cluster.forms.php forms/dataset.forms.php forms/dns.forms.php
-#: forms/incidents.forms.php forms/lifetimes.forms.php
-#: forms/networking.forms.php forms/oom_reports.forms.php
-#: forms/outage.forms.php forms/security_advisory.forms.php
-#: forms/userdata.forms.php forms/vps.forms.php pages/page_adminm.php
-#: pages/page_adminvps.php pages/page_index.php pages/page_networking.php
-#: pages/page_transactions.php public/index.php
+#: forms/admin_incidents.forms.php forms/cluster.forms.php
+#: forms/dataset.forms.php forms/dns.forms.php forms/incidents.forms.php
+#: forms/lifetimes.forms.php forms/networking.forms.php
+#: forms/oom_reports.forms.php forms/outage.forms.php
+#: forms/security_advisory.forms.php forms/userdata.forms.php
+#: forms/vps.forms.php pages/page_adminm.php pages/page_adminvps.php
+#: pages/page_index.php pages/page_networking.php pages/page_transactions.php
+#: public/index.php
 msgid "VPS"
 msgstr ""
 
@@ -589,10 +589,6 @@ msgstr ""
 
 #: forms/backup.forms.php
 msgid "Ignore datasets without snapshots"
-msgstr ""
-
-#: forms/backup.forms.php forms/dataset.forms.php pages/page_dataset.php
-msgid "Disable backups and remove local snapshots"
 msgstr ""
 
 #: forms/backup.forms.php forms/dataset.forms.php forms/export.forms.php
@@ -1395,6 +1391,10 @@ msgstr ""
 msgid ""
 "Removing this plan stops the snapshots and transfers scheduled by it. "
 "Existing snapshots remain on primary and backup pools."
+msgstr ""
+
+#: forms/dataset.forms.php pages/page_dataset.php
+msgid "Disable backups and remove local snapshots"
 msgstr ""
 
 #: forms/dataset.forms.php
