@@ -407,9 +407,8 @@ test.describe.serial('storage, backup, dataset, and export browser coverage', ()
         await expect(recursive).toBeChecked();
       }
       await page.goto(`/?page=backup&action=vps&vps=${s.vps.backup.id}`, { waitUntil: 'domcontentloaded' });
-      const recursiveLink = page.locator(`a[href*="action=disable_backups"][href*="recursive=1"]`);
-      await expect(recursiveLink).toHaveCount(1);
-      await recursiveLink.click();
+      await expect(page.locator('a[href*="action=disable_backups"]')).toHaveCount(0);
+      await page.goto(`/?page=dataset&action=disable_backups&id=${s.vps.backup.datasetId}&recursive=1`, { waitUntil: 'domcontentloaded' });
       await expect(formByAction(page, 'action=disable_backups').locator('input[name="recursive"]')).not.toBeChecked();
       // Leave shared destructive fixtures intact; one-call task handling and failure
       // cases have real-client PHPUnit coverage and storage integration coverage.
