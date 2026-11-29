@@ -131,6 +131,44 @@ import ../../make-test.nix (
           )
 
           node2.succeeds("test -f #{Shellwords.escape(file_path)}")
+
+          base_download = create_snapshot_download(
+            services,
+            snapshot_id: base.fetch('id'),
+            format: 'stream',
+            send_mail: false
+          )
+          base_row = wait_for_snapshot_download_ready(services, base_download.fetch('id'))
+          expect(base_row.fetch('pool_id')).to eq(setup.fetch('backup_pool_id'))
+          base_path = download_file_path(
+            pool_fs: backup_pool_fs,
+            secret_key: base_row.fetch('secret_key'),
+            file_name: base_row.fetch('file_name')
+          )
+          received_dataset = 'tank/download-transfer-readback'
+
+          begin
+            [base_path, file_path].each_with_index do |stream_path, index|
+              receive = "gzip -dc #{Shellwords.escape(stream_path)} | zfs recv -F -u #{received_dataset}"
+              node2.succeeds("bash -o pipefail -c #{Shellwords.escape(receive)}", timeout: 300)
+              expected = index == 0 ? "base version\n" : "target version\n"
+              expect(read_dataset_text(
+                node2, dataset_path: received_dataset, relative_path: 'payload/base.txt'
+              )).to eq(expected)
+            end
+
+            [[base, "base version\n"], [target, "target version\n"]].each do |snapshot, content|
+              expect(read_dataset_text(
+                node2,
+                dataset_path: received_dataset,
+                relative_path: ".zfs/snapshot/#{snapshot.fetch('name')}/payload/base.txt"
+              )).to eq(content)
+            end
+          ensure
+            if node2.zfs_exists?(received_dataset, type: 'filesystem', timeout: 30)
+              node2.succeeds("zfs destroy -r #{received_dataset}", timeout: 60)
+            end
+          end
         end
       end
     '';

@@ -39,6 +39,18 @@ import ../../make-test.nix (
             dataset_name: 'dataset-migrate-export',
             primary_pool_fs: primary_pool_fs
           )
+          write_dataset_text(
+            node1,
+            dataset_path: setup.fetch('primary_dataset_path'),
+            relative_path: 'payload/sentinel.txt',
+            content: "exported dataset migration sentinel\n"
+          )
+          payload_checksum = write_dataset_payload(
+            node1,
+            dataset_path: setup.fetch('primary_dataset_path'),
+            relative_path: 'payload/blob.bin',
+            mib: 2
+          )
           dst_pool_fs = 'tank/export-dst'
           dst_pool = create_pool(
             services,
@@ -102,6 +114,17 @@ import ../../make-test.nix (
           expect(export_after.fetch('dataset_in_pool_id')).to eq(dst_info.fetch('dataset_in_pool_id'))
           expect(export_after.fetch('node_id')).to eq(node2_id)
           expect(export_after.fetch('enabled')).to be(true)
+          dst_dataset_path = "#{dst_pool_fs}/#{setup.fetch('dataset_full_name')}"
+          expect(read_dataset_text(
+            node2,
+            dataset_path: dst_dataset_path,
+            relative_path: 'payload/sentinel.txt'
+          )).to eq("exported dataset migration sentinel\n")
+          expect(file_checksum(
+            node2,
+            dataset_path: dst_dataset_path,
+            relative_path: 'payload/blob.bin'
+          )).to eq(payload_checksum)
 
           wait_until_block_succeeds(name: 'destination export visible') do
             node2.succeeds(

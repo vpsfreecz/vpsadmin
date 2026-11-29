@@ -85,6 +85,15 @@ RSpec.describe 'VpsAdmin::API::Resources::Dataset snapshot actions' do # rubocop
     expect(last_response.status).to eq(code), message
   end
 
+  def snapshot_mutation_state
+    [
+      TransactionChain.count,
+      dataset.reload.attributes,
+      dataset.snapshots.order(:id).map(&:attributes),
+      SnapshotInPool.where(dataset_in_pool: dip).order(:id).map(&:attributes)
+    ]
+  end
+
   describe 'Index' do
     it 'rejects unauthenticated access' do
       json_get snapshots_path(dataset.id)
@@ -175,6 +184,17 @@ RSpec.describe 'VpsAdmin::API::Resources::Dataset snapshot actions' do # rubocop
       expect(action_state_id.to_i).to be > 0
     end
 
+    it 'rejects creating another users snapshot without changing storage or queuing work' do
+      ensure_signer_unlocked!
+
+      expect do
+        as(other_user) { json_post snapshots_path(dataset.id), snapshot: { label: 'not-owned' } }
+      end.not_to(change { snapshot_mutation_state })
+
+      expect_status(404)
+      expect(json['status']).to be(false)
+    end
+
     it 'rejects create when too many snapshots exist' do
       dip.update!(max_snapshots: 1)
       create_snapshot!(dataset: dataset, dip: dip)
@@ -206,6 +226,18 @@ RSpec.describe 'VpsAdmin::API::Resources::Dataset snapshot actions' do # rubocop
       json_delete snapshot_path(dataset.id, snap.id)
 
       expect_status(401)
+      expect(json['status']).to be(false)
+    end
+
+    it 'rejects deleting another users snapshot without changing storage or queuing work' do
+      ensure_signer_unlocked!
+      snap, = create_snapshot!(dataset: dataset, dip: dip)
+
+      expect do
+        as(other_user) { json_delete snapshot_path(dataset.id, snap.id) }
+      end.not_to(change { snapshot_mutation_state })
+
+      expect_status(404)
       expect(json['status']).to be(false)
     end
 
@@ -273,6 +305,19 @@ RSpec.describe 'VpsAdmin::API::Resources::Dataset snapshot actions' do # rubocop
       json_post rollback_path(dataset.id, snap.id), {}
 
       expect_status(401)
+      expect(json['status']).to be(false)
+    end
+
+    it 'rejects rolling back another users snapshot without changing storage or queuing work' do
+      ensure_signer_unlocked!
+      older, = create_snapshot!(dataset: dataset, dip: dip)
+      create_snapshot!(dataset: dataset, dip: dip)
+
+      expect do
+        as(other_user) { json_post rollback_path(dataset.id, older.id), {} }
+      end.not_to(change { snapshot_mutation_state })
+
+      expect_status(404)
       expect(json['status']).to be(false)
     end
 

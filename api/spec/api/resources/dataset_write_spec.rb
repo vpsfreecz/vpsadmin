@@ -122,6 +122,15 @@ RSpec.describe 'VpsAdmin::API::Resources::Dataset write actions' do # rubocop:di
     )
   end
 
+  def dataset_mutation_state
+    [
+      TransactionChain.count,
+      root_dataset.reload.attributes,
+      root_dip.reload.attributes,
+      root_dataset.dataset_properties.order(:id).map(&:attributes)
+    ]
+  end
+
   describe 'Create' do
     it 'rejects unauthenticated access' do
       json_post datasets_path, dataset: { name: "#{root_name}/child", automount: false }
@@ -237,6 +246,17 @@ RSpec.describe 'VpsAdmin::API::Resources::Dataset write actions' do # rubocop:di
       expect(Transaction.where(transaction_chain_id: action_state_id).exists?).to be(true)
     end
 
+    it 'rejects updating another users dataset without changing properties or queuing work' do
+      ensure_signer_unlocked!
+
+      expect do
+        as(other_user) { json_put dataset_path(root_dataset.id), dataset: { atime: true } }
+      end.not_to(change { dataset_mutation_state })
+
+      expect_status(404)
+      expect(json['status']).to be(false)
+    end
+
     it 'denies update when dataset is not editable' do
       root_dataset.update!(user_editable: false)
 
@@ -277,6 +297,17 @@ RSpec.describe 'VpsAdmin::API::Resources::Dataset write actions' do # rubocop:di
       json_delete dataset_path(root_dataset.id)
 
       expect_status(401)
+      expect(json['status']).to be(false)
+    end
+
+    it 'rejects deleting another users dataset without changing it or queuing work' do
+      ensure_signer_unlocked!
+
+      expect do
+        as(other_user) { json_delete dataset_path(root_dataset.id) }
+      end.not_to(change { dataset_mutation_state })
+
+      expect_status(404)
       expect(json['status']).to be(false)
     end
 
@@ -328,6 +359,18 @@ RSpec.describe 'VpsAdmin::API::Resources::Dataset write actions' do # rubocop:di
       expect_status(200)
       expect(json['status']).to be(true)
       expect(action_state_id.to_i).to be > 0
+    end
+
+    it 'rejects inheriting another users property without changing it or queuing work' do
+      ensure_signer_unlocked!
+      root_dataset.dataset_properties.find_by!(name: 'atime').update!(inherited: false)
+
+      expect do
+        as(other_user) { json_post inherit_path(root_dataset.id), dataset: { property: 'atime' } }
+      end.not_to(change { dataset_mutation_state })
+
+      expect_status(404)
+      expect(json['status']).to be(false)
     end
 
     it 'returns error for invalid property name' do

@@ -776,6 +776,28 @@ RSpec.describe 'VpsAdmin::API::Resources::Export' do
       expect(json['status']).to be(false)
       expect(msg).to match(/access denied/i)
     end
+
+    it 'denies exporting another users snapshot without taking a reference or queuing work' do
+      pool = create_primary_pool!(node: SpecSeed.node)
+      dataset, dip = create_dataset_with_pool!(
+        user: SpecSeed.other_user,
+        pool: pool,
+        name: "other-export-#{SecureRandom.hex(4)}"
+      )
+      snapshot, sip = create_snapshot!(dataset: dataset, dip: dip)
+      create_private_export_network_with_ips!(location: pool.node.location, count: 1)
+      ensure_signer_unlocked!
+
+      expect do
+        as(SpecSeed.user) { json_post index_path, export: { snapshot: snapshot.id } }
+      end.not_to(change do
+        [Export.count, TransactionChain.count, SnapshotInPoolClone.count, sip.reload.attributes]
+      end)
+
+      expect_status(200)
+      expect(json['status']).to be(false)
+      expect(msg).to match(/access denied/i)
+    end
   end
 
   describe 'Update' do

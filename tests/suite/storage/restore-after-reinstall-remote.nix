@@ -46,6 +46,12 @@ import ../../make-test.nix (
         end
 
         it 'creates remote backup history and reinstalls the VPS' do
+          write_dataset_text(
+            node1,
+            dataset_path: @setup.fetch('primary_dataset_path'),
+            relative_path: 'var/tmp/restore-integrity.txt',
+            content: "first backup version\n"
+          )
           @snap1 = create_and_backup_snapshot(
             services,
             admin_user_id: admin_user_id,
@@ -53,6 +59,18 @@ import ../../make-test.nix (
             src_dip_id: @setup.fetch('src_dip_id'),
             dst_dip_id: @setup.fetch('dst_dip_id'),
             label: 'remote-reinstall-1'
+          )
+          write_dataset_text(
+            node1,
+            dataset_path: @setup.fetch('primary_dataset_path'),
+            relative_path: 'var/tmp/restore-integrity.txt',
+            content: "restored backup version\n"
+          )
+          @restore_checksum = write_dataset_payload(
+            node1,
+            dataset_path: @setup.fetch('primary_dataset_path'),
+            relative_path: 'var/tmp/restore-payload.bin',
+            mib: 2
           )
           @snap2 = create_and_backup_snapshot(
             services,
@@ -106,6 +124,16 @@ import ../../make-test.nix (
           expect(primary_snapshot_names).to include(@snap2.fetch('name'))
           expect(head_tree_row(services, @setup.fetch('dst_dip_id'))).not_to be_nil
           expect(head_branch_row(services, @setup.fetch('dst_dip_id'))).not_to be_nil
+          expect(read_dataset_text(
+            node1,
+            dataset_path: @setup.fetch('primary_dataset_path'),
+            relative_path: 'var/tmp/restore-integrity.txt'
+          )).to eq("restored backup version\n")
+          expect(file_checksum(
+            node1,
+            dataset_path: @setup.fetch('primary_dataset_path'),
+            relative_path: 'var/tmp/restore-payload.bin'
+          )).to eq(@restore_checksum)
         end
 
         it 'keeps the restored backup history incrementally usable for future backups' do

@@ -56,7 +56,7 @@ import ../../make-test.nix (
             relative_path: 'payload/sentinel.txt',
             content: "archive sentinel\n"
           )
-          write_dataset_payload(
+          payload_checksum = write_dataset_payload(
             node,
             dataset_path: setup.fetch('primary_dataset_path'),
             relative_path: 'payload/random.bin',
@@ -114,6 +114,12 @@ import ../../make-test.nix (
           )
 
           node.succeeds("test -f #{Shellwords.escape(file_path)}")
+
+          _, sentinel = node.succeeds("tar -xOzf #{Shellwords.escape(file_path)} ./payload/sentinel.txt")
+          expect(sentinel).to eq("archive sentinel\n")
+          extract_payload = "tar -xOzf #{Shellwords.escape(file_path)} ./payload/random.bin | sha256sum"
+          _, extracted_checksum = node.succeeds("bash -o pipefail -c #{Shellwords.escape(extract_payload)}")
+          expect(extracted_checksum.split.first).to eq(payload_checksum)
         end
       end
     '';
