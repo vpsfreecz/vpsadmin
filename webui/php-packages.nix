@@ -204,10 +204,10 @@ let
     "nikic/php-parser" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "nikic-php-parser-9e33da9553fe7786f0962b35f4e4ecf01be89def";
+        name = "nikic-php-parser-95d3450d7b8421795182fb4e310aa3c949423fa7";
         src = fetchurl {
-          url = "https://api.github.com/repos/nikic/PHP-Parser/zipball/9e33da9553fe7786f0962b35f4e4ecf01be89def";
-          sha256 = "0il8hi2aahypy235wrpqyzs8x4q06vf6c60g8q95y43a8q62c1y3";
+          url = "https://api.github.com/repos/nikic/PHP-Parser/zipball/95d3450d7b8421795182fb4e310aa3c949423fa7";
+          sha256 = "1p7b7h0xjk30fw8vs15agwipgsxfan51ww8hqhz8m4866xr8ld91";
         };
       };
     };
