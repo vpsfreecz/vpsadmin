@@ -5,6 +5,12 @@ repository scope and precedence. Paths and commands below are relative to the
 repository root unless explicitly stated otherwise.
 
 ## Testing Guidelines
+- Before adding, moving or changing tests, fixtures/helpers, selection rules or
+  lanes, read the [test authoring and qualification contract](../../tests/README.md)
+  in full. Keep guarantees, exact identities, actual consumers, lane membership
+  and runtime/resource evidence with the change. Use the cheapest faithful layer
+  and smallest fixtures. Do not fail complete passing coverage because of its
+  duration.
 - Integration tests live in `tests/` and reuse the vpsAdminOS test framework via the flake input, so no sibling `vpsadminos` checkout or `NIX_PATH` setup is required.
 - For local gem development of `libnodectld`, `nodectl`, or `nodectld` against a checkout, set `VPSADMINOS_PATH=/path/to/vpsadminos`.
 - Run `rake vpsadmin:gems` to refresh all packaged Ruby gem metadata. Use
@@ -25,7 +31,7 @@ repository root unless explicitly stated otherwise.
 - Scenarios include cluster smoke tests, node registration, VPS create/start, and VPS migrate between nodes; expect long-running Nix builds/VM boots rather than quick unit specs.
 - test-runner extension `tests/runner/extensions/vpsadmin_services.rb` adds a `vpsadminctl` helper and `wait_for_vpsadmin_api` for machines tagged `vpsadmin-services`.
 - Changes under `webui/` that affect user-visible behaviour should be covered
-  by relevant Playwright browser tests when practical. Run all webui scripts
+  by relevant packaged-PHP mock Playwright tests when practical. Run all scripts
   with `./test-runner.sh test 'webui#*'`. List current scripts with
   `./test-runner.sh ls 'webui#*'`, then target one with
   `./test-runner.sh test 'webui#<script-name>'`.
@@ -33,12 +39,15 @@ repository root unless explicitly stated otherwise.
   `.github/workflows/ci.yml`, `tools/select_ci_tests.rb`,
   `tests/ci-selection.yml`, and derived metadata tags from `tests/ci-tags.nix`.
   When adding, renaming, or moving runtime files, integration tests, or webui
-  Playwright scripts, update the selection rules/tags in the same change so
-  affected pushes continue to run the right `tag=ci && (...)` filter. Unknown
-  runtime paths intentionally fall back to the full `tag=ci` suite; prefer
-  broader tags over under-selecting tests. Validate selector changes with
-  `ruby tests/ci-selection-test.rb` and representative
-  `./test-runner.sh ls --filter 'tag=ci && (...)'` commands.
+  Playwright scripts, update discovery, `tests/ci-inventory.json`, rules and tags
+  in the same change. Unknown paths, unassigned declarations and zero/nonexistent
+  selections fail qualification rather than forcing a full run. Map private and
+  shared helpers to actual consumers; preserve matching-rule unions and real
+  backend guarantees. Validate with `ruby tests/ci-selection-test.rb`,
+  `ruby tests/ci-qualification-test.rb`, `ruby tools/select_ci_tests.rb --check-inventory`
+  and representative `./test-runner.sh ls --filter 'tag=ci-case-...'` commands
+  in the declared environments. The README documents cumulative baseline, explicit
+  full bootstrap, weekly completeness, strict mock and evidence-retention rules.
 - CI (GitHub Actions) runs API specs in the static topics described below.
   When adding, renaming or moving a spec, update the explicit topic patterns in
   `.github/workflows/api-specs.yml` so every eligible file belongs to exactly one

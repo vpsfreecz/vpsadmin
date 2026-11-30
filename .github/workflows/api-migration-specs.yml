@@ -109,6 +109,8 @@ jobs:
           if [[ "${{ github.event_name }}" == "schedule" || "${{ github.event_name }}" == "workflow_dispatch" ]]; then
             git -C api ls-files 'spec/migrations/*_spec.rb' | sort > api/tmp/migration-specs.txt
           else
+            # Dollar variables below belong to Ruby, not this shell.
+            # shellcheck disable=SC2016
             git diff --name-only --diff-filter=ACMRTUXB \
               "${{ steps.base.outputs.ref }}...HEAD" -- \
               'api/db/migrate/*.rb' \

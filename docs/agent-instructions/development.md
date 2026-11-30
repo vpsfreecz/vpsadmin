@@ -17,5 +17,10 @@ repository root unless explicitly stated otherwise.
   `../tools/test-db stop`, and `../tools/test-db prune`. The default URL is
   `mysql2://root:root@127.0.0.1:13306/vpsadmin_test`; libnodectld specs append
   `_libnodectld` through their shared DB setup.
-- Web UI: `composer install --working-dir=webui`; browser integration tests run with `./test-runner.sh test webui`.
+- Web UI: `composer install --working-dir=webui`; packaged PHP/nginx mock browser
+  tests run with `./test-runner.sh test 'webui#*'` (target one with `webui#auth`).
+  The separate nonbrowser PHP/real-API contract is
+  `./test-runner.sh test webui-protocol`. Read
+  [test authoring and qualification](../../tests/README.md) for layer selection,
+  strict fixtures, real node tests and CI commands before adding coverage.
 - Nix builds: `nix-build packages -A <attr>` or `nix-build nixos -A <module>` for module outputs.

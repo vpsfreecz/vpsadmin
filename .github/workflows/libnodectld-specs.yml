@@ -86,6 +86,8 @@ jobs:
         run: |
           set -euo pipefail
 
+          # The child dev shell expands its own variables.
+          # shellcheck disable=SC2016
           nix develop .#libnodectld --command bash -lc '
             set -euo pipefail
 

@@ -2,32 +2,14 @@ name: CI
 
 on:
   push:
-    paths:
-      - .github/workflows/ci.yml
-      - flake.nix
-      - flake.lock
-      - api/**
-      - client/**
-      - console_router/**
-      - libnodectld/**
-      - nixos/**
-      - nodectl/**
-      - nodectld/**
-      - packages/**
-      - plugins/**
-      - tests/**
-      - tools/**
-      - webui/**
   workflow_dispatch:
     inputs:
       mode:
-        description: Test selection mode
+        description: Test selection mode (full also bootstraps a qualifying baseline)
         required: true
         default: full
         type: choice
-        options:
-          - full
-          - auto
+        options: [full, auto]
       stop_on_failure:
         description: Stop scheduling after the first unexpected result
         required: true
@@ -38,187 +20,243 @@ on:
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
+
+# Preserve running work; ordinary pushes use cumulative receipts. Weekly/manual
+# full has a separate single-flight group. Enable supersession only after proof.
+concurrency:
+  group: >-
+    ci-${{ github.repository }}-${{
+      (github.event_name == 'schedule' || github.event.inputs.mode == 'full') &&
+      'exhaustive' || format('ordinary-{0}', github.ref) }}
+  cancel-in-progress: false
+
+env:
+  CI_WORKFLOW_INPUTS: ${{ toJSON(github.event.inputs) }}
 
 jobs:
-  test:
-    name: Run selected ci-tagged tests
-    runs-on: self-hosted
+  select:
+    name: Select cumulative qualification
+    runs-on: ubuntu-latest
     if: github.event_name != 'push' || github.event.deleted != true
-    timeout-minutes: 780
-
+    outputs:
+      mode: ${{ steps.selection.outputs.mode }}
+      filter: ${{ steps.selection.outputs.filter }}
+      count: ${{ steps.selection.outputs.count }}
+      checks: ${{ steps.checks.outputs.checks }}
+      base: ${{ steps.checks.outputs.base }}
+      artifact_id: ${{ steps.upload-selection.outputs.artifact-id }}
+      artifact_name: ${{ steps.context.outputs.artifact_name }}
+      origin_attempt: ${{ steps.context.outputs.origin_attempt }}
     steps:
-      - name: Checkout vpsadmin
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-
-      - name: Select integration tests
-        id: select-tests
+      - uses: cachix/install-nix-action@v32.1.0
+      - name: Validate inventory and select cumulative changes
+        id: selection
         env:
+          GH_TOKEN: ${{ github.token }}
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           DISPATCH_MODE: ${{ github.event.inputs.mode || '' }}
-          EVENT_BEFORE: ${{ github.event.before || '' }}
           EVENT_NAME: ${{ github.event_name }}
           HEAD_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-
-          write_selection() {
-            {
-              echo "mode=$1"
-              echo "filter=$2"
-              echo "reason=$3"
-              echo "tags="
-            } >> "$GITHUB_OUTPUT"
-          }
-
-          if [[ "$EVENT_NAME" == "schedule" || "$DISPATCH_MODE" == "full" ]]; then
-            write_selection "full" "tag=ci" "scheduled or manual full run"
-            exit 0
-          fi
-
-          zero_rev="0000000000000000000000000000000000000000"
+          mkdir -p "$RUNNER_TEMP/ci-selection"
+          evidence="$RUNNER_TEMP/ci-selection"
+          nix shell --inputs-from . nixpkgs#ruby_3_4 -c \
+            ruby tools/select_ci_tests.rb --check-inventory > "$evidence/inventory.json"
+          mode=auto
           base=""
-
-          if [[ -n "$EVENT_BEFORE" && "$EVENT_BEFORE" != "$zero_rev" ]]; then
-            base="$EVENT_BEFORE"
-
-            if ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
-              base=""
-            fi
+          : > "$evidence/changed-files.txt"
+          if [[ "$EVENT_NAME" == "schedule" || "$DISPATCH_MODE" == "full" ]]; then
+            mode=full
+          else
+            version="$(nix shell --inputs-from . nixpkgs#ruby_3_4 -c ruby -rjson \
+              -e 'puts JSON.parse(File.read(ARGV.fetch(0))).fetch("policy_version")' "$evidence/inventory.json")"
+            nix shell --inputs-from . nixpkgs#ruby_3_4 nixpkgs#gh nixpkgs#unzip -c \
+              ruby tools/ci_qualification.rb baseline --repository "$GITHUB_REPOSITORY" \
+              --branch "$GITHUB_REF_NAME" --default-branch "$DEFAULT_BRANCH" --head "$HEAD_SHA" \
+              --policy-version "$version" --output "$evidence/baseline.json"
+            base="$(nix shell --inputs-from . nixpkgs#ruby_3_4 -c ruby -rjson \
+              -e 'puts JSON.parse(File.read(ARGV.fetch(0))).fetch("head")' "$evidence/baseline.json")"
+            git diff --no-renames --name-only "$base" "$HEAD_SHA" > "$evidence/changed-files.txt"
           fi
-
-          if [[ -z "$base" ]]; then
-            git fetch --no-tags origin \
-              "+refs/heads/${DEFAULT_BRANCH}:refs/remotes/origin/${DEFAULT_BRANCH}"
-            base="$(git merge-base "$HEAD_SHA" "origin/${DEFAULT_BRANCH}" || true)"
-          fi
-
-          if [[ -z "$base" ]]; then
-            write_selection "full" "tag=ci" "unable to determine diff base"
-            exit 0
-          fi
-
-          git diff --name-only "$base" "$HEAD_SHA" | sort -u > changed-files.txt
-
           nix shell --inputs-from . nixpkgs#ruby_3_4 -c ruby tools/select_ci_tests.rb \
-            --changed-files changed-files.txt \
-            --github-output "$GITHUB_OUTPUT"
-
-      - name: Summarise skipped integration tests
-        if: steps.select-tests.outputs.mode == 'skip'
+            --mode "$mode" --base "$base" --head "$HEAD_SHA" --changed-files "$evidence/changed-files.txt" \
+            --json-output "$evidence/selection.json" --github-output "$GITHUB_OUTPUT"
+      - name: Export exact local check obligations
+        id: checks
         run: |
-          {
-            echo "### CI integration test selection"
-            echo ""
-            echo "- Mode: skip"
-            echo "- Reason: ${{ steps.select-tests.outputs.reason }}"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Preview selected tests
-        if: steps.select-tests.outputs.mode != 'skip'
-        id: preview-tests
+          nix shell --inputs-from . nixpkgs#ruby_3_4 -c ruby -rjson -e '
+            value = JSON.parse(File.read(File.join(ENV.fetch("RUNNER_TEMP"), "ci-selection/selection.json")))
+            File.open(ENV.fetch("GITHUB_OUTPUT"), "a") do |out|
+              out.puts "checks=#{JSON.generate(value.fetch("local_checks"))}"
+              out.puts "base=#{value["base"]}"
+            end'
+      - name: Bind selection producer inputs
+        id: context
         run: |
           set -euo pipefail
-
-          filter="${{ steps.select-tests.outputs.filter }}"
-          mode="${{ steps.select-tests.outputs.mode }}"
-          reason="${{ steps.select-tests.outputs.reason }}"
-          ./test-runner.sh ls --filter "$filter" | tee selected-tests.txt
-          count="$(grep -cve '^[[:space:]]*$' selected-tests.txt || true)"
-
-          if [[ "$count" -eq 0 && "$mode" == "selected" ]]; then
-            filter="tag=ci"
-            mode="full"
-            reason="selector matched zero tests; falling back to full CI"
-
-            ./test-runner.sh ls --filter "$filter" | tee selected-tests.txt
-            count="$(grep -cve '^[[:space:]]*$' selected-tests.txt || true)"
+          evidence="$RUNNER_TEMP/ci-selection"
+          nix shell --inputs-from . nixpkgs#ruby_3_4 -c ruby tools/ci_qualification.rb selection-context \
+            --selection-directory "$evidence"
+          printf 'artifact_name=ci-selection-%s-%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+          printf 'origin_attempt=%s\n' "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Run local qualification checks
+        env:
+          REQUIRED_CHECKS: ${{ steps.checks.outputs.checks }}
+        run: |
+          set -euo pipefail
+          nix shell --inputs-from . nixpkgs#ruby_3_4 -c bash -euo pipefail -c '
+            ruby tests/ci-selection-test.rb
+            ruby tests/ci-qualification-test.rb
+            ruby tools/select_ci_tests.rb --check-inventory > /dev/null
+          '
+          if [[ "$REQUIRED_CHECKS" == *"workflow"* ]]; then
+            nix shell --inputs-from . nixpkgs#actionlint nixpkgs#shellcheck -c actionlint
           fi
+          if [[ "$REQUIRED_CHECKS" == *"mock-component"* ]]; then
+            prepared_suite="$(nix build --no-link --print-out-paths .#webui-prepared-suite)"
+            VPSADMIN_WEBUI_AUTH_SOURCE_ROOT="$prepared_suite/product-source" \
+              nix shell --inputs-from . nixpkgs#nodejs -c node --test "$prepared_suite/lib/mock-api.test.cjs" \
+                "$prepared_suite/lib/mock-session.test.cjs" "$prepared_suite/lib/mock-auth.test.cjs"
+          fi
+      - name: Preserve selection and diagnostics
+        id: upload-selection
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ci-selection-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-selection/
+          retention-days: 14
+          if-no-files-found: warn
 
+  integration:
+    name: Run exact required integration scripts
+    needs: select
+    if: needs.select.outputs.count != '0'
+    runs-on: self-hosted
+    timeout-minutes: 780
+    outputs:
+      artifact_id: ${{ steps.upload-evidence.outputs.artifact-id }}
+      artifact_name: ${{ steps.evidence.outputs.artifact_name }}
+      origin_attempt: ${{ steps.evidence.outputs.origin_attempt }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Require the successful selection producer
+        env:
+          PRODUCER_RESULT: ${{ needs.select.result }}
+          ARTIFACT_ID: ${{ needs.select.outputs.artifact_id }}
+        run: test "$PRODUCER_RESULT" = success && [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          artifact-ids: ${{ needs.select.outputs.artifact_id }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ci-native/
+      - name: Prepare evidence and validate exact runner selection
+        id: evidence
+        env:
+          SELECTION_FILTER: ${{ needs.select.outputs.filter }}
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/ci-native"
+          mkdir -p "$evidence/results"
+          printf 'CI_EVIDENCE_DIR=%s\n' "$evidence" >> "$GITHUB_ENV"
+          printf 'CI_JOB_STARTED_AT=%s\n' "$(date --utc +%FT%TZ)" >> "$GITHUB_ENV"
           {
-            echo "mode=$mode"
-            echo "filter=$filter"
-            echo "reason=$reason"
-            echo "count=$count"
+            printf 'directory=%s\n' "$evidence"
+            printf 'artifact_name=ci-evidence-%s-%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
+            printf 'origin_attempt=%s\n' "$GITHUB_RUN_ATTEMPT"
           } >> "$GITHUB_OUTPUT"
-
-          {
-            echo "### CI integration test selection"
-            echo ""
-            echo "- Mode: $mode"
-            echo "- Filter: \`$filter\`"
-            echo "- Selected scripts: $count"
-            echo "- Reason: $reason"
-            echo "- Stop after first unexpected result: \`${{ github.event.inputs.stop_on_failure || 'false' }}\`"
-            echo ""
-            echo "<details><summary>Selected test scripts</summary>"
-            echo ""
-            echo '```'
-            cat selected-tests.txt
-            echo '```'
-            echo ""
-            echo "</details>"
-          } >> "$GITHUB_STEP_SUMMARY"
-
+          ./test-runner.sh ls --filter 'tag=ci-suite-backend || tag=ci-suite-mock || tag=ci-suite-wire' > "$evidence/weekly-tests.txt"
+          ./test-runner.sh ls --filter "$SELECTION_FILTER" > "$evidence/selected-tests.txt"
+      - name: Bind exact native inputs
+        id: receipt
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          nix shell --inputs-from . nixpkgs#ruby_3_4 -c ruby tools/ci_qualification.rb prepare \
+            --selection "$CI_EVIDENCE_DIR/selection.json" --selected "$CI_EVIDENCE_DIR/selected-tests.txt" \
+            --inventory "$CI_EVIDENCE_DIR/weekly-tests.txt" --output "$CI_EVIDENCE_DIR/qualification.json"
       - name: Prepare test state
-        if: steps.select-tests.outputs.mode != 'skip'
+        if: needs.select.outputs.mode != 'skip'
         id: prepare-tests
         uses: vpsfreecz/vpsadminos/.github/actions/prepare-test-state@staging
 
-      - name: Run tests
-        if: steps.select-tests.outputs.mode != 'skip'
+      - name: Run required tests
+        if: needs.select.outputs.mode != 'skip'
         id: run-tests
         timeout-minutes: 720
         env:
           STOP_ON_FAILURE: ${{ github.event.inputs.stop_on_failure || 'false' }}
+          SELECTION_FILTER: ${{ needs.select.outputs.filter }}
         run: |
-          set -o pipefail
+          set -euo pipefail
+          # The preload applies only to the resolved runner, never Nix builds
+          # or other Ruby tools. It clears its instruction for child tools.
+          nix build --no-link --print-out-paths .#test-runner > "$CI_EVIDENCE_DIR/runner-paths.txt"
+          runner="$(cat "$CI_EVIDENCE_DIR/runner-paths.txt")/bin/test-runner"
+          args=(test --state-dir "$TEST_RUNNER_STATE_DIR" -f --jobs auto --filter "$SELECTION_FILTER")
+          if [[ "$STOP_ON_FAILURE" == "true" ]]; then args+=(--stop-on-failure); fi
+          set +e
+          CI_CAPTURE_RESULTS_DIR="$CI_EVIDENCE_DIR/results" \
+            RUBYOPT="-r$GITHUB_WORKSPACE/tools/ci_capture_results.rb" \
+            "$runner" "${args[@]}" 2>&1 | tee "$TEST_RUNNER_STATE_DIR/test.log" "$CI_EVIDENCE_DIR/test.log"
+          statuses=("${PIPESTATUS[@]}")
+          printf '%s\n' "${statuses[0]}" > "$CI_EVIDENCE_DIR/runner-exit.txt"
+          if [[ "${statuses[0]}" -ne 0 ]]; then exit "${statuses[0]}"; fi
+          exit "${statuses[1]}"
 
-          args=(
-            test
-            --state-dir "$TEST_RUNNER_STATE_DIR"
-            -f
-            --jobs auto
-            --filter "${{ steps.preview-tests.outputs.filter }}"
-          )
-
-          if [[ "$STOP_ON_FAILURE" == "true" ]]; then
-            args+=(--stop-on-failure)
-          fi
-
-          ./test-runner.sh "${args[@]}" | tee "$TEST_RUNNER_STATE_DIR/test.log"
-
-      - name: Upload full test logs
-        id: upload-test-logs
-        if: >-
-          (failure() || cancelled()) &&
-          steps.prepare-tests.outcome == 'success' &&
-          steps.run-tests.outcome != 'skipped'
-        uses: vpsfreecz/vpsadminos/.github/actions/upload-test-logs@staging
-        with:
-          name: vpsadmin-test-logs-${{ github.run_id }}
-          paths: |
-            ${{ steps.prepare-tests.outputs.state-directory }}/**/*.log
-            ${{ steps.prepare-tests.outputs.state-directory }}/**/*.txt
-
-      - name: Evaluate test results
-        if: >-
-          always() &&
-          steps.prepare-tests.outcome == 'success' &&
-          steps.run-tests.outcome != 'skipped'
-        uses: vpsfreecz/vpsadminos/.github/actions/evaluate-test-results@staging
-        with:
-          log-file: ${{ steps.prepare-tests.outputs.state-directory }}/test.log
+      - name: Account for every required result
+        if: always() && steps.receipt.outcome == 'success'
+        env:
+          RUNNER_OUTCOME: ${{ steps.run-tests.outcome }}
+          SELECTION_MODE: ${{ needs.select.outputs.mode }}
+        run: |
+          set -euo pipefail
+          outcome="$RUNNER_OUTCOME"
+          status=""
+          if [[ -f "$CI_EVIDENCE_DIR/runner-exit.txt" ]]; then status="$(cat "$CI_EVIDENCE_DIR/runner-exit.txt")"; fi
+          if [[ "$SELECTION_MODE" == "skip" ]]; then outcome=success; status=0; fi
+          args=(account-native --receipt "$CI_EVIDENCE_DIR/qualification.json"
+            --results "$CI_EVIDENCE_DIR/results" --runner-outcome "$outcome"
+            --output "$CI_EVIDENCE_DIR/qualification.json")
+          if [[ -n "$status" ]]; then args+=(--runner-exit "$status"); fi
+          nix shell --inputs-from . nixpkgs#ruby_3_4 -c ruby tools/ci_qualification.rb "${args[@]}"
 
       - name: Summarise test logs
-        if: >-
-          always() &&
-          steps.prepare-tests.outcome == 'success' &&
-          steps.run-tests.outcome != 'skipped'
+        if: always() && steps.prepare-tests.outcome == 'success'
         uses: vpsfreecz/vpsadminos/.github/actions/summarise-test-logs@staging
         with:
           logs-root: ${{ steps.prepare-tests.outputs.state-directory }}
+
+      - name: Preserve selection and completed case evidence
+        id: upload-evidence
+        if: always() && steps.evidence.outcome == 'success'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ steps.evidence.outputs.artifact_name }}
+          path: ${{ steps.evidence.outputs.directory }}/
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Upload full test logs and evaluated inputs
+        id: upload-test-logs
+        if: always() && steps.prepare-tests.outcome == 'success'
+        uses: vpsfreecz/vpsadminos/.github/actions/upload-test-logs@staging
+        with:
+          name: vpsadmin-test-logs-${{ github.run_id }}-${{ github.run_attempt }}
+          paths: |
+            ${{ steps.prepare-tests.outputs.state-directory }}/**/*.log
+            ${{ steps.prepare-tests.outputs.state-directory }}/**/*.txt
+            ${{ steps.prepare-tests.outputs.state-directory }}/**/config.json
 
       - name: Cleanup test state
         if: always()
@@ -226,5 +264,113 @@ jobs:
         with:
           state-directory: ${{ steps.prepare-tests.outputs.state-directory }}
           prepare-outcome: ${{ steps.prepare-tests.outcome }}
-          test-outcome: ${{ steps.run-tests.outcome }}
-          upload-outcome: ${{ steps.upload-test-logs.outcome }}
+          # A successful test must not erase evidence after a failed upload.
+          test-outcome: unpublished
+          upload-outcome: ${{ steps.upload-evidence.outcome == 'success' && steps.upload-test-logs.outcome || 'unpublished' }}
+
+  qualification:
+    name: CI qualification
+    needs: [select, integration]
+    if: always() && needs.select.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: cachix/install-nix-action@v32.1.0
+      - name: Require exact successful producer artifacts
+        env:
+          SELECTION_RESULT: ${{ needs.select.result }}
+          SELECTION_ARTIFACT: ${{ needs.select.outputs.artifact_id }}
+          NATIVE_RESULT: ${{ needs.integration.result }}
+          NATIVE_ARTIFACT: ${{ needs.integration.outputs.artifact_id }}
+          REQUIRED_COUNT: ${{ needs.select.outputs.count }}
+        run: |
+          set -euo pipefail
+          [[ "$SELECTION_RESULT" == success && "$SELECTION_ARTIFACT" =~ ^[1-9][0-9]*$ ]]
+          if [[ "$REQUIRED_COUNT" != 0 ]]; then
+            [[ "$NATIVE_RESULT" == success && "$NATIVE_ARTIFACT" =~ ^[1-9][0-9]*$ ]]
+          fi
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          artifact-ids: ${{ needs.select.outputs.artifact_id }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ci-final/selection/
+      - uses: actions/download-artifact@v8.0.2
+        if: needs.select.outputs.count != '0'
+        with:
+          artifact-ids: ${{ needs.integration.outputs.artifact_id }}
+          repository: ${{ github.repository }}
+          run-id: ${{ github.run_id }}
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/ci-final/native/
+      - name: Final required coverage receipt
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/ci-final"
+          printf '%s\n' "$NEEDS_JSON" > "$evidence/needs.json"
+          nix shell --inputs-from . nixpkgs#ruby_3_4 -c ruby tools/ci_qualification.rb final \
+            --selection-directory "$evidence/selection" --native-directory "$evidence/native" \
+            --needs "$evidence/needs.json" --output "$evidence/qualification.json"
+      - name: Retain bounded run work observations
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/ci-final"
+          mkdir -p "$evidence"
+          nix shell --inputs-from . nixpkgs#gh -c gh api \
+            "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT" \
+            > "$evidence/run-metadata.json"
+          nix shell --inputs-from . nixpkgs#gh -c gh api \
+            "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100" \
+            > "$evidence/jobs-metadata.json"
+          nix shell --inputs-from . nixpkgs#ruby_3_4 -c ruby -rjson -rtime -e '
+            directory = File.join(ENV.fetch("RUNNER_TEMP"), "ci-final")
+            run = JSON.parse(File.read(File.join(directory, "run-metadata.json")))
+            jobs = JSON.parse(File.read(File.join(directory, "jobs-metadata.json"))).fetch("jobs")
+            assigned = jobs.select { |job| job.fetch("runner_id", 0).to_i > 0 && job["started_at"] && job["completed_at"] }
+            seconds = assigned.sum { |job| Time.iso8601(job.fetch("completed_at")) - Time.iso8601(job.fetch("started_at")) }
+            path = File.join(directory, "qualification.json")
+            if File.file?(path)
+              receipt = JSON.parse(File.read(path))
+              receipt["work_observation"] = {
+                "sampled_at" => Time.now.utc.iso8601, "run_created_at" => run["created_at"],
+                "run_started_at" => run["run_started_at"], "completed_assigned_jobs" => assigned.length,
+                "completed_assigned_job_seconds" => seconds,
+                "complete" => false, "note" => "Final job still running; no duration gate. Native phase/resource logs retained separately."
+              }
+              File.write(path, JSON.pretty_generate(receipt) + "\n")
+            end'
+      - name: Summarise scope and completed coverage
+        if: always()
+        run: |
+          path="$RUNNER_TEMP/ci-final/qualification.json"
+          if [[ -f "$path" ]]; then
+            { echo '### CI qualification'; echo '```json'; cat "$path"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Preserve qualification receipt
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ci-qualification-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-final/qualification.json
+          retention-days: 90
+          if-no-files-found: error
+      - name: Preserve run work observations
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ci-work-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/ci-final/run-metadata.json
+            ${{ runner.temp }}/ci-final/jobs-metadata.json
+          retention-days: 14
+          if-no-files-found: warn

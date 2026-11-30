@@ -5,6 +5,8 @@ These pages describe vpsAdmin for developers and operators. Start with the
 
 ## Topics
 
+- [Test authoring and qualification](../tests/README.md): assertion layers,
+  precise consumers, strict browser fixtures, ordinary/weekly CI and evidence.
 - [API schema export](api-schema-export.md): isolated source-based schema and
   provenance for client generation.
 - [System configuration](system-configuration.md): generic choices, localized
