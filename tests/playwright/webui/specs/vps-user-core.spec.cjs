@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
 const { expectNotification, formByAction, gotoVpsDetail } = require('../lib/pages/webui.cjs');
 const {
@@ -29,6 +30,8 @@ const {
 } = require('../lib/pages/vps.cjs');
 
 const fixtures = readFixtures();
+test.describe.configure({ mode: 'serial' });
+mockJourney(test, 'vps-user-core');
 
 function hostname(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
@@ -134,6 +137,7 @@ test.describe.serial('VPS user core browser coverage', () => {
     );
     await expect(formByAction(page, 'action=netif')).toContainText('Routed veth');
 
+    let bodyError;
     try {
       await switchLanguage(page, 'cs_CZ.utf8');
       await expect(passwordForm).toContainText('Varování: Heslo se generuje náhodně.');
@@ -142,8 +146,18 @@ test.describe.serial('VPS user core browser coverage', () => {
         'Po přihlášení přes SSH jej můžete změnit příkazem passwd.',
       );
       await expect(formByAction(page, 'action=netif')).toContainText('Routovaný veth');
+    } catch (error) {
+      bodyError = error;
+      throw error;
     } finally {
-      await switchLanguage(page, 'en_US.utf8');
+      try {
+        await switchLanguage(page, 'en_US.utf8');
+      } catch (restoreError) {
+        if (bodyError) {
+          throw new AggregateError([bodyError, restoreError], 'Member detail assertions and language restoration failed', { cause: bodyError });
+        }
+        throw restoreError;
+      }
     }
 
     await runDetailAction(page, customVpsId, 'force_restart', 'Force restart VPS', 'running');

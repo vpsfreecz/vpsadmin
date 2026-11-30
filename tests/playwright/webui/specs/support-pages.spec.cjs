@@ -1,10 +1,13 @@
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
 const {
+  detailValue,
   expectNotification,
   formByAction,
+  gotoVpsDetail,
   submitForm,
 } = require('../lib/pages/webui.cjs');
 const {
@@ -18,7 +21,9 @@ const {
 } = require('../lib/pages/support.cjs');
 
 const fixtures = readFixtures();
-const support = fixtures.support;
+mockJourney(test, 'support-pages');
+let support;
+test.beforeAll(() => { support = fixtures.support; });
 const languageFlag = (page, locale) =>
   page.locator(`#langbox a[href*="newlang=${encodeURIComponent(locale)}"]`);
 
@@ -97,9 +102,8 @@ test.describe('support and status browser coverage', () => {
     await expect(content(page)).toContainText(s.incidentReport.codename);
     await expect(content(page)).not.toContainText(s.mailbox.label);
 
-    await page.goto(`/?page=adminvps&action=info&veid=${s.vps.id}`, {
-      waitUntil: 'domcontentloaded',
-    });
+    await gotoVpsDetail(page, s.vps.id);
+    expect(await detailValue(page, 'Hostname')).toBe(s.vps.hostname);
     await expect(content(page).locator('a[href*="page=incidents&action=new"]')).toHaveCount(0);
 
     await logout(page, fixtures.user.username);

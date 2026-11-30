@@ -176,6 +176,9 @@
       packages = forAllSystems (system: {
         notification-template-check = (notificationTemplateToolsFor system).checker;
         test-runner = vpsadminos.packages.${system}.test-runner;
+        webui-prepared-suite = import ./tests/webui-prepared-suite.nix {
+          pkgs = nixpkgs.legacyPackages.${system};
+        };
       });
 
       checks = forAllSystems (

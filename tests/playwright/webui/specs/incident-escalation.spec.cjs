@@ -1,11 +1,14 @@
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
+const { MockController } = require('../lib/mock-controller.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
 const { gotoVpsDetail, submitForm } = require('../lib/pages/webui.cjs');
 const { createAdminVps, vpsListRow } = require('../lib/pages/vps.cjs');
 
 const fixtures = readFixtures();
+mockJourney(test, 'incident-escalation');
 
 const policyHeading = (page, key) => page.locator(`[id="incident-policy-${key}"]`).locator('..');
 const followingTable = (heading) => heading.locator('xpath=following-sibling::table[1]');
@@ -57,8 +60,11 @@ test('VPS incident navigation, saved policies, scoped drafts and shared shutdown
     userId: fixtures.user.id,
     nodeId: fixtures.node.id,
     bootAfterCreate: false,
+    waitForTransactions: false,
     resources: { diskspace: 1024 },
   });
+  const creationReceipt = await new MockController(page.request).state();
+  expect(creationReceipt.counts['incident.vps.create']).toBe(1);
   await gotoVpsDetail(page, vpsId);
   await expect(page.locator('[data-vpsadmin-doc-id="vps.oom-details"]')).toHaveCount(0);
   await expect(page.locator('[data-vpsadmin-doc-id="vps.incidents.warning"]')).toHaveCount(0);

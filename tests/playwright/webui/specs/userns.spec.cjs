@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
 const { detailValue, formByAction, submitForm } = require('../lib/pages/webui.cjs');
 const {
@@ -19,6 +20,8 @@ const {
 } = require('../lib/pages/userns.cjs');
 
 const fixtures = readFixtures();
+test.describe.configure({ mode: 'serial' });
+mockJourney(test, 'userns');
 
 test.describe.serial('User namespace browser coverage', () => {
   test('user namespace pages render user-visible data', async ({ page }) => {

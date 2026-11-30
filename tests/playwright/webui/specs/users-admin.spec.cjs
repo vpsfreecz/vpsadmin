@@ -1,6 +1,8 @@
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
+const { MockController } = require('../lib/mock-controller.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
 const {
   expectNotification,
@@ -27,7 +29,7 @@ const {
 } = require('../lib/pages/users.cjs');
 
 const fixtures = readFixtures();
-const managed = fixtures.adminMembers && fixtures.adminMembers.managed;
+mockJourney(test, 'users-admin');
 const adminPublicKey =
   'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICdl1OmUwRKSkYjismjOiW46qAeMkIFwYfKNNSUaIbC6 webui-admin-managed@test';
 const languageFlag = (page, locale) =>
@@ -41,6 +43,7 @@ async function switchLanguage(page, locale) {
 }
 
 function requireManagedFixture() {
+  const managed = fixtures.adminMembers && fixtures.adminMembers.managed;
   if (!managed || !managed.id || !managed.username) {
     throw new Error('users-admin requires fixtures.adminMembers.managed');
   }
@@ -385,12 +388,15 @@ test.describe.serial('admin member and user management browser coverage', () => 
     const editedPackageTable = tableContaining(page, pkg.label, 'Webui admin package edited');
     await expect(editedPackageTable).toBeVisible();
 
+    const beforeConfirmation = await new MockController(page.request).state();
     await scopedActionLink(
       editedPackageTable,
       'resource_packages_delete',
       { pkg: userPackageId },
     ).click();
     const deletePackageForm = formByAction(page, 'action=resource_packages_delete');
+    const afterConfirmation = await new MockController(page.request).state();
+    expect(afterConfirmation.counts['managed-package-delete']).toBe(beforeConfirmation.counts['managed-package-delete']);
     await setCheckbox(deletePackageForm, 'confirm', true);
     await submitForm(deletePackageForm, 'Remove');
     await expectNotification(page, 'Package removed');
@@ -563,9 +569,17 @@ test.describe.serial('admin member and user management browser coverage', () => 
         'VS',
         '',
       ]);
-      await expect(
-        formByAction(page, 'action=incoming_payments').locator('select[name="state"] option'),
-      ).toHaveText(['ve frontě', 'bez shody', 'zpracováno', 'ignorováno']);
+      const stateChoices = await formByAction(page, 'action=incoming_payments')
+        .locator('select[name="state"] option')
+        .evaluateAll((options) => options.map((option) => [option.value, option.textContent.trim()]));
+      expect(stateChoices).toHaveLength(4);
+      expect(new Set(stateChoices.map(([value]) => value)).size).toBe(4);
+      expect(stateChoices.sort(([left], [right]) => left.localeCompare(right))).toEqual([
+        ['ignored', 'ignorováno'],
+        ['processed', 'zpracováno'],
+        ['queued', 've frontě'],
+        ['unmatched', 'bez shody'],
+      ]);
       await expect(rowWithText(page, 'webui admin managed payment')).toContainText('zpracováno');
 
       await page.goto(memberActionUrl('incoming_payment', incoming.id), {

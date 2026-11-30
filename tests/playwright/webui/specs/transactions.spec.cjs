@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
 const {
   chainFilterForm,
@@ -14,6 +15,7 @@ const {
 } = require('../lib/pages/transactions.cjs');
 
 const fixtures = readFixtures();
+mockJourney(test, 'transactions');
 const states = ['queued', 'done', 'rollbacking', 'failed'];
 const languageFlag = (page, locale) =>
   page.locator(`#langbox a[href*="newlang=${encodeURIComponent(locale)}"]`);

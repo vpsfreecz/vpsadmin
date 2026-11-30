@@ -1,11 +1,12 @@
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
+const { MockController } = require('../lib/mock-controller.cjs');
 const { login, logout, loginButton, submitCredentials } = require('../lib/pages/auth.cjs');
 const {
   formByAction,
   submitForm,
-  runVpsadminctl,
   waitForVpsTransactionsSettled,
 } = require('../lib/pages/webui.cjs');
 const {
@@ -16,7 +17,10 @@ const {
 } = require('../lib/pages/networking.cjs');
 
 const fixtures = readFixtures();
-const networking = fixtures.networking;
+test.describe.configure({ mode: 'serial' });
+mockJourney(test, 'networking-dns-networking');
+let networking;
+test.beforeAll(() => { networking = fixtures.networking; });
 
 function requireNetworkingFixtures() {
   if (!networking || !networking.ipAddresses || !networking.hostAddresses || !networking.vps) {
@@ -327,9 +331,11 @@ test.describe('networking browser coverage', () => {
 });
 
 
-function showApiResource(name, id) {
-  const response = runVpsadminctl([name, 'show', String(id)]);
-  return (response.response || response)[name];
+// Authored response receipts prove this PHP journey and its exact requests.
+// Real API/database ownership and release behavior are verified separately.
+async function showFixtureResource(page, name, id) {
+  const snapshot = await new MockController(page.request).state();
+  return snapshot.state.apiReadback[name][id];
 }
 
 async function campaignAction(page, label) {
@@ -436,12 +442,14 @@ test('IP release campaign: navigation, bulk exemptions, notices and manual relea
   await campaignAction(page, 'Send initial notices');
   await expect(page.locator('#aside').getByRole('link', { name: 'Send initial notices', exact: true })).toHaveCount(0);
   await expect(page.locator('#aside').getByRole('link', { name: 'Send reminders', exact: true })).toBeVisible();
-  const response = runVpsadminctl(['ip_release_request', 'list']);
-  const requests = (response.response || response).ip_release_requests;
+  const noticeSnapshot = await new MockController(page.request).state();
+  expect(noticeSnapshot.counts['initial-notices']).toBe(1);
+  expect(noticeSnapshot.counts['campaign-create']).toBe(1);
+  const requests = Object.values(noticeSnapshot.state.apiReadback.ip_release_request);
   const requestId = requests.find(request => request.ip_release_campaign.id === Number(campaignId) && request.user.id === fixtures.user.id).id;
   const requestUrl = `/?page=ip_release&action=request&id=${requestId}`;
-  const initialRequest = showApiResource('ip_release_request', requestId);
-  const initialMail = showApiResource('mail_log', initialRequest.mail_log.id);
+  const initialRequest = await showFixtureResource(page, 'ip_release_request', requestId);
+  const initialMail = await showFixtureResource(page, 'mail_log', initialRequest.mail_log.id);
   expect(initialMail.text_html).toContain('Open in vpsAdmin');
   for (const ip of [ips[2], otherIp]) {
     await rowWithText(bulk, ip.addr).locator('input[name="addresses[]"]').check();
@@ -501,8 +509,9 @@ test('IP release campaign: navigation, bulk exemptions, notices and manual relea
   await edit.locator('input[name="allow_keep"]').uncheck();
   await submitForm(edit, 'Save changes');
   await campaignAction(page, 'Send reminders');
-  const remindedRequest = showApiResource('ip_release_request', requestId);
-  const reminder = showApiResource('mail_log', remindedRequest.mail_log.id);
+  expect((await new MockController(page.request).state()).counts.reminder).toBe(1);
+  const remindedRequest = await showFixtureResource(page, 'ip_release_request', requestId);
+  const reminder = await showFixtureResource(page, 'mail_log', remindedRequest.mail_log.id);
   expect(reminder.text_plain).toContain(ips[0].addr);
   expect(reminder.subject).toBe('Reminder: unused IP address planned for release');
   await expect(page.locator('#content-in')).toContainText('Kept: 3');
@@ -531,7 +540,8 @@ test('IP release campaign: navigation, bulk exemptions, notices and manual relea
   await expect(page.getByRole('columnheader', { name: 'Recipient', exact: true })).toBeVisible();
   await expect(page.locator('#content-in')).toContainText('Initial notice');
   await expect(page.locator('#content-in')).toContainText('Reminder');
-  expect(showApiResource('ip_address', otherIp.id).user.id).toBe(fixtures.users.secondary.id);
+  expect((await new MockController(page.request).state()).counts.release).toBe(1);
+  expect((await showFixtureResource(page, 'ip_address', otherIp.id)).user.id).toBe(fixtures.users.secondary.id);
   await logout(page, fixtures.admin.username);
   await login(page, fixtures.user);
   await page.goto(requestUrl);

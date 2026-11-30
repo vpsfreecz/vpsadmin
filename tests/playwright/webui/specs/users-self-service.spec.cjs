@@ -2,6 +2,8 @@ const crypto = require('crypto');
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
+const { MockController } = require('../lib/mock-controller.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
 const {
   detailValue,
@@ -25,6 +27,7 @@ const {
 } = require('../lib/pages/users.cjs');
 
 const fixtures = readFixtures();
+mockJourney(test, 'users-self-service');
 const webuiBaseURL = process.env.WEBUI_BASE_URL || 'http://webui.vpsadmin.test';
 
 const selfServicePublicKey =
@@ -93,12 +96,9 @@ function totpCode(secret, now = Date.now()) {
   return String(binary % 1_000_000).padStart(6, '0');
 }
 
-async function waitForStableTotpWindow(page) {
-  const phase = Math.floor(Date.now() / 1000) % 30;
-
-  if (phase >= 25) {
-    await page.waitForTimeout((31 - phase) * 1000);
-  }
+async function mutationCalls(page) {
+  const result = await new MockController(page.request).state();
+  return result.requests.filter((request) => request.path.startsWith('/v7.0/') && !['GET', 'OPTIONS'].includes(request.method)).length;
 }
 
 async function expectAdminOnlyActionHidden(page, url, forbiddenText, selector = null) {
@@ -291,9 +291,21 @@ test.describe.serial('user members self-service browser coverage', () => {
 
     await actionLink(page, 'pubkey_add').click();
     const addForm = formByAction(page, 'action=pubkey_add');
-    await addForm.locator('input[name="label"]').fill(label);
+    const mutationsBeforeInvalidCsrf = await mutationCalls(page);
+    const invalidCsrf = await page.request.post(memberActionUrl('pubkey_add', fixtures.user.id), {
+      form: { csrf_token: 'invalid-fixture-token', label: 'Invalid CSRF key', key: selfServicePublicKey, auto_add: '1' },
+    });
+    expect(await invalidCsrf.text()).toContain('Token invalid');
+    expect(await mutationCalls(page)).toBe(mutationsBeforeInvalidCsrf);
+
+    await addForm.locator('input[name="label"]').fill('Webui Self-Service Key Rejected');
     await addForm.locator('textarea[name="key"]').fill(selfServicePublicKey);
     await setCheckbox(addForm, 'auto_add', true);
+    await submitForm(addForm, 'Save');
+    await expectNotification(page, 'Failed to save public key');
+    await expect(page.locator('#perex')).toContainText('Fixture key rejected');
+    await expect(addForm.locator('input[name="label"]')).toHaveValue('Webui Self-Service Key Rejected');
+    await addForm.locator('input[name="label"]').fill(label);
     await submitForm(addForm, 'Save');
     await expectNotification(page, 'Public key saved');
 
@@ -419,6 +431,7 @@ test.describe.serial('user members self-service browser coverage', () => {
 
     const registerForm = page.locator('form[name="webauthn_register"]');
     await expect(registerForm).toBeVisible();
+    const mutationsBeforeRegistration = await mutationCalls(page);
     await submitForm(registerForm, 'Register new passkey');
     await expect(page).toHaveURL(/auth\.vpsadmin\.test\/webauthn\/registration\/new/);
     await expect(page.locator('h4')).toContainText('Register passkey into vpsAdmin');
@@ -426,6 +439,7 @@ test.describe.serial('user members self-service browser coverage', () => {
     await expect(page).toHaveURL(/page=adminm.*action=webauthn_list/);
     await expectNotification(page, 'Failed to register passkey');
     await expect(page.locator('#perex')).toContainText('Registration cancelled.');
+    expect(await mutationCalls(page)).toBe(mutationsBeforeRegistration);
 
     await actionLink(page, 'webauthn_edit', { cred: credential.id }).click();
     const editForm = formByAction(page, 'action=webauthn_edit');
@@ -469,7 +483,6 @@ test.describe.serial('user members self-service browser coverage', () => {
     await expect(page).toHaveURL(/action=totp_device_confirm/);
     const deviceId = new URL(page.url()).searchParams.get('dev');
     const secret = await detailValue(page, 'Secret key');
-    await waitForStableTotpWindow(page);
     const confirmForm = formByAction(page, 'action=totp_device_confirm');
     await confirmForm.locator('input[name="code"]').fill(totpCode(secret));
     await submitForm(confirmForm, 'Enable the device for two-factor authentication');
@@ -514,6 +527,7 @@ test.describe.serial('user members self-service browser coverage', () => {
     await expect(actionLink(page, 'payments_overview')).toHaveCount(0);
     await expect(actionLink(page, 'estimate_income')).toHaveCount(0);
 
+    const mutationsBeforeForbidden = await mutationCalls(page);
     await expectAdminOnlyActionHidden(
       page,
       '/?page=adminm&section=members&action=new',
@@ -566,6 +580,7 @@ test.describe.serial('user members self-service browser coverage', () => {
       waitUntil: 'domcontentloaded',
     });
     await expect(page.locator('#perex')).toContainText(/Access denied|Action failed/);
+    expect(await mutationCalls(page)).toBe(mutationsBeforeForbidden);
 
     await logout(page, fixtures.user.username);
   });

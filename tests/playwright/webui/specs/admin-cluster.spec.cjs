@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
 const {
   expectNotification,
@@ -20,7 +21,9 @@ const {
 } = require('../lib/pages/cluster.cjs');
 
 const fixtures = readFixtures();
-const clusterAdmin = fixtures.clusterAdmin;
+mockJourney(test, 'admin-cluster');
+let clusterAdmin;
+test.beforeAll(() => { clusterAdmin = fixtures.clusterAdmin; });
 
 function requireClusterAdminFixtures() {
   if (

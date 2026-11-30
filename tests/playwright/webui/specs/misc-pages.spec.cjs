@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
 const { expectConsoleIframe } = require('../lib/pages/console.cjs');
 const {
@@ -10,10 +11,14 @@ const {
 } = require('../lib/pages/webui.cjs');
 
 const fixtures = readFixtures();
-const managed = fixtures.adminMembers && fixtures.adminMembers.managed;
-const storage = fixtures.storage;
-const networking = fixtures.networking;
-const supportVps = fixtures.vps && fixtures.vps.fixtures && fixtures.vps.fixtures.support;
+mockJourney(test, 'misc-pages');
+let managed, storage, networking, supportVps;
+test.beforeAll(() => {
+  managed = fixtures.adminMembers && fixtures.adminMembers.managed;
+  storage = fixtures.storage;
+  networking = fixtures.networking;
+  supportVps = fixtures.vps && fixtures.vps.fixtures && fixtures.vps.fixtures.support;
+});
 
 function content(page) {
   return page.locator('#content-in');

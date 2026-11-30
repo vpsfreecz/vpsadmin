@@ -15,9 +15,14 @@ async function openWebuiLogin(page, user) {
   const params = user ? `?page=login&action=login&user=${encodeURIComponent(user)}` : '/';
 
   if (user) {
+    // The mock target keeps a real PHP session. A public page establishes its
+    // ordinary post-login return URI without loading unrelated domain fixtures.
+    if (process.env.VPSADMIN_WEBUI_MOCK === '1') {
+      await page.goto('/?page=about', { waitUntil: 'domcontentloaded' });
+    }
     await page.goto(params, { waitUntil: 'domcontentloaded' });
   } else {
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.goto(process.env.VPSADMIN_WEBUI_MOCK === '1' ? '/?page=about' : '/', { waitUntil: 'domcontentloaded' });
     await expect(loginButton(page)).toHaveValue('Log in');
     await loginButton(page).click({ noWaitAfter: true });
   }

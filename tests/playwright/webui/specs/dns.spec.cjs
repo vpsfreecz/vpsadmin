@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
 const {
   formByAction,
@@ -16,7 +17,10 @@ const {
 const { expectVpsNetworkOptions } = require('../lib/pages/networking.cjs');
 
 const fixtures = readFixtures();
-const dns = fixtures.dns;
+test.describe.configure({ mode: 'serial' });
+mockJourney(test, 'networking-dns-dns');
+let dns;
+test.beforeAll(() => { dns = fixtures.dns; });
 
 function requireDnsFixtures() {
   if (!dns || !dns.zones || !dns.records || !dns.createNames) {

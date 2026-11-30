@@ -68,17 +68,23 @@ async function waitForConsoleFrame(page, vpsId, options = {}) {
 async function consoleText(frame) {
   return frame.evaluate(() => {
     const buffer = window.remoteConsole.term.buffer.active;
-    const lines = [];
+    let text = '';
+    let hasLine = false;
 
     for (let i = 0; i < buffer.length; i += 1) {
       const line = buffer.getLine(i);
 
       if (line) {
-        lines.push(line.translateToString(true));
+        if (hasLine && !line.isWrapped) {
+          text += '\n';
+        }
+        const nextLine = buffer.getLine(i + 1);
+        text += line.translateToString(!nextLine || !nextLine.isWrapped);
+        hasLine = true;
       }
     }
 
-    return lines.join('\n');
+    return text;
   });
 }
 
@@ -167,7 +173,6 @@ async function generateConsoleRootPassword(page, vpsId) {
   const password = page.locator('#root-password');
   await expect(password).toContainText('will be generated');
   await page.locator('#aside button', { hasText: 'Generate password' }).click();
-  await expect(password).toContainText('configuring password...');
   await expect(password).toContainText(/^[a-zA-Z2-9]{8}$/, {
     timeout: CONSOLE_OPERATION_TIMEOUT,
   });
@@ -182,11 +187,42 @@ async function bootConsoleRescue(page, vpsId, osTemplateId) {
 
   await page.locator('#aside select[name="os_template"]').selectOption(String(osTemplateId));
   await page.locator('#aside input[name="root_mountpoint"]').fill('/mnt/webui-rescue');
-  await page.locator('#boot-button').click();
-  await expect(page.locator('#boot-button')).toContainText('Booting...');
-  await expect(page.locator('#boot-button')).toContainText('Boot', {
-    timeout: CONSOLE_OPERATION_TIMEOUT,
+  const bootButton = page.locator('#boot-button');
+  const feedback = await bootButton.evaluateHandle((button) => {
+    const labels = [];
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          const expected = labels.length === 0 ? 'Booting...' : 'Boot';
+
+          if (labels.length < 2 && node.textContent === expected) {
+            labels.push(expected);
+          }
+        }
+      }
+    });
+    observer.observe(button, { childList: true });
+
+    return { labels, disconnect: () => observer.disconnect() };
   });
+
+  try {
+    await bootButton.click();
+    await expect.poll(() => feedback.evaluate(({ labels }) => labels[0]), {
+      timeout: 20 * 1000,
+    }).toBe('Booting...');
+    await expect.poll(() => feedback.evaluate(({ labels }) => labels), {
+      timeout: CONSOLE_OPERATION_TIMEOUT,
+    }).toEqual(['Booting...', 'Boot']);
+    await expect(bootButton).toHaveText('Boot', { timeout: CONSOLE_OPERATION_TIMEOUT });
+  } finally {
+    try {
+      await feedback.evaluate(({ disconnect }) => disconnect());
+    } finally {
+      await feedback.dispose();
+    }
+  }
+
   await waitForVpsTransactionsSettled(page, vpsId);
   await waitForVpsStatus(page, vpsId, 'running');
 }

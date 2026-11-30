@@ -231,7 +231,11 @@ async function createAdminVps(page, fixtures, hostname, options = {}) {
 
   await expectNotification(page, 'VPS create');
   const vpsId = vpsIdFromCurrentUrl(page);
-  await waitForVpsTransactionsSettled(page, vpsId);
+  if (options.waitForTransactions !== false) {
+    await waitForVpsTransactionsSettled(page, vpsId);
+  } else if (process.env.VPSADMIN_WEBUI_MOCK !== '1') {
+    throw new Error('Skipping backend transaction waits is supported only by mock browser scenarios');
+  }
   await waitForVpsStatus(page, vpsId, options.bootAfterCreate === false ? 'stopped' : 'running');
 
   return vpsId;

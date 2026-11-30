@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
 const { gotoVpsDetail } = require('../lib/pages/webui.cjs');
 const {
@@ -14,6 +15,8 @@ const {
 } = require('../lib/pages/vps.cjs');
 
 const fixtures = readFixtures();
+test.describe.configure({ mode: 'serial' });
+mockJourney(test, 'vps-lifecycle');
 
 test.describe.serial('VPS browser lifecycle', () => {
   let vpsId;

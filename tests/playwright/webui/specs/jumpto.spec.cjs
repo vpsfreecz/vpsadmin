@@ -1,12 +1,15 @@
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
 
 const fixtures = readFixtures();
+test.describe.configure({ mode: 'serial' });
+mockJourney(test, 'jumpto');
 
 async function submitJumpto(page, query) {
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto('/?page=about', { waitUntil: 'domcontentloaded' });
 
   const form = page.locator('form#jumpto');
   await expect(form).toBeVisible();

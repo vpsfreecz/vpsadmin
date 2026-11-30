@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
 const {
   expectNotification,
@@ -25,7 +26,9 @@ const {
 const { setCheckboxIfPresent } = require('../lib/pages/support.cjs');
 
 const fixtures = readFixtures();
-const advisories = fixtures.securityAdvisories;
+mockJourney(test, 'security-advisories');
+let advisories;
+test.beforeAll(() => { advisories = fixtures.securityAdvisories; });
 
 function requireSecurityAdvisoryFixtures() {
   if (
@@ -292,11 +295,186 @@ test.describe('security advisory admin browser workflow', () => {
       mitigatedSince: '',
       notes: ui.notAffectedNotes,
     });
-    await submitForm(form, 'Save node statuses');
+    // Observe this existing submit only; diagnostics must never change its result.
+    const fields = ['state', 'vulnerable_until', 'mitigated_since', 'en_note', 'cs_note'];
+    const controlIds = [13, 23].flatMap((id) => [...fields, 'remove'].map((field) => `node_${id}_${field}`))
+      .concat(fields.map((field) => `bulk.${field}`), ['bulk.apply', 'nodes.submit']);
+    const validityFlags = ['valid', 'valueMissing', 'typeMismatch', 'patternMismatch',
+      'tooLong', 'tooShort', 'rangeUnderflow', 'rangeOverflow', 'stepMismatch', 'badInput', 'customError'];
+    const observation = {
+      version: 1,
+      before: { available: false, controls: [], unknownControls: null, truncated: null, aggregateValid: null },
+      events: { listenerInstalled: false, submitObserved: null, invalidObserved: null, unknownInvalidObserved: null },
+      post: { listenerInstalled: false, matched: false, count: 0, countCapped: false, method: null, responseStatus: null },
+      outcome: { sameOrigin: null, route: 'unavailable', currentId: null, formPresent: null,
+        showHeading: null, noteInShow: null, perexCount: null, perexCountCapped: null, updateFailed: null },
+    };
+    let expectedUrl;
+    let active = true;
+    let ownsBinding = false;
+    let firstPost = null;
+    const onRequest = (request) => {
+      try {
+        const url = new URL(request.url());
+        if (active && request.isNavigationRequest() && request.frame() === page.mainFrame()
+          && request.method() === 'POST' && url.origin === expectedUrl.origin
+          && url.pathname === expectedUrl.pathname && url.searchParams.size === 3
+          && url.searchParams.get('page') === 'security_advisory'
+          && url.searchParams.get('action') === 'nodes'
+          && url.searchParams.get('id') === String(advisoryId)) {
+          observation.post.matched = true;
+          observation.post.method = 'POST';
+          observation.post.countCapped ||= observation.post.count === controlIds.length;
+          observation.post.count = Math.min(controlIds.length, observation.post.count + 1);
+          firstPost ||= request;
+        }
+      } catch { /* An unavailable observation cannot replace the original assertion. */ }
+    };
+    const onResponse = (response) => {
+      try {
+        if (active && firstPost && response.request() === firstPost) {
+          observation.post.responseStatus = response.status();
+        }
+      } catch { /* Leave status unavailable. */ }
+    };
+    try {
+      expectedUrl = new URL('/', page.url());
+      page.on('request', onRequest);
+      page.on('response', onResponse);
+      observation.post.listenerInstalled = true;
+      const vacant = await page.evaluate(() => !('__p1AdvisorySubmit' in window)
+        && !('__p1AdvisorySubmitStop' in window));
+      if (vacant) {
+        await page.exposeBinding('__p1AdvisorySubmit', (source, event) => {
+          if (!active || source.page !== page || source.frame !== page.mainFrame()
+            || !event || typeof event !== 'object' || Array.isArray(event)) return;
+          const keys = Object.keys(event).sort().join(',');
+          if (keys === 'kind' && event.kind === 'submit') {
+            observation.events.submitObserved = true;
+          } else if (keys === 'kind' && event.kind === 'unknown-invalid') {
+            observation.events.unknownInvalidObserved = Math.min(controlIds.length,
+              (observation.events.unknownInvalidObserved ?? 0) + 1);
+          } else if (keys === 'control,kind,validity' && event.kind === 'invalid'
+            && controlIds.includes(event.control) && event.validity
+            && Object.keys(event.validity).sort().join(',') === [...validityFlags].sort().join(',')
+            && validityFlags.every((flag) => typeof event.validity[flag] === 'boolean')
+            && (observation.events.invalidObserved?.length ?? 0) < controlIds.length
+            && !observation.events.invalidObserved?.some((item) => item.control === event.control)) {
+            observation.events.invalidObserved ??= [];
+            observation.events.invalidObserved.push({ control: event.control,
+              validity: Object.fromEntries(validityFlags.map((flag) => [flag, event.validity[flag]])) });
+          }
+        });
+        ownsBinding = true;
+        observation.before = await page.evaluate(({ ids, fields: allowedFields, flags }) => {
+          const owningForm = document.querySelector('form[name="security_advisory_nodes"]');
+          if (!owningForm) return { available: false, controls: [], unknownControls: null,
+            truncated: null, aggregateValid: null };
+          const identify = (control) => {
+            if (control.type === 'hidden' || !control.getClientRects().length
+              || getComputedStyle(control).visibility === 'hidden') return null;
+            if (control.name.startsWith('node_') && ids.includes(control.name)) return control.name;
+            if (control.name) return 'unknown';
+            const field = control.getAttribute('data-field');
+            if (control.matches('.security-advisory-node-bulk') && allowedFields.includes(field)) return `bulk.${field}`;
+            if (control.type === 'button' && control.closest('.security-advisory-node-bulk-row')) return 'bulk.apply';
+            if (control.type === 'submit') return 'nodes.submit';
+            return 'unknown';
+          };
+          const validity = (control) => Object.fromEntries(flags.map((flag) => [flag, Boolean(control.validity[flag])]));
+          const before = { available: true, controls: [], unknownControls: 0, truncated: false, aggregateValid: true };
+          const seen = new Set();
+          for (const control of owningForm.querySelectorAll('input, select, textarea, button')) {
+            const id = identify(control);
+            if (id === null) continue;
+            if (control.willValidate && !control.validity.valid) before.aggregateValid = false;
+            if (id === 'unknown' || seen.has(id)) {
+              before.truncated ||= before.unknownControls === ids.length;
+              before.unknownControls = Math.min(ids.length, before.unknownControls + 1);
+            } else {
+              seen.add(id);
+              before.controls.push({ name: id,
+                type: ['text', 'select-one', 'checkbox', 'button', 'submit'].includes(control.type) ? control.type : 'other',
+                required: Boolean(control.required), disabled: Boolean(control.disabled),
+                willValidate: Boolean(control.willValidate), validity: validity(control) });
+            }
+          }
+          const invalidSeen = new WeakSet();
+          const invalidIds = new Set();
+          let unknownInvalid = 0;
+          let submitted = false;
+          const relay = (event) => {
+            // Fire and forget: navigation may lose delivery; never delay submission.
+            try { window.__p1AdvisorySubmit(event).catch(() => {}); } catch { /* Delivery unavailable. */ }
+          };
+          const invalid = (event) => {
+            const control = event.target;
+            const id = identify(control);
+            if (id === null || invalidSeen.has(control)) return;
+            invalidSeen.add(control);
+            if (id === 'unknown') {
+              if (unknownInvalid++ < ids.length) relay({ kind: 'unknown-invalid' });
+            } else if (!invalidIds.has(id)) {
+              invalidIds.add(id);
+              relay({ kind: 'invalid', control: id, validity: validity(control) });
+            }
+          };
+          const submit = () => {
+            if (!submitted) relay({ kind: 'submit' });
+            submitted = true;
+          };
+          const listenerOptions = { capture: true, passive: true };
+          owningForm.addEventListener('invalid', invalid, listenerOptions);
+          owningForm.addEventListener('submit', submit, listenerOptions);
+          window.__p1AdvisorySubmitStop = () => {
+            owningForm.removeEventListener('invalid', invalid, listenerOptions);
+            owningForm.removeEventListener('submit', submit, listenerOptions);
+            delete window.__p1AdvisorySubmitStop;
+          };
+          return before;
+        }, { ids: controlIds, fields, flags: validityFlags });
+        observation.events.listenerInstalled = observation.before.available;
+      }
+    } catch { /* Setup failure leaves explicit unavailable fields and the original action intact. */ }
+    try {
+      await submitForm(form, 'Save node statuses');
 
-    await expect(heading(page)).toContainText(`Security advisory #${advisoryId}`);
-    await expect(content(page)).toContainText('not affected');
-    await expect(content(page)).toContainText(ui.notAffectedNotes.en);
+      await expect(heading(page)).toContainText(`Security advisory #${advisoryId}`);
+      await expect(content(page)).toContainText('not affected');
+      await expect(content(page)).toContainText(ui.notAffectedNotes.en);
+    } finally {
+      active = false;
+      for (const [event, listener] of [['request', onRequest], ['response', onResponse]]) {
+        try { page.off(event, listener); } catch { /* Preserve the original failure. */ }
+      }
+      if (ownsBinding) {
+        try {
+          await page.evaluate(() => window.__p1AdvisorySubmitStop?.());
+        } catch { /* The old document may already be gone. */ }
+      }
+      try {
+        observation.outcome = await page.evaluate(({ origin, pathname, id, note }) => {
+          const url = new URL(location.href);
+          const sameOrigin = url.origin === origin;
+          const currentId = url.searchParams.getAll('id').length === 1 && url.searchParams.get('id') === id;
+          const action = url.searchParams.get('action');
+          const route = sameOrigin && url.pathname === pathname && url.searchParams.size === 3
+            && url.searchParams.get('page') === 'security_advisory' && ['nodes', 'show'].includes(action) ? action : 'other';
+          const show = route === 'show' && currentId;
+          const perex = [...document.querySelectorAll('#perex')];
+          return { sameOrigin, route, currentId,
+            formPresent: Boolean(document.querySelector('form[name="security_advisory_nodes"]')),
+            showHeading: show && Boolean(document.querySelector('#content-in h1')?.textContent.includes(`Security advisory #${id}`)),
+            noteInShow: show && Boolean(document.querySelector('#content-in')?.textContent.includes(note)),
+            perexCount: Math.min(19, perex.length), perexCountCapped: perex.length > 19,
+            updateFailed: perex.some((element) => element.textContent.includes('Update failed')) };
+        }, { origin: expectedUrl.origin, pathname: expectedUrl.pathname,
+          id: String(advisoryId), note: ui.notAffectedNotes.en });
+      } catch { /* Outcome remains explicitly unavailable; do not emit browser errors. */ }
+      try {
+        console.log(`WEBUI_ADVISORY_SUBMIT_OBSERVATION ${JSON.stringify(observation)}`);
+      } catch { /* Diagnostics cannot mask the original action/assertion failure. */ }
+    }
 
     await gotoAdvisory(page, 'nodes', { id: advisoryId });
     form = formByAction(page, `action=nodes&id=${advisoryId}`);
@@ -447,14 +625,14 @@ test.describe('security advisory admin browser workflow', () => {
       await gotoAdvisory(page, 'nodes', { id: advisoryId });
       let form = formByAction(page, `action=nodes&id=${advisoryId}`);
       await expect(form.locator('[name="expected_state"]')).toHaveValue('published');
-      await expect(form.locator(`[name="node_${nodeId}_vulnerable_until"]`)).toHaveValue(s.uiCreate.vulnerableUntil);
-      await expect(form.locator(`[name="node_${nodeId}_mitigated_since"]`)).toHaveValue(s.uiCreate.mitigatedSince);
+      await expect(form.locator(`[name="node_${nodeId}_vulnerable_until"]`)).toHaveValue(`${s.uiCreate.vulnerableUntil}:00`);
+      await expect(form.locator(`[name="node_${nodeId}_mitigated_since"]`)).toHaveValue(`${s.uiCreate.mitigatedSince}:00`);
       await setNodeStatus(form, nodeId, { notes: { en: 'Corrected node note', cs: '' } });
       await submitForm(form, 'Save node statuses');
       await gotoAdvisory(page, 'nodes', { id: advisoryId });
       form = formByAction(page, `action=nodes&id=${advisoryId}`);
-      await expect(form.locator(`[name="node_${nodeId}_vulnerable_until"]`)).toHaveValue(s.uiCreate.vulnerableUntil);
-      await expect(form.locator(`[name="node_${nodeId}_mitigated_since"]`)).toHaveValue(s.uiCreate.mitigatedSince);
+      await expect(form.locator(`[name="node_${nodeId}_vulnerable_until"]`)).toHaveValue(`${s.uiCreate.vulnerableUntil}:00`);
+      await expect(form.locator(`[name="node_${nodeId}_mitigated_since"]`)).toHaveValue(`${s.uiCreate.mitigatedSince}:00`);
       await expect(form.locator(`[name="node_${nodeId}_en_note"]`)).toHaveValue('Corrected node note');
       await expect(form.locator(`[name="node_${nodeId}_cs_note"]`)).toHaveValue('');
       await setNodeStatus(form, nodeId, { state: 'not_affected' });

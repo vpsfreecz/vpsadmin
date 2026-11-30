@@ -145,5 +145,6 @@ testLib.makeTests [
   "vps/replace-with-backups-remote"
   "vps/replace-with-descendants-and-mounts"
   "services-up"
+  "webui-protocol"
   "webui"
 ]

@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
 const {
   waitForDetailValue,
@@ -18,6 +19,8 @@ const {
 } = require('../lib/pages/vps.cjs');
 
 const fixtures = readFixtures();
+test.describe.configure({ mode: 'serial' });
+mockJourney(test, 'vps-admin-ops');
 const smallResources = {
   diskspace: 1024,
 };
@@ -117,7 +120,12 @@ test.describe.serial('VPS admin long operation browser coverage', () => {
   });
 
   test('admin migrate wizard submits cross-node preferences', async ({ page }) => {
-    const targetNode = node2();
+    const targetNode = fixtures.cluster.nodes.migration;
+    if (!targetNode || !targetNode.id || !targetNode.domainName
+        || targetNode.locationId === fixtures.node.locationId
+        || targetNode.environmentId === fixtures.environment.id) {
+      throw new Error('vps-admin-ops requires a migration target in a different environment and location');
+    }
     const reason = 'Webui admin migrate coverage';
 
     await login(page, fixtures.admin);
@@ -209,6 +217,7 @@ test.describe.serial('VPS admin long operation browser coverage', () => {
 
     await previewVpsSwap(page, primaryVpsId, secondaryVpsId, swapOptions);
 
+    let bodyError;
     try {
       await switchLanguage(page, 'cs_CZ.utf8');
       const preview = page.locator('#content-in');
@@ -227,8 +236,18 @@ test.describe.serial('VPS admin long operation browser coverage', () => {
       await expect(preview).toContainText('Změněné atributy jsou označeny zeleně.');
       await expect(preview.locator('img[alt="změní se na"]')).toHaveCount(2);
       await expect(page.locator('input[type="submit"][value="Prohodit VPS"]')).toBeVisible();
+    } catch (error) {
+      bodyError = error;
+      throw error;
     } finally {
-      await switchLanguage(page, 'en_US.utf8');
+      try {
+        await switchLanguage(page, 'en_US.utf8');
+      } catch (restoreError) {
+        if (bodyError) {
+          throw new AggregateError([bodyError, restoreError], 'Swap preview assertions and language restoration failed', { cause: bodyError });
+        }
+        throw restoreError;
+      }
     }
 
     await submitVpsSwapPreview(page, primaryVpsId, secondaryVpsId, swapOptions);

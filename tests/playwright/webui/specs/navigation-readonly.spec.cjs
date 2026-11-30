@@ -1,10 +1,12 @@
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
 const { login, logout, navLink } = require('../lib/pages/auth.cjs');
 const { submitForm } = require('../lib/pages/webui.cjs');
 
 const fixtures = readFixtures();
+mockJourney(test, 'navigation-readonly');
 const expectedRevision = process.env.VPSADMIN_WEBUI_REVISION;
 const hasExpectedRevision = /^[0-9a-f]{40}$/.test(expectedRevision || '');
 const expectedVersion = process.env.VPSADMIN_WEBUI_VERSION;

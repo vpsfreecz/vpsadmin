@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const { readFixtures } = require('../lib/fixtures.cjs');
+const { mockJourney } = require('../lib/mock-journey.cjs');
 const {
   accountMenuLink,
   clickAccountMenuLink,
@@ -15,6 +16,8 @@ const {
 } = require('../lib/pages/auth.cjs');
 
 const fixtures = readFixtures();
+test.describe.configure({ mode: 'serial' });
+mockJourney(test, 'auth');
 const webuiBaseURL = process.env.WEBUI_BASE_URL || 'http://webui.vpsadmin.test';
 
 const languageFlag = (page, locale) =>
@@ -393,7 +396,7 @@ test('admin can drop and regain privileges', async ({ page }) => {
   await expect(page.locator('#perex')).toContainText('Access forbidden');
   await expect(navLink(page, '?page=cluster')).toHaveCount(0);
 
-  await page.goto(`/?page=login&action=regain_admin&next=${encodeURIComponent('/?page=cluster')}`, {
+  await page.goto(`/?page=login&action=regain_admin&next=${encodeURIComponent('/?page=about')}`, {
     waitUntil: 'domcontentloaded',
   });
   await expect(navLink(page, '?page=cluster')).toBeVisible();
@@ -420,7 +423,7 @@ test('admin can switch into user context and regain admin', async ({ page }) => 
   await expect(navLink(page, '?page=adminvps')).toBeVisible();
   await expect(navLink(page, '?page=cluster')).toHaveCount(0);
 
-  await page.goto(`/?page=login&action=regain_admin&next=${encodeURIComponent('/?page=cluster')}`, {
+  await page.goto(`/?page=login&action=regain_admin&next=${encodeURIComponent('/?page=about')}`, {
     waitUntil: 'domcontentloaded',
   });
   await expect(logoutButton(page)).toHaveValue(new RegExp(`Logout \\(${fixtures.admin.username}\\)`));
