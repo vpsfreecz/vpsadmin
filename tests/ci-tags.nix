@@ -140,10 +140,13 @@ in
         "storage"
         "vps-replace"
       ]
-      ++
-        when
-          (matches "vps-.*(create|start|stop|restart|boot|passwd|reinstall|resources|features|deploy|mount|dataset|hard-delete|swap).*" name)
-          [ "vps-basic" ]
+      ++ when (
+        builtins.elem name [
+          "vps-public-key"
+          "vps-user-data"
+        ]
+        || matches "vps-.*(create|start|stop|restart|boot|passwd|reinstall|resources|features|deploy|mount|dataset|hard-delete|swap).*" name
+      ) [ "vps-basic" ]
       ++ when (matches "vps-.*user-data.*" name) [ "vps-user-data" ]
       ++ when (hasPrefix "storage-" name) [ "storage" ]
       ++ when (matches "storage-.*backup.*" name) [ "storage-backup" ]

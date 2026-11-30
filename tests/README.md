@@ -20,6 +20,49 @@ vpsadminos checkout is required.
   Path selection rules live in `tests/ci-selection.yml`; derived test and
   webui script tags are added by `tests/ci-tags.nix` through `tests/make-test.nix`.
 
+## VPS public keys and user data
+
+Run the standalone public-key deployment test with:
+
+```sh
+./test-runner.sh test vps/public-key
+```
+
+The user-data test has three independently runnable Debian scripts:
+
+```sh
+./test-runner.sh ls 'vps/user-data#*'
+./test-runner.sh test 'vps/user-data#script'
+./test-runner.sh test 'vps/user-data#cloudinit-config'
+./test-runner.sh test 'vps/user-data#cloudinit-script'
+./test-runner.sh test 'vps/user-data#*'
+```
+
+Each format supplies user data to the normal create and reinstall API calls and
+checks its exact effect on the first start. The reinstall example creates its
+own baseline VPS, verifies the old configuration, then requires fresh contents
+and a new marker with the old marker absent. Script coverage also checks the
+exported VPS ID, boot-time cleanup, and standalone wrapper/payload staging.
+Cloud-init coverage checks successful completion and NoCloud seed configuration.
+The separate `vps/reinstall-with-user-data-and-keys` regression retains the
+combined key redeployment and reinstall transaction assertions.
+
+Use `#*` to run all user-data scripts; the bare `vps/user-data` name requires a
+script selection. Scripts run sequentially against shared VMs and a reusable
+pool, with separate VPSes and markers. Each example stops its guest after use.
+The old `vps/deploy-public-key-and-user-data` selector is replaced by
+`vps/public-key` and `vps/user-data#*`. Both retain `vps-basic` CI coverage;
+`vps-user-data` selects the user-data scripts and the combined reinstall test.
+
+NixOS formats are not registered here. A published
+`vpsadminos/minimal/x86_64/nixos/26.05` image is available, but the existing
+cluster fixture does not establish guest routing and pinned input/substitute
+access before the first-start rebuild, including an external flake URI that
+survives reinstall. The image's default flake also needs a compatibility check
+with the plain `nixos_configuration` handler's `NIXOS_CONFIG` invocation. Image
+availability alone does not establish these prerequisites. No NixOS lifecycle
+coverage is claimed by these Debian scripts.
+
 ## Isolated spec database
 
 API and libnodectld specs use `tools/test_db.rb` to start a disposable MariaDB

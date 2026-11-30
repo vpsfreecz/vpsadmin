@@ -13,11 +13,11 @@ import ../../make-test.nix (
     };
   in
   {
-    name = "vps-deploy-public-key-and-user-data";
+    name = "vps-public-key";
 
     description = ''
-      Deploy a standalone public SSH key and standalone script user data to a
-      running VPS and verify both are present in the guest rootfs.
+      Deploy a standalone public SSH key to a running VPS and verify that the
+      requested key occurs exactly once in root's authorized_keys.
     '';
 
     tags = [
@@ -41,8 +41,8 @@ import ../../make-test.nix (
         services.unlock_transaction_signing_key(passphrase: 'test')
       end
 
-      describe 'standalone key and user-data deployment', order: :defined do
-        it 'deploys the key once and writes the script payload into the guest rootfs' do
+      describe 'standalone public-key deployment', order: :defined do
+        it 'deploys the requested key exactly once' do
           pool = create_pool(
             services,
             node_id: node1_id,
@@ -90,52 +90,8 @@ import ../../make-test.nix (
 
           expect(authorized_keys.count(public_key.fetch('key'))).to eq(1), key_audit.inspect
 
-          user_data = create_vps_user_data(
-            services,
-            admin_user_id: admin_user_id,
-            user_id: admin_user_id,
-            label: 'Standalone Deploy Script',
-            format: 'script',
-            content: <<~SCRIPT
-              #!/bin/sh
-              printf 'deploy-user-data-sentinel\n' > /root/deploy-user-data-sentinel.txt
-            SCRIPT
-          )
-          user_data_response = vps_deploy_user_data(
-            services,
-            admin_user_id: admin_user_id,
-            vps_user_data_id: user_data.fetch('id'),
-            vps_id: vps.fetch('id')
-          )
-          user_data_audit, = expect_chain_done(
-            services,
-            user_data_response,
-            label: 'standalone-user-data',
-            expected_handles: [tx_types(services).fetch('vps_deploy_user_data')]
-          )
-
-          wrapper = nil
-          script = nil
-          wait_until_block_succeeds(name: "user data deployed to VPS #{vps.fetch('id')}") do
-            _, wrapper = vps_exec(
-              node,
-              vps_id: vps.fetch('id'),
-              command: 'cat /usr/local/vpsadmin-script/wrapper.sh',
-              timeout: 120
-            )
-            _, script = vps_exec(
-              node,
-              vps_id: vps.fetch('id'),
-              command: 'cat /usr/local/vpsadmin-script/user-script',
-              timeout: 120
-            )
-
-            wrapper.include?('/usr/local/vpsadmin-script/user-script') &&
-              script.include?('deploy-user-data-sentinel')
-          end
-
-          expect(wrapper).to include('/usr/local/vpsadmin-script/user-script'), user_data_audit.inspect
-          expect(script).to include('deploy-user-data-sentinel'), user_data_audit.inspect
+          services.vpsadminctl.succeeds(args: ['vps', 'stop', vps.fetch('id').to_s])
+          wait_for_vps_on_node(services, vps_id: vps.fetch('id'), node_id: node1_id, running: false)
         end
       end
     '';
