@@ -1,479 +1,1502 @@
-# Path-to-test mapping for selective integration CI.
-#
-# `.github/workflows/ci.yml` passes changed paths to `tools/select_ci_tests.rb`;
-# this file tells the selector which metadata tags to run. `full` rules force
-# the whole `tag=ci` suite, `skip` rules skip integration CI when all changed
-# files match them, and `select` rules build one `tag=ci && (...)` expression.
-#
-# Update this file whenever adding, moving, or renaming runtime files, tests, or
-# webui Playwright scripts. Prefer a broader tag over missing coverage. See the
-# "CI test selection" section in `tests/README.md` for the maintenance workflow
-# and validation commands.
-
+# Explicit qualification policy; membership is in ci-inventory.json.
+# policy_version is a semantic baseline epoch, not a mapping revision.
+# Preserve all matching consumer unions; unknown paths fail qualification.
+policy_version: 2
 skip:
-  - "*.md"
-  - "**/*.md"
-  - "*.mdwn"
-  - "**/*.mdwn"
-  - "docs/**"
-  - ".git-hooks/pre_commit/migration_specs.rb"
-  - ".github/workflows/api-migration-specs.yml"
-  - ".github/workflows/api-specs.yml"
-  - ".github/workflows/webui-phpunit.yml"
-  - ".overcommit.yml"
-  - "api/spec/**"
-  - "client/spec/**"
-  - "console_router/spec/**"
-  - "libnodectld/spec/**"
-  - "tools/check_migration_specs.rb"
-  - "webui/phpunit.xml.dist"
-  - "webui/tests/**"
-
-full:
-  - ".github/workflows/ci.yml"
-  - "flake.nix"
-  - "flake.lock"
-  - "packages/**"
-  - "nixos/**"
-  - "api/Gemfile*"
-  - "api/config/**"
-  - "api/db/migrate/**"
-  - "api/db/seeds/**"
-  - "api/lib/vpsadmin.rb"
-  - "api/lib/vpsadmin/api.rb"
-  - "api/lib/vpsadmin/api/plugin/**"
-  - "api/models/transaction.rb"
-  - "api/models/transaction_chain.rb"
-  - "api/models/transaction_chain_concern.rb"
-  - "api/models/transaction_confirmation.rb"
-  - "plugins/**"
-  - "tests/all-tests.nix"
-  - "tests/make-test.nix"
-  - "tests/ci-selection.yml"
-  - "tests/ci-tags.nix"
-  - "tests/machines/**"
-  - "tests/configs/**"
-  - "tests/runner/**"
-  - "tests/suite/*/common.nix"
-  - "tests/suite/storage/remote-common.nix"
-  - "tools/select_ci_tests.rb"
-
+- "*.md"
+- "**/*.md"
+- "*.mdwn"
+- "**/*.mdwn"
+- docs/**
+- ".editorconfig"
+- ".gitignore"
+- "api/spec/**"
+- "plugins/**/spec/**"
+- "client/spec/**"
+- "console_router/spec/**"
+- "download_mounter/spec/**"
+- "libnodectld/spec/**"
+- "webui/tests/**"
+- "webui/phpunit.xml.dist"
+- "Gemfile*"
+- "Rakefile"
+- ".overcommit.yml"
+- ".rubocop*"
+- ".php-cs-fixer*"
+- ".git-hooks/**"
+- "tools/check_migration_specs.rb"
+- ".github/workflows/api-specs.yml"
+- ".github/workflows/api-migration-specs.yml"
+- ".github/workflows/webui-phpunit.yml"
+- ".github/workflows/client-specs.yml"
+- ".github/workflows/console-router-specs.yml"
+- ".github/workflows/download-mounter-specs.yml"
+- ".github/workflows/libnodectld-specs.yml"
+- ".github/workflows/rubocop.yml"
+- ".github/workflows/i18n-health.yml"
 select:
-  - paths:
-      - "tests/playwright/webui/specs/incident-escalation.spec.cjs"
-      - "api/models/incident_escalation.rb"
-      - "api/models/incident_policy_evaluation.rb"
-      - "api/models/incident_policy_read_projection.rb"
-      - "api/lib/vpsadmin/api/incident_policy_read_action.rb"
-      - "api/lib/vpsadmin/api/resources/incident_policy_exposure.rb"
-      - "api/lib/vpsadmin/api/resources/incident_policy_evaluation.rb"
-      - "api/lib/vpsadmin/api/resources/incident_policy.rb"
-      - "api/lib/vpsadmin/api/resources/vps_incident_policy.rb"
-      - "api/lib/vpsadmin/api/incident_policy.rb"
-      - "api/models/vps_incident_*.rb"
-      - "api/models/transaction_chains/vps/incident_escalation_mail.rb"
-    tags: ["webui-incident-escalation", "vps", "alerts", "supervisor"]
-  - paths:
-      - "tests/suite/webui.nix"
-      - "tests/playwright/webui/lib/**"
-      - "tests/playwright/webui/playwright.config.cjs"
-      - "webui/public/index.php"
-      - "webui/public/config.js.php"
-      - "webui/public/keepalive.php"
-      - "webui/public/session-time-zone.php"
-      - "webui/public/js/**"
-      - "webui/public/template/**"
-      - "webui/lang/**"
-      - "webui/template/template.html"
-      - "webui/lib/functions.lib.php"
-      - "webui/lib/helpbox.lib.php"
-      - "webui/lib/lang.lib.php"
-      - "webui/lib/pagination.lib.php"
-      - "webui/lib/tips.lib.php"
-      - "webui/lib/version.lib.php"
-      - "webui/lib/xtemplate.lib.php"
-    tags: ["webui"]
-
-  - paths:
-      - "tests/playwright/webui/specs/auth.spec.cjs"
-      - "webui/pages/page_login.php"
-      - "webui/lib/login.lib.php"
-      - "webui/lib/security.lib.php"
-    tags: ["webui-auth", "auth"]
-
-  - paths:
-      - "tests/playwright/webui/specs/userns.spec.cjs"
-      - "webui/pages/page_userns.php"
-      - "webui/forms/userns.forms.php"
-    tags: ["webui-userns", "userns", "user"]
-
-  - paths:
-      - "tests/playwright/webui/specs/vps-lifecycle.spec.cjs"
-    tags: ["webui-vps-lifecycle", "vps"]
-
-  - paths:
-      - "tests/playwright/webui/specs/vps-user-core.spec.cjs"
-    tags: ["webui-vps-user-core", "vps", "user"]
-
-  - paths:
-      - "tests/playwright/webui/specs/vps-user-ops.spec.cjs"
-    tags: ["webui-vps-user-ops", "vps", "user"]
-
-  - paths:
-      - "tests/playwright/webui/specs/vps-admin-core.spec.cjs"
-    tags: ["webui-vps-admin-core", "vps", "admin"]
-
-  - paths:
-      - "tests/playwright/webui/specs/vps-admin-ops.spec.cjs"
-    tags: ["webui-vps-admin-ops", "vps", "admin"]
-
-  - paths:
-      - "webui/pages/page_adminvps.php"
-      - "webui/pages/page_console.php"
-      - "webui/pages/page_userdata.php"
-      - "webui/forms/vps.forms.php"
-      - "webui/forms/userdata.forms.php"
-      - "webui/lib/vps.lib.php"
-    tags:
-      - "webui-vps-lifecycle"
-      - "webui-vps-user-core"
-      - "webui-vps-user-ops"
-      - "webui-vps-admin-core"
-      - "webui-vps-admin-ops"
-      - "vps"
-
-  - paths:
-      - "tests/playwright/webui/specs/users-self-service.spec.cjs"
-      - "webui/pages/page_adminm.php"
-      - "webui/forms/users.forms.php"
-    tags: ["webui-users-self-service", "user"]
-
-  - paths:
-      - "tests/playwright/webui/specs/users-admin.spec.cjs"
-    tags: ["webui-users-admin", "user", "admin"]
-
-  - paths:
-      - "tests/playwright/webui/specs/storage-backup-export.spec.cjs"
-      - "webui/pages/page_backup.php"
-      - "webui/pages/page_dataset.php"
-      - "webui/pages/page_export.php"
-      - "webui/pages/page_nas.php"
-      - "webui/forms/backup.forms.php"
-      - "webui/forms/dataset.forms.php"
-      - "webui/forms/export.forms.php"
-    tags: ["webui-storage-backup-export", "storage", "storage-backup"]
-
-  - paths:
-      - "tests/playwright/webui/specs/networking.spec.cjs"
-      - "tests/playwright/webui/specs/dns.spec.cjs"
-      - "webui/pages/page_networking.php"
-      - "webui/pages/page_dns.php"
-      - "webui/forms/networking.forms.php"
-      - "webui/forms/ip_release.forms.php"
-      - "webui/lib/ip_release_selection.lib.php"
-      - "webui/pages/page_ip_release.php"
-      - "api/models/ip_release*.rb"
-      - "api/models/transaction_chains/ip_release/**"
-      - "api/lib/vpsadmin/api/resources/ip_release*.rb"
-      - "webui/forms/dns.forms.php"
-    tags: ["webui-networking-dns", "network", "dns"]
-
-  - paths:
-      - "tests/playwright/webui/specs/support-pages.spec.cjs"
-      - "webui/pages/page_incidents.php"
-      - "webui/pages/page_lifetimes.php"
-      - "webui/pages/page_monitoring.php"
-      - "webui/pages/page_oom_reports.php"
-      - "webui/pages/page_outage.php"
-      - "webui/pages/page_security_advisory.php"
-      - "webui/forms/incidents.forms.php"
-      - "webui/forms/lifetimes.forms.php"
-      - "webui/forms/monitoring.forms.php"
-      - "webui/forms/oom_reports.forms.php"
-      - "webui/forms/outage.forms.php"
-      - "webui/forms/security_advisory.forms.php"
-      - "webui/lib/mail.lib.php"
-      - "webui/lib/munin.lib.php"
-    tags: ["webui-support-pages", "alerts", "support", "monitoring"]
-
-  - paths:
-      - "tests/playwright/webui/specs/security-advisories.spec.cjs"
-      - "tests/playwright/webui/lib/pages/security-advisory.cjs"
-      - "webui/pages/page_index.php"
-      - "webui/pages/page_outage.php"
-      - "webui/pages/page_security_advisory.php"
-      - "webui/forms/outage.forms.php"
-      - "webui/forms/security_advisory.forms.php"
-      - "webui/forms/vps.forms.php"
-    tags: ["webui-security-advisories", "alerts", "support"]
-
-  - paths:
-      - "tests/playwright/webui/specs/admin-cluster.spec.cjs"
-      - "webui/pages/page_cluster.php"
-      - "webui/pages/page_node.php"
-      - "webui/forms/cluster.forms.php"
-      - "webui/forms/node.forms.php"
-      - "webui/lib/cluster.lib.php"
-    tags: ["webui-admin-cluster", "admin", "cluster"]
-
-  - paths:
-      - "tests/playwright/webui/specs/navigation-readonly.spec.cjs"
-      - "webui/pages/page_history.php"
-      - "webui/pages/page_index.php"
-      - "webui/pages/page_log.php"
-      - "webui/forms/object_history.forms.php"
-    tags: ["webui-navigation-readonly", "navigation"]
-
-  - paths:
-      - "tests/playwright/webui/specs/jumpto.spec.cjs"
-      - "webui/pages/page_jumpto.php"
-    tags: ["webui-jumpto", "admin"]
-
-  - paths:
-      - "tests/playwright/webui/specs/transactions.spec.cjs"
-      - "webui/pages/page_transactions.php"
-      - "webui/lib/transact.lib.php"
-    tags: ["webui-transactions", "tx"]
-
-  - paths:
-      - "tests/playwright/webui/specs/misc-pages.spec.cjs"
-      - "webui/pages/page_about.php"
-      - "webui/pages/page_redirect.php"
-      - "webui/pages/page_reminder.php"
-    tags: ["webui-misc-pages"]
-
-  - paths:
-      - "tests/suite/vps/*.nix"
-      - "api/lib/vpsadmin/api/operations/vps/**"
-      - "api/lib/vpsadmin/api/resources/vps*.rb"
-      - "api/models/vps*.rb"
-      - "api/models/transaction_chains/vps/**"
-      - "api/models/transactions/vps/**"
-    tags:
-      - "vps"
-      - "webui-vps-lifecycle"
-      - "webui-vps-user-core"
-      - "webui-vps-admin-core"
-
-  - paths:
-      - "tests/suite/vps/migrate*.nix"
-      - "api/lib/vpsadmin/api/operations/vps/migrate.rb"
-      - "api/models/vps_migration.rb"
-      - "api/models/transaction_chains/vps/migrate.rb"
-      - "api/models/transaction_chains/vps/migrate/**"
-    tags: ["vps-migrate", "storage", "storage-migrate"]
-
-  - paths:
-      - "tests/suite/vps/clone*.nix"
-      - "api/models/transaction_chains/vps/clone.rb"
-      - "api/models/transaction_chains/vps/clone/**"
-    tags: ["vps-clone", "storage"]
-
-  - paths:
-      - "tests/suite/vps/replace*.nix"
-      - "api/models/transaction_chains/vps/replace.rb"
-      - "api/models/transaction_chains/vps/replace/**"
-    tags: ["vps-replace", "storage"]
-
-  - paths:
-      - "tests/suite/storage/*.nix"
-      - "api/lib/vpsadmin/api/operations/dataset/**"
-      - "api/lib/vpsadmin/api/resources/dataset*.rb"
-      - "api/lib/vpsadmin/api/resources/pool.rb"
-      - "api/lib/vpsadmin/api/resources/snapshot_download.rb"
-      - "api/models/dataset*.rb"
-      - "api/models/group_snapshot.rb"
-      - "api/models/pool.rb"
-      - "api/models/snapshot*.rb"
-      - "api/models/transaction_chains/dataset/**"
-      - "api/models/transaction_chains/dataset_in_pool/**"
-      - "api/models/transaction_chains/dataset_tree/**"
-      - "api/models/transaction_chains/pool/**"
-      - "api/models/transaction_chains/snapshot/**"
-      - "api/models/transaction_chains/snapshot_in_pool/**"
-      - "api/models/transactions/pool/**"
-      - "api/models/transactions/storage/**"
-      - "api/lib/vpsadmin/api/dataset_plans.rb"
-    tags: ["storage", "webui-storage-backup-export"]
-
-  - paths:
-      - "tests/suite/storage/backup*.nix"
-      - "api/models/transaction_chains/dataset/backup.rb"
-    tags: ["storage-backup"]
-
-  - paths:
-      - "tests/suite/storage/rollback*.nix"
-      - "api/models/transaction_chains/dataset/rollback.rb"
-      - "api/models/transactions/storage/*rollback*.rb"
-    tags: ["storage-rollback"]
-
-  - paths:
-      - "tests/suite/storage/snapshot-download*.nix"
-      - "tests/suite/client/snapshot-download.nix"
-      - "api/models/transaction_chains/dataset/*download*.rb"
-      - "api/models/transactions/storage/download_snapshot.rb"
-      - "api/models/transactions/storage/remove_download.rb"
-    tags: ["storage-snapshot-download", "client"]
-
-  - paths:
-      - "tests/suite/storage/dataset-migrate*.nix"
-      - "api/models/transaction_chains/dataset/migrate.rb"
-      - "api/lib/vpsadmin/api/tasks/vps_migration.rb"
-    tags: ["storage-migrate"]
-
-  - paths:
-      - "tests/suite/network/*.nix"
-      - "api/lib/vpsadmin/api/operations/export/**"
-      - "api/lib/vpsadmin/api/operations/host_ip_address/**"
-      - "api/lib/vpsadmin/api/operations/location_network/**"
-      - "api/lib/vpsadmin/api/resources/export.rb"
-      - "api/lib/vpsadmin/api/resources/host_ip_address.rb"
-      - "api/lib/vpsadmin/api/resources/ip_address*.rb"
-      - "api/lib/vpsadmin/api/resources/location_network.rb"
-      - "api/lib/vpsadmin/api/resources/network*.rb"
-      - "api/models/export*.rb"
-      - "api/models/host_ip_address.rb"
-      - "api/models/ip_address*.rb"
-      - "api/models/location_network.rb"
-      - "api/models/network*.rb"
-      - "api/models/transaction_chains/export/**"
-      - "api/models/transaction_chains/host_ip_address/**"
-      - "api/models/transaction_chains/ip/**"
-      - "api/models/transaction_chains/network/**"
-      - "api/models/transaction_chains/network_interface/**"
-      - "api/models/transactions/export/**"
-      - "api/models/transactions/network/**"
-      - "api/models/transactions/network_interface/**"
-    tags: ["network", "webui-networking-dns"]
-
-  - paths:
-      - "tests/suite/network/network-interface*.nix"
-    tags: ["network-interface"]
-
-  - paths:
-      - "tests/suite/network/export*.nix"
-    tags: ["network-export"]
-
-  - paths:
-      - "tests/suite/dns/*.nix"
-      - "api/lib/vpsadmin/api/dns_resolver.rb"
-      - "api/lib/vpsadmin/api/operations/dns_*/**"
-      - "api/lib/vpsadmin/api/resources/dns*.rb"
-      - "api/models/dns*.rb"
-      - "api/models/transaction_chains/dns_*/**"
-      - "api/models/transactions/dns_*/**"
-    tags: ["dns", "network", "webui-networking-dns"]
-
-  - paths:
-      - "tests/suite/user/*.nix"
-      - "api/lib/vpsadmin/api/operations/user/**"
-      - "api/lib/vpsadmin/api/resources/user*.rb"
-      - "api/models/user*.rb"
-      - "api/models/transaction_chains/user/**"
-    tags: ["user", "webui-users-self-service", "webui-users-admin"]
-
-  - paths:
-      - "api/lib/vpsadmin/api/authentication/**"
-      - "api/lib/vpsadmin/api/operations/authentication/**"
-      - "api/lib/vpsadmin/api/operations/totp_device/**"
-      - "api/lib/vpsadmin/api/operations/user_session/**"
-      - "api/lib/vpsadmin/api/resources/oauth2_client.rb"
-      - "api/lib/vpsadmin/api/resources/user_session.rb"
-      - "api/lib/vpsadmin/api/resources/webauthn.rb"
-      - "api/models/auth_token.rb"
-      - "api/models/oauth2_*.rb"
-      - "api/models/token.rb"
-      - "api/models/user_session.rb"
-      - "api/models/user_totp_device.rb"
-      - "api/models/webauthn_*.rb"
-    tags: ["auth", "user", "webui-auth"]
-
-  - paths:
-      - "api/lib/vpsadmin/api/resources/user_namespace*.rb"
-      - "api/models/user_namespace*.rb"
-      - "api/models/transaction_chains/user_namespace/**"
-      - "api/models/transaction_chains/user_namespace_map/**"
-      - "api/models/transactions/user_namespace/**"
-    tags: ["userns", "user", "webui-userns"]
-
-  - paths:
-      - "tests/suite/tx/*.nix"
-    tags: ["tx", "webui-transactions"]
-
-  - paths:
-      - "tests/suite/admin/*.nix"
-      - "api/lib/vpsadmin/scheduler/**"
-    tags: ["admin"]
-
-  - paths:
-      - "tests/suite/alerts/*.nix"
-      - "api/lib/vpsadmin/api/daily_report_authentication.rb"
-      - "api/lib/vpsadmin/api/incident_reports.rb"
-      - "api/lib/vpsadmin/api/tasks/incident_report.rb"
-      - "api/lib/vpsadmin/api/tasks/lifetimes.rb"
-      - "api/lib/vpsadmin/api/tasks/oom_report.rb"
-      - "api/lib/vpsadmin/api/resources/incident_report.rb"
-      - "api/lib/vpsadmin/api/resources/oom_report*.rb"
-      - "api/lib/vpsadmin/api/resources/security_advisory*.rb"
-      - "api/lib/vpsadmin/api/resources/user_security_advisory.rb"
-      - "api/lib/vpsadmin/api/resources/vps_security_advisory.rb"
-      - "api/models/incident_report.rb"
-      - "api/models/oom_*.rb"
-      - "api/models/security_advisory*.rb"
-      - "api/models/transaction_chains/incident_report/**"
-      - "api/models/transaction_chains/lifetimes/**"
-      - "api/models/transaction_chains/security_advisories/**"
-    tags: ["alerts", "webui-support-pages", "webui-security-advisories"]
-
-  - paths:
-      - "tests/suite/supervisor/*.nix"
-      - "api/lib/vpsadmin/supervisor/**"
-      - "api/lib/vpsadmin/api/kernel_evidence/**"
-      - "api/lib/vpsadmin/api/operations/node/record_kernel_evidence.rb"
-      - "api/models/node_kernel_evidence_checkpoint.rb"
-    tags: ["supervisor"]
-
-  - paths:
-      - "tests/suite/tasks/*.nix"
-      - "api/lib/vpsadmin/api/tasks/**"
-    tags: ["tasks"]
-
-  - paths:
-      - "tests/suite/cluster/*.nix"
-      - "api/models/transaction_chains/cluster/**"
-    tags: ["cluster", "node"]
-
-  - paths:
-      - "tests/suite/node/*.nix"
-      - "api/lib/vpsadmin/api/operations/node/**"
-      - "api/lib/vpsadmin/api/resources/node*.rb"
-      - "api/models/node*.rb"
-      - "api/models/transaction_chains/node/**"
-    tags: ["node"]
-
-  - paths:
-      - "tests/suite/pool/*.nix"
-    tags: ["pool", "storage"]
-
-  - paths:
-      - "tests/suite/client/*.nix"
-      - "client/**"
-    tags: ["client"]
-
-  - paths:
-      - "tests/suite/console-router.nix"
-      - "console_router/**"
-    tags: ["console-router"]
-
-  - paths:
-      - "tests/suite/download-mounter.nix"
-    tags: ["download-mounter"]
-
-  - paths:
-      - "nodectl/**"
-    tags: ["nodectl", "admin", "node", "tx"]
-
-  - paths:
-      - "nodectld/**"
-      - "libnodectld/**"
-    tags: ["node", "supervisor", "vps", "storage", "network", "dns"]
+- id: qualification-policy
+  paths:
+  - ".github/workflows/ci.yml"
+  - tests/all-tests.nix
+  - tests/make-test.nix
+  - tests/ci-tags.nix
+  - tests/ci-selection.yml
+  - tests/ci-inventory.json
+  - tests/ci-selection-test.rb
+  - tools/select_ci_tests.rb
+  - tools/ci_inventory.rb
+  - test-runner.sh
+  - tools/ci_qualification.rb
+  - tools/ci_capture_results.rb
+  - tests/ci-qualification-test.rb
+  layers:
+  - mock
+  - wire
+  checks:
+  - selector
+  - inventory
+  - workflow
+  core: true
+- id: shared-environment
+  paths:
+  - flake.nix
+  - flake.lock
+  - VERSION
+  - ".ruby-version"
+  - packages/**
+  - nixos/**
+  - api/Gemfile*
+  - api/config/**
+  - api/db/migrate/**
+  - api/db/seeds/**
+  - api/lib/vpsadmin.rb
+  - api/lib/vpsadmin/api.rb
+  - api/lib/vpsadmin/api/plugin/**
+  - api/db/schema.rb
+  layers:
+  - mock
+  - wire
+  core: true
+- id: plugins-runtime
+  paths:
+  - plugins/**
+  layers:
+  - mock
+  - wire
+  core: true
+  except_paths:
+  - plugins/**/spec/**
+- id: test-support
+  paths:
+  - tests/machines/**
+  - tests/configs/**
+  - tests/runner/**
+  layers:
+  - wire
+  checks:
+  - inventory
+  core: true
+  except_paths:
+  - tests/configs/nixos/webui-mock.nix
+- id: storage-test-support
+  paths:
+  - tests/suite/storage/remote-common.nix
+  cases:
+  - admin/cluster-resource-package-assignment
+  - admin/dataset-plan-lifecycle
+  - admin/environment-defaults-propagation
+  - admin/location-network-primary-switch
+  - admin/nodectl-read-and-queue-control
+  - admin/nodectl-refresh-and-runtime-state
+  - admin/nodectld-minimal-watchdog
+  - admin/remote-mount-state
+  - admin/scheduler-socket-control
+  - alerts/incident-escalation
+  - alerts/incident-report-process
+  - alerts/lifetime-and-daily-report
+  - alerts/oom-report-notify-and-prune
+  - client/snapshot-download
+  - cluster/generate-migration-keys
+  - cluster/node-evacuate-basic
+  - cluster/node-evacuate-concurrency
+  - dns/secondary-transfer-errors
+  - dns/server-zone-lifecycle
+  - dns/zone-transfer-config
+  - download-mounter
+  - network/export-enable-disable-hosts
+  - network/export-lifecycle
+  - network/network-interface-lifecycle
+  - network/network-interface-routes-and-host-ips
+  - network/network-interface-shaper-and-rename
+  - pool/create
+  - storage/backup-full-incremental-remote
+  - storage/backup-multiple-destinations-diverged-remote
+  - storage/backup-multiple-destinations-remote
+  - storage/backup-remote-interrupted-recv
+  - storage/backup-remote-interrupted-send
+  - storage/branching-destroy
+  - storage/branching-rotation
+  - storage/branching-shared-snapshot-prune
+  - storage/complex-destroy-order
+  - storage/complex-rotation-order-pending
+  - storage/dataset-destroy-after-rollback-history
+  - storage/dataset-destroy-complex-history
+  - storage/dataset-migrate-remote
+  - storage/dataset-migrate-retain-source
+  - storage/dataset-migrate-rsync-remote
+  - storage/dataset-migrate-same-node
+  - storage/dataset-migrate-same-node-with-exports
+  - storage/dataset-migrate-with-exports
+  - storage/group-snapshot
+  - storage/history-divergence-new-tree
+  - storage/repeated-rollback-branching
+  - storage/restore-after-reinstall-remote
+  - storage/restore-after-reinstall-with-descendants-remote
+  - storage/restore-remote-interrupted-recv
+  - storage/rollback-across-trees
+  - storage/rollback-dependent-branch-rotation
+  - storage/rollback-from-remote-backup
+  - storage/rollback-with-descendants
+  - storage/snapshot-download-full-archive
+  - storage/snapshot-download-full-stream
+  - storage/snapshot-download-incremental-branch-mismatch
+  - storage/snapshot-download-incremental-stream
+  - storage/snapshot-download-incremental-transfer
+  - storage/snapshot-download-remove
+  - storage/source-rotation-after-backup-prune
+  - storage/topology-fixture-replay
+  - storage/topology-fixture-roundtrip
+  - storage/topology-reconciliation
+  - storage/vps-hard-delete-after-complex-history
+  - storage/vps-hard-delete-complex-history-with-descendants
+  - supervisor/runtime-ingestion
+  - tasks/auth-session-housekeeping
+  - tasks/dataset-expansion-enforce-and-resolve
+  - tasks/dns-reverse-record-check
+  - tasks/prometheus-export
+  - user/create-with-initial-vps
+  - user/hard-delete-cascade
+  - user/soft-delete-revive-auth
+  - user/suspend-resume-cascade
+  - user/user-namespace-lifecycle
+  - vps/autostart-monitoring
+  - vps/clone-different-owner
+  - vps/clone-remote
+  - vps/clone-remote-consistent
+  - vps/clone-remote-consistent-keep-snapshots
+  - vps/clone-same-node
+  - vps/clone-with-descendants-and-mounts
+  - vps/public-key
+  - vps/user-data#cloudinit-config
+  - vps/user-data#cloudinit-script
+  - vps/user-data#script
+  - vps/expand-and-shrink-dataset
+  - vps/hard-delete-basic
+  - vps/migrate
+  - vps/migrate-interrupted-rsync
+  - vps/migrate-no-start
+  - vps/migrate-skip-start
+  - vps/migrate-with-data-check
+  - vps/migrate-with-descendants
+  - vps/migrate-with-open-maintenance-window
+  - vps/migrate-with-subdataset-mounts
+  - vps/mount-lifecycle
+  - vps/passwd
+  - vps/reinstall
+  - vps/reinstall-with-user-data-and-keys
+  - vps/replace-no-start
+  - vps/replace-remote
+  - vps/replace-same-node
+  - vps/replace-with-backups
+  - vps/replace-with-backups-remote
+  - vps/replace-with-descendants-and-mounts
+  - vps/start-stop-restart-boot
+  - vps/swap-across-locations
+  - vps/update-resources-and-features
+  checks:
+  - inventory
+- id: admin-test-support
+  paths:
+  - tests/suite/admin/common.nix
+  cases:
+  - admin/cluster-resource-package-assignment
+  - admin/dataset-plan-lifecycle
+  - admin/environment-defaults-propagation
+  - admin/location-network-primary-switch
+  - admin/nodectl-read-and-queue-control
+  - admin/nodectl-refresh-and-runtime-state
+  - admin/remote-mount-state
+  - admin/scheduler-socket-control
+  checks:
+  - inventory
+- id: alerts-test-support
+  paths:
+  - tests/suite/alerts/common.nix
+  cases:
+  - alerts/incident-escalation
+  - alerts/incident-report-process
+  - alerts/lifetime-and-daily-report
+  - alerts/oom-report-notify-and-prune
+  checks:
+  - inventory
+- id: cluster-test-support
+  paths:
+  - tests/suite/cluster/common.nix
+  cases:
+  - cluster/1-node
+  - cluster/2-node
+  checks:
+  - inventory
+- id: network-test-support
+  paths:
+  - tests/suite/network/common.nix
+  cases:
+  - admin/nodectld-minimal-watchdog
+  - dns/secondary-transfer-errors
+  - dns/server-zone-lifecycle
+  - dns/zone-transfer-config
+  - network/export-enable-disable-hosts
+  - network/export-lifecycle
+  - network/network-interface-lifecycle
+  - network/network-interface-routes-and-host-ips
+  - network/network-interface-shaper-and-rename
+  - tasks/auth-session-housekeeping
+  - tasks/dataset-expansion-enforce-and-resolve
+  - tasks/dns-reverse-record-check
+  - tasks/prometheus-export
+  checks:
+  - inventory
+- id: supervisor-test-support
+  paths:
+  - tests/suite/supervisor/common.nix
+  cases:
+  - alerts/incident-escalation
+  - supervisor/runtime-ingestion
+  checks:
+  - inventory
+- id: tasks-test-support
+  paths:
+  - tests/suite/tasks/common.nix
+  cases:
+  - dns/secondary-transfer-errors
+  - tasks/auth-session-housekeeping
+  - tasks/dataset-expansion-enforce-and-resolve
+  - tasks/dns-reverse-record-check
+  - tasks/prometheus-export
+  checks:
+  - inventory
+- id: user-test-support
+  paths:
+  - tests/suite/user/common.nix
+  cases:
+  - alerts/incident-escalation
+  - alerts/incident-report-process
+  - alerts/lifetime-and-daily-report
+  - alerts/oom-report-notify-and-prune
+  - user/create-with-initial-vps
+  - user/hard-delete-cascade
+  - user/soft-delete-revive-auth
+  - user/suspend-resume-cascade
+  - user/user-namespace-lifecycle
+  checks:
+  - inventory
+- id: ui-spec-admin-cluster
+  paths:
+  - tests/playwright/webui/specs/admin-cluster.spec.cjs
+  cases:
+  - webui#admin-cluster
+- id: ui-spec-auth
+  paths:
+  - tests/playwright/webui/specs/auth.spec.cjs
+  cases:
+  - webui#auth
+- id: ui-spec-incident-escalation
+  paths:
+  - tests/playwright/webui/specs/incident-escalation.spec.cjs
+  cases:
+  - webui#incident-escalation
+- id: ui-spec-jumpto
+  paths:
+  - tests/playwright/webui/specs/jumpto.spec.cjs
+  cases:
+  - webui#jumpto
+- id: ui-spec-misc-pages
+  paths:
+  - tests/playwright/webui/specs/misc-pages.spec.cjs
+  cases:
+  - webui#misc-pages
+- id: ui-spec-navigation-readonly
+  paths:
+  - tests/playwright/webui/specs/navigation-readonly.spec.cjs
+  cases:
+  - webui#navigation-readonly
+- id: ui-spec-networking-dns
+  paths:
+  - tests/playwright/webui/specs/networking.spec.cjs
+  - tests/playwright/webui/specs/dns.spec.cjs
+  cases:
+  - webui#networking-dns
+- id: ui-spec-security-advisories
+  paths:
+  - tests/playwright/webui/specs/security-advisories.spec.cjs
+  cases:
+  - webui#security-advisories
+- id: ui-spec-storage-backup-export
+  paths:
+  - tests/playwright/webui/specs/storage-backup-export.spec.cjs
+  cases:
+  - webui#storage-backup-export
+- id: ui-spec-support-pages
+  paths:
+  - tests/playwright/webui/specs/support-pages.spec.cjs
+  cases:
+  - webui#support-pages
+- id: ui-spec-transactions
+  paths:
+  - tests/playwright/webui/specs/transactions.spec.cjs
+  cases:
+  - webui#transactions
+- id: ui-spec-userns
+  paths:
+  - tests/playwright/webui/specs/userns.spec.cjs
+  cases:
+  - webui#userns
+- id: ui-spec-users-admin
+  paths:
+  - tests/playwright/webui/specs/users-admin.spec.cjs
+  cases:
+  - webui#users-admin
+- id: ui-spec-users-self-service
+  paths:
+  - tests/playwright/webui/specs/users-self-service.spec.cjs
+  cases:
+  - webui#users-self-service
+- id: ui-spec-vps-admin-core
+  paths:
+  - tests/playwright/webui/specs/vps-admin-core.spec.cjs
+  cases:
+  - webui#vps-admin-core
+- id: ui-spec-vps-admin-ops
+  paths:
+  - tests/playwright/webui/specs/vps-admin-ops.spec.cjs
+  cases:
+  - webui#vps-admin-ops
+- id: ui-spec-vps-lifecycle
+  paths:
+  - tests/playwright/webui/specs/vps-lifecycle.spec.cjs
+  cases:
+  - webui#vps-lifecycle
+- id: ui-spec-vps-user-core
+  paths:
+  - tests/playwright/webui/specs/vps-user-core.spec.cjs
+  cases:
+  - webui#vps-user-core
+- id: ui-spec-vps-user-ops
+  paths:
+  - tests/playwright/webui/specs/vps-user-ops.spec.cjs
+  cases:
+  - webui#vps-user-ops
+- id: ui-helper-auth
+  paths:
+  - tests/playwright/webui/lib/pages/auth.cjs
+  cases:
+  - webui#admin-cluster
+  - webui#auth
+  - webui#incident-escalation
+  - webui#jumpto
+  - webui#misc-pages
+  - webui#navigation-readonly
+  - webui#networking-dns
+  - webui#security-advisories
+  - webui#storage-backup-export
+  - webui#support-pages
+  - webui#transactions
+  - webui#userns
+  - webui#users-admin
+  - webui#users-self-service
+  - webui#vps-admin-core
+  - webui#vps-admin-ops
+  - webui#vps-lifecycle
+  - webui#vps-user-core
+  - webui#vps-user-ops
+- id: ui-helper-webui
+  paths:
+  - tests/playwright/webui/lib/pages/webui.cjs
+  cases:
+  - webui#admin-cluster
+  - webui#auth
+  - webui#incident-escalation
+  - webui#jumpto
+  - webui#misc-pages
+  - webui#navigation-readonly
+  - webui#networking-dns
+  - webui#security-advisories
+  - webui#storage-backup-export
+  - webui#support-pages
+  - webui#transactions
+  - webui#userns
+  - webui#users-admin
+  - webui#users-self-service
+  - webui#vps-admin-core
+  - webui#vps-admin-ops
+  - webui#vps-lifecycle
+  - webui#vps-user-core
+  - webui#vps-user-ops
+- id: ui-helper-cluster
+  paths:
+  - tests/playwright/webui/lib/pages/cluster.cjs
+  cases:
+  - webui#admin-cluster
+- id: ui-helper-console
+  paths:
+  - tests/playwright/webui/lib/pages/console.cjs
+  cases:
+  - webui#misc-pages
+  - webui#vps-user-ops
+- id: ui-helper-dns
+  paths:
+  - tests/playwright/webui/lib/pages/dns.cjs
+  cases:
+  - webui#networking-dns
+- id: ui-helper-networking
+  paths:
+  - tests/playwright/webui/lib/pages/networking.cjs
+  cases:
+  - webui#networking-dns
+- id: ui-helper-security-advisory
+  paths:
+  - tests/playwright/webui/lib/pages/security-advisory.cjs
+  cases:
+  - webui#security-advisories
+- id: ui-helper-storage
+  paths:
+  - tests/playwright/webui/lib/pages/storage.cjs
+  cases:
+  - webui#storage-backup-export
+- id: ui-helper-support
+  paths:
+  - tests/playwright/webui/lib/pages/support.cjs
+  cases:
+  - webui#support-pages
+  - webui#security-advisories
+- id: ui-helper-transactions
+  paths:
+  - tests/playwright/webui/lib/pages/transactions.cjs
+  cases:
+  - webui#transactions
+- id: ui-helper-userns
+  paths:
+  - tests/playwright/webui/lib/pages/userns.cjs
+  cases:
+  - webui#userns
+- id: ui-helper-users
+  paths:
+  - tests/playwright/webui/lib/pages/users.cjs
+  cases:
+  - webui#users-admin
+  - webui#users-self-service
+- id: ui-helper-vps
+  paths:
+  - tests/playwright/webui/lib/pages/vps.cjs
+  cases:
+  - webui#incident-escalation
+  - webui#vps-admin-core
+  - webui#vps-admin-ops
+  - webui#vps-lifecycle
+  - webui#vps-user-core
+  - webui#vps-user-ops
+- id: ui-fixtures
+  paths:
+  - tests/playwright/webui/lib/fixtures.cjs
+  - tests/playwright/webui/playwright.config.cjs
+  layers:
+  - mock
+- id: ui-shared
+  paths:
+  - webui/public/**
+  - webui/lang/**
+  - webui/template/**
+  - webui/lib/functions.lib.php
+  - webui/lib/helpbox.lib.php
+  - webui/lib/lang.lib.php
+  - webui/lib/pagination.lib.php
+  - webui/lib/tips.lib.php
+  - webui/lib/version.lib.php
+  - webui/lib/xtemplate.lib.php
+  - webui/Composer*
+  - webui/composer*
+  layers:
+  - mock
+- id: php-auth
+  paths:
+  - webui/pages/page_login.php
+  - webui/lib/login.lib.php
+  - webui/lib/security.lib.php
+  cases:
+  - webui#auth
+- id: php-userns
+  paths:
+  - webui/pages/page_userns.php
+  - webui/forms/userns.forms.php
+  cases:
+  - webui#userns
+- id: php-vps
+  paths:
+  - webui/pages/page_adminvps.php
+  - webui/pages/page_console.php
+  - webui/pages/page_userdata.php
+  - webui/forms/vps.forms.php
+  - webui/forms/userdata.forms.php
+  - webui/lib/vps.lib.php
+  cases:
+  - webui#incident-escalation
+  - webui#vps-admin-core
+  - webui#vps-admin-ops
+  - webui#vps-lifecycle
+  - webui#vps-user-core
+  - webui#vps-user-ops
+- id: php-users
+  paths:
+  - webui/pages/page_adminm.php
+  - webui/forms/users.forms.php
+  cases:
+  - webui#users-admin
+  - webui#users-self-service
+- id: php-storage
+  paths:
+  - webui/pages/page_backup.php
+  - webui/pages/page_dataset.php
+  - webui/pages/page_export.php
+  - webui/pages/page_nas.php
+  - webui/forms/backup.forms.php
+  - webui/forms/dataset.forms.php
+  - webui/forms/export.forms.php
+  cases:
+  - webui#storage-backup-export
+- id: php-dns
+  paths:
+  - webui/pages/page_networking.php
+  - webui/pages/page_dns.php
+  - webui/forms/networking.forms.php
+  - webui/forms/ip_release.forms.php
+  - webui/lib/ip_release_selection.lib.php
+  - webui/pages/page_ip_release.php
+  - webui/forms/dns.forms.php
+  cases:
+  - webui#networking-dns
+- id: php-support
+  paths:
+  - webui/pages/page_incidents.php
+  - webui/pages/page_lifetimes.php
+  - webui/pages/page_monitoring.php
+  - webui/pages/page_oom_reports.php
+  - webui/pages/page_outage.php
+  - webui/forms/incidents.forms.php
+  - webui/forms/lifetimes.forms.php
+  - webui/forms/monitoring.forms.php
+  - webui/forms/oom_reports.forms.php
+  - webui/forms/outage.forms.php
+  - webui/lib/mail.lib.php
+  - webui/lib/munin.lib.php
+  cases:
+  - webui#support-pages
+  - webui#security-advisories
+- id: php-advisories
+  paths:
+  - webui/pages/page_security_advisory.php
+  - webui/forms/security_advisory.forms.php
+  cases:
+  - webui#security-advisories
+  - webui#support-pages
+- id: php-cluster
+  paths:
+  - webui/pages/page_cluster.php
+  - webui/pages/page_node.php
+  - webui/forms/cluster.forms.php
+  - webui/forms/node.forms.php
+  - webui/lib/cluster.lib.php
+  cases:
+  - webui#admin-cluster
+- id: php-navigation
+  paths:
+  - webui/pages/page_history.php
+  - webui/pages/page_index.php
+  - webui/pages/page_log.php
+  - webui/forms/object_history.forms.php
+  cases:
+  - webui#navigation-readonly
+  - webui#security-advisories
+- id: php-jumpto
+  paths:
+  - webui/pages/page_jumpto.php
+  cases:
+  - webui#jumpto
+- id: php-transactions
+  paths:
+  - webui/pages/page_transactions.php
+  - webui/lib/transact.lib.php
+  cases:
+  - webui#transactions
+- id: php-misc
+  paths:
+  - webui/pages/page_about.php
+  - webui/pages/page_redirect.php
+  - webui/pages/page_novinky.php
+  - webui/pages/page_log.php
+  cases:
+  - webui#misc-pages
+  - webui#auth
+- id: php-auth-wire
+  paths:
+  - webui/pages/page_login.php
+  - webui/lib/login.lib.php
+  - webui/lib/security.lib.php
+  - webui/lib/haveapi*
+  - webui/config*
+  layers:
+  - wire
+- id: vps-migrate
+  paths:
+  - api/lib/vpsadmin/api/operations/vps/migrate.rb
+  - api/models/vps_migration.rb
+  - api/models/transaction_chains/vps/migrate.rb
+  - api/models/transaction_chains/vps/migrate/**
+  - api/lib/vpsadmin/api/tasks/vps_migration.rb
+  - libnodectld/lib/nodectld/commands/vps/send*
+  - libnodectld/lib/nodectld/commands/pool/authorize*
+  operations:
+  - vps-migrate
+  - vps-migrate-options
+  - vps-migrate-descendants
+  - vps-swap
+  - evacuate
+  - evacuate-concurrency
+- id: vps-migrate-rsync
+  paths:
+  - api/models/transactions/storage/*rsync*
+  - libnodectld/lib/nodectld/commands/dataset/rsync_dataset.rb
+  operations:
+  - dataset-migrate-rsync
+  - vps-migrate-interrupt
+- id: vps-clone
+  paths:
+  - api/models/transaction_chains/vps/clone.rb
+  - api/models/transaction_chains/vps/clone/**
+  - api/lib/vpsadmin/api/operations/vps/clone*
+  operations:
+  - vps-clone
+  - vps-clone-consistent
+  - vps-clone-descendants
+- id: vps-replace
+  paths:
+  - api/models/transaction_chains/vps/replace.rb
+  - api/models/transaction_chains/vps/replace/**
+  - api/lib/vpsadmin/api/operations/vps/replace*
+  operations:
+  - vps-replace
+  - vps-replace-options
+  - vps-replace-backups
+- id: vps-mount
+  paths:
+  - api/models/transaction_chains/vps/*mount*
+  - api/models/transaction_chains/vps/mount/**
+  - api/models/transactions/vps/*mount*
+  - libnodectld/lib/nodectld/commands/vps/*mount*
+  - libnodectld/lib/nodectld/mounter.rb
+  - libnodectld/lib/nodectld/mount_reporter.rb
+  operations:
+  - vps-mount
+  - remote-mount
+  - supervisor
+- id: vps-create
+  paths:
+  - api/models/transaction_chains/vps/create*
+  - api/models/transactions/vps/create*
+  - libnodectld/lib/nodectld/commands/vps/create.rb
+  - api/lib/vpsadmin/api/operations/vps/create.rb
+  operations:
+  - vps-create
+- id: vps-delete
+  paths:
+  - api/models/transaction_chains/vps/*delete*
+  - api/models/transactions/vps/*destroy*
+  - libnodectld/lib/nodectld/commands/vps/destroy.rb
+  - api/models/transaction_chains/vps/destroy.rb
+  operations:
+  - vps-delete
+  - storage-destroy
+  - storage-destroy-complex
+- id: vps-power
+  paths:
+  - api/models/transaction_chains/vps/start*
+  - api/models/transaction_chains/vps/stop*
+  - api/models/transactions/vps/start*
+  - api/models/transactions/vps/stop*
+  - api/lib/vpsadmin/api/operations/vps/start*
+  - api/lib/vpsadmin/api/operations/vps/stop*
+  - api/lib/vpsadmin/api/operations/vps/restart*
+  - libnodectld/lib/nodectld/commands/vps/start.rb
+  - libnodectld/lib/nodectld/commands/vps/stop.rb
+  - libnodectld/lib/nodectld/commands/vps/boot.rb
+  - api/models/transaction_chains/vps/restart.rb
+  - api/models/transaction_chains/vps/boot.rb
+  - api/models/transactions/vps/restart.rb
+  - api/models/transactions/vps/boot.rb
+  - libnodectld/lib/nodectld/commands/vps/restart.rb
+  operations:
+  - vps-power
+  - tx
+  cases:
+  - webui#vps-user-core
+  - webui#vps-user-ops
+  - webui#vps-admin-ops
+- id: vps-autostart
+  paths:
+  - api/models/transaction_chains/vps/autostart*
+  - libnodectld/lib/nodectld/commands/vps/autostart.rb
+  operations:
+  - vps-autostart
+  - vps-power
+- id: vps-reinstall
+  paths:
+  - api/models/transaction_chains/vps/reinstall*
+  - api/models/transactions/vps/reinstall*
+  - libnodectld/lib/nodectld/commands/vps/reinstall.rb
+  - api/lib/vpsadmin/api/operations/vps/reinstall.rb
+  operations:
+  - vps-reinstall
+  - restore-reinstall
+- id: vps-credentials
+  paths:
+  - api/models/transaction_chains/vps/*passwd*
+  - api/models/transaction_chains/vps/*key*
+  - api/models/transaction_chains/vps/*user_data*
+  - libnodectld/lib/nodectld/commands/vps/passwd.rb
+  - libnodectld/lib/nodectld/commands/vps/*key*
+  - libnodectld/lib/nodectld/commands/vps/*user_data*
+  - api/lib/vpsadmin/api/operations/vps/passwd.rb
+  operations:
+  - vps-credentials
+  - vps-reinstall
+- id: vps-resources
+  paths:
+  - api/models/transaction_chains/vps/resources*
+  - api/models/transactions/vps/*resource*
+  - libnodectld/lib/nodectld/commands/vps/resources.rb
+  - libnodectld/lib/nodectld/commands/vps/features.rb
+  - api/models/transaction_chains/vps/set_resources.rb
+  - api/models/transaction_chains/vps/features.rb
+  - api/lib/vpsadmin/api/operations/vps/set_features.rb
+  operations:
+  - vps-resources
+- id: vps-shared-model
+  paths:
+  - api/models/vps.rb
+  - api/lib/vpsadmin/api/resources/vps.rb
+  - api/models/transaction_chains/vps/base.rb
+  - api/models/transactions/vps/base.rb
+  - libnodectld/lib/nodectld/ct.rb
+  operations:
+  - vps-create
+  - vps-power
+  - vps-delete
+  - vps-mount
+  core: true
+- id: storage-backup
+  paths:
+  - api/models/transaction_chains/dataset/backup.rb
+  - api/models/dataset_action.rb
+  operations:
+  - backup
+  - backup-local
+  - restore
+  - history
+- id: storage-transfer
+  paths:
+  - api/models/transaction_chains/dataset/transfer*
+  - api/models/transaction_chains/dataset/transfer/**
+  - api/models/transactions/storage/*send*
+  - api/models/transactions/storage/*recv*
+  - libnodectld/lib/nodectld/commands/dataset/send.rb
+  - libnodectld/lib/nodectld/commands/dataset/recv*
+  - libnodectld/lib/nodectld/commands/dataset/local_send.rb
+  operations:
+  - backup
+  - backup-local
+  - backup-interrupt
+  - backup-targets
+  - restore
+  - restore-interrupt
+  - download-incremental
+  - dataset-migrate
+  - vps-migrate
+  - vps-clone
+  - vps-replace
+- id: storage-rollback
+  paths:
+  - api/models/transaction_chains/dataset/rollback*
+  - api/models/transaction_chains/dataset/rollback/**
+  - api/models/transactions/storage/*rollback*
+  - libnodectld/lib/nodectld/commands/dataset/*rollback*
+  operations:
+  - restore
+  - restore-local
+  - restore-descendants
+  - restore-reinstall
+  - restore-interrupt
+  - history
+  - history-rotation
+- id: storage-rotation
+  paths:
+  - api/models/transaction_chains/dataset/rotate*
+  - api/models/transactions/storage/*rotation*
+  - api/models/snapshot_in_pool*
+  - api/models/snapshot_in_pool_in_branch*
+  - api/models/dataset_tree*
+  - api/models/dataset_branch*
+  - libnodectld/lib/nodectld/commands/branch/**
+  - libnodectld/lib/nodectld/commands/dataset_tree/**
+  operations:
+  - backup
+  - backup-targets
+  - history
+  - history-rotation
+  - storage-destroy
+  - storage-destroy-complex
+  - topology-live
+- id: storage-download
+  paths:
+  - api/models/transaction_chains/dataset/*download*
+  - api/models/transactions/storage/*download*
+  - api/lib/vpsadmin/api/resources/snapshot_download.rb
+  - libnodectld/lib/nodectld/commands/dataset/*download*
+  - download_mounter/**
+  - client/lib/**
+  operations:
+  - download
+  - download-stream
+  - download-incremental
+  except_paths:
+  - client/spec/**
+  - download_mounter/spec/**
+- id: dataset-migrate
+  paths:
+  - api/models/transaction_chains/dataset/migrate*
+  - api/models/transaction_chains/dataset/migrate/**
+  - api/lib/vpsadmin/api/operations/dataset/migrate*
+  operations:
+  - dataset-migrate
+  - dataset-migrate-local
+  - dataset-migrate-retain
+  - dataset-migrate-export
+- id: dataset-snapshot
+  paths:
+  - api/models/transaction_chains/dataset/snapshot*
+  - api/models/transactions/storage/create_snapshot*
+  - libnodectld/lib/nodectld/commands/dataset/snapshot.rb
+  operations:
+  - group-snapshot
+  - backup
+  - restore
+  - download
+- id: dataset-destroy
+  paths:
+  - api/models/transaction_chains/dataset/destroy*
+  - api/models/transaction_chains/dataset/destroy/**
+  - api/models/transactions/storage/*destroy*
+  - libnodectld/lib/nodectld/commands/dataset/destroy*
+  operations:
+  - storage-destroy
+  - storage-destroy-complex
+  - vps-delete
+- id: dataset-shared
+  paths:
+  - api/models/dataset.rb
+  - api/models/dataset_in_pool.rb
+  - api/lib/vpsadmin/api/resources/dataset.rb
+  - api/lib/vpsadmin/api/resources/dataset_in_pool.rb
+  - api/lib/vpsadmin/api/dataset_plans.rb
+  operations:
+  - backup
+  - restore
+  - dataset-migrate
+  - download
+  - group-snapshot
+  - dataset-plans
+- id: pool-runtime
+  paths:
+  - api/models/pool.rb
+  - api/models/transaction_chains/pool/**
+  - api/models/transactions/pool/**
+  - api/lib/vpsadmin/api/resources/pool.rb
+  - libnodectld/lib/nodectld/commands/pool/create.rb
+  operations:
+  - pool
+  - backup
+  - dataset-migrate
+- id: dns-runtime
+  paths:
+  - api/lib/vpsadmin/api/dns_resolver.rb
+  - api/lib/vpsadmin/api/operations/dns_*/**
+  - api/lib/vpsadmin/api/resources/dns*.rb
+  - api/models/dns*.rb
+  - api/models/transaction_chains/dns_*/**
+  - api/models/transactions/dns_*/**
+  - libnodectld/lib/nodectld/commands/dns_server/**
+  - libnodectld/lib/nodectld/commands/dns_server_zone/**
+  - libnodectld/lib/nodectld/dns*.rb
+  operations:
+  - dns
+  - dns-reverse
+- id: network-runtime
+  paths:
+  - api/lib/vpsadmin/api/operations/network*/**
+  - api/lib/vpsadmin/api/operations/host_ip_address/**
+  - api/lib/vpsadmin/api/resources/network*.rb
+  - api/lib/vpsadmin/api/resources/host_ip_address.rb
+  - api/models/network*.rb
+  - api/models/host_ip_address.rb
+  - api/models/transaction_chains/network*/**
+  - api/models/transactions/network*/**
+  - libnodectld/lib/nodectld/commands/network*/**
+  operations:
+  - network
+  - network-primary
+- id: ip-allocator
+  paths:
+  - api/models/ip_address*.rb
+  - api/models/ip_release*.rb
+  - api/lib/vpsadmin/api/resources/ip*.rb
+  - api/models/transaction_chains/ip*/**
+  - api/models/location_network.rb
+  - api/lib/vpsadmin/api/resources/location_network.rb
+  operations:
+  - network
+  - export
+  - vps-migrate
+  - vps-swap
+  - user-state
+- id: exports-runtime
+  paths:
+  - api/models/export*.rb
+  - api/lib/vpsadmin/api/operations/export/**
+  - api/lib/vpsadmin/api/resources/export.rb
+  - api/models/transaction_chains/export/**
+  - api/models/transactions/export/**
+  - libnodectld/lib/nodectld/commands/export/**
+  - libnodectld/lib/nodectld/export*.rb
+  operations:
+  - export
+  - dataset-migrate-export
+  - remote-mount
+- id: user-runtime
+  paths:
+  - api/models/user*.rb
+  - api/lib/vpsadmin/api/operations/user/**
+  - api/lib/vpsadmin/api/resources/user*.rb
+  - api/models/transaction_chains/user/**
+  operations:
+  - user-create
+  - user-state
+  - user-namespace
+  - auth
+  layers:
+  - wire
+- id: user-namespace
+  paths:
+  - api/models/transaction_chains/user_namespace*/**
+  - api/models/transactions/user_namespace*/**
+  - libnodectld/lib/nodectld/commands/user_namespace/**
+  operations:
+  - user-namespace
+  - vps-clone-descendants
+  - vps-migrate
+- id: authentication-runtime
+  paths:
+  - api/lib/vpsadmin/api/authentication/**
+  - api/lib/vpsadmin/api/operations/authentication/**
+  - api/lib/vpsadmin/api/operations/totp_device/**
+  - api/lib/vpsadmin/api/operations/user_session/**
+  - api/lib/vpsadmin/api/resources/oauth2_client.rb
+  - api/lib/vpsadmin/api/resources/webauthn.rb
+  - api/models/auth_token.rb
+  - api/models/oauth2_*.rb
+  - api/models/token.rb
+  - api/models/webauthn_*.rb
+  operations:
+  - auth
+  cases:
+  - webui#auth
+  - webui#users-self-service
+  - webui#users-admin
+  layers:
+  - wire
+- id: transaction-engine
+  paths:
+  - api/models/transaction.rb
+  - api/models/transaction_chain.rb
+  - api/models/transaction_chain_concern.rb
+  - api/models/transaction_confirmation.rb
+  - api/lib/vpsadmin/api/transaction*
+  - api/lib/vpsadmin/api/transaction*/**
+  - libnodectld/lib/nodectld/command.rb
+  - libnodectld/lib/nodectld/commands/base.rb
+  - libnodectld/lib/nodectld/confirmations.rb
+  - libnodectld/lib/nodectld/transaction*.rb
+  operations:
+  - tx
+  core: true
+- id: node-control-runtime
+  paths:
+  - nodectl/**
+  - nodectld/**
+  - libnodectld/lib/nodectld/daemon*.rb
+  - libnodectld/lib/nodectld/queue*.rb
+  - libnodectld/lib/nodectld/console/**
+  - libnodectld/lib/nodectld/config.rb
+  operations:
+  - node-control
+  core: true
+  except_paths:
+  - nodectl/spec/**
+  - nodectld/spec/**
+- id: node-runtime
+  paths:
+  - api/lib/vpsadmin/api/operations/node/**
+  - api/lib/vpsadmin/api/resources/node*.rb
+  - api/models/node*.rb
+  - api/models/transaction_chains/node/**
+  operations:
+  - node-register
+  - node-control
+  - supervisor
+- id: scheduler-runtime
+  paths:
+  - api/lib/vpsadmin/scheduler/**
+  operations:
+  - scheduler
+- id: supervisor-runtime
+  paths:
+  - api/lib/vpsadmin/supervisor/**
+  - libnodectld/lib/nodectld/ct_monitor.rb
+  - libnodectld/lib/nodectld/kernel_log/**
+  - api/lib/vpsadmin/api/kernel_evidence/**
+  operations:
+  - supervisor
+  - oom
+- id: cluster-runtime
+  paths:
+  - api/models/transaction_chains/cluster/**
+  - api/lib/vpsadmin/api/resources/cluster*.rb
+  - api/models/cluster.rb
+  operations:
+  - cluster-keys
+  - evacuate
+  - evacuate-concurrency
+  cases:
+  - webui#jumpto
+  - webui#admin-cluster
+- id: incident-runtime
+  paths:
+  - api/models/incident*.rb
+  - api/models/vps_incident*.rb
+  - api/lib/vpsadmin/api/incident*
+  - api/lib/vpsadmin/api/incident*/**
+  - api/lib/vpsadmin/api/resources/incident*.rb
+  - api/lib/vpsadmin/api/resources/vps_incident*.rb
+  operations:
+  - incident
+  - supervisor
+  cases:
+  - webui#incident-escalation
+  - webui#support-pages
+- id: advisory-runtime
+  paths:
+  - api/models/security_advisory*.rb
+  - api/lib/vpsadmin/api/resources/security_advisory*.rb
+  cases:
+  - webui#security-advisories
+  - webui#support-pages
+  layers:
+  - wire
+# Shared task dispatch retains the reviewed bounded core. Leaf implementations
+# need their own guarantee mapping; a new task file is not shared by default.
+- id: task-shared-entry
+  paths:
+  - api/lib/vpsadmin/api/tasks/vpsadmin.rake
+  core: true
+- id: task-auth-session-housekeeping
+  paths:
+  - api/lib/vpsadmin/api/tasks/authentication.rb
+  - api/lib/vpsadmin/api/tasks/user_session.rb
+  cases:
+  - tasks/auth-session-housekeeping
+- id: task-incident-report
+  paths:
+  - api/lib/vpsadmin/api/tasks/incident_report.rb
+  operations:
+  - incident
+- id: task-lifetimes
+  paths:
+  - api/lib/vpsadmin/api/tasks/lifetimes.rb
+  operations:
+  - lifetimes
+- id: task-oom-report
+  paths:
+  - api/lib/vpsadmin/api/tasks/oom_report.rb
+  operations:
+  - oom
+- id: task-dns-reverse-record
+  paths:
+  - api/lib/vpsadmin/api/tasks/dns.rb
+  cases:
+  - dns/secondary-transfer-errors
+  - tasks/dns-reverse-record-check
+- id: task-prometheus-export
+  paths:
+  - api/lib/vpsadmin/api/tasks/prometheus.rb
+  cases:
+  - tasks/prometheus-export
+- id: task-dataset-expansion
+  paths:
+  - api/lib/vpsadmin/api/tasks/dataset_expansion.rb
+  operations:
+  - expansion
+- id: console-runtime
+  paths:
+  - console_router/**
+  operations:
+  - console
+  except_paths:
+  - console_router/spec/**
+- id: administrative-api
+  paths:
+  - api/lib/vpsadmin/api/resources/environment*.rb
+  - api/lib/vpsadmin/api/resources/location*.rb
+  - api/lib/vpsadmin/api/resources/system_config.rb
+  - api/lib/vpsadmin/api/resources/component.rb
+  - api/lib/vpsadmin/api/resources/cluster_resource*.rb
+  - api/lib/vpsadmin/api/resources/metrics_access_token.rb
+  - api/models/environment*.rb
+  - api/models/cluster_resource*.rb
+  operations:
+  - environment
+  - resources
+  layers:
+  - wire
+- id: mock-harness
+  paths:
+  - tests/webui-prepared-suite.nix
+  - tests/playwright/webui/prepare_fixtures.rb
+  - api/spec/spec_helper.rb
+  - api/spec/support/**/*.rb
+  - tests/suite/webui-mock.nix
+  - tests/configs/nixos/webui-mock.nix
+  - tests/playwright/webui/lib/mock-api.cjs
+  - tests/playwright/webui/lib/mock-api.test.cjs
+  - tests/playwright/webui/lib/mock-session.test.cjs
+  - tests/playwright/webui/lib/mock-auth.test.cjs
+  - tests/playwright/webui/lib/mock-php.cjs
+  - tests/php/webui-fixture.php
+  - tests/playwright/webui/lib/mock/accounts.cjs
+  - tests/playwright/webui/lib/mock/http.cjs
+  - tests/playwright/webui/lib/mock/session.cjs
+  - tests/playwright/webui/lib/project-metadata.cjs
+  - tests/playwright/webui/lib/mock-server.cjs
+  - tests/playwright/webui/lib/mock-controller.cjs
+  - tests/playwright/webui/lib/mock/metadata.cjs
+  - tests/playwright/webui/lib/mock/scenarios/index.cjs
+  - tests/playwright/webui/lib/mock/metadata/**
+  - tests/playwright/webui/capture_metadata.rb
+  - tests/playwright/webui/render_auth.rb
+  - tests/playwright/webui/render_recovery.rb
+  - tests/playwright/webui/render_webauthn.rb
+  - tests/playwright/webui/lib/mock-journey.cjs
+  layers:
+  - mock
+  checks:
+  - mock-component
+- id: php-api-wire-test
+  paths:
+  - tests/php/webui-protocol.php
+  - tests/php/webui-protocol-refresh.php
+  - tests/playwright/webui/protocol.rb
+  layers:
+  - wire
+- id: mock-login-render
+  # Replaced generated captures retain their cumulative deletion obligations.
+  paths:
+  - tests/playwright/webui/lib/mock/auth-views/oauth-credentials.*.html
+  - tests/playwright/webui/lib/mock/auth-views/provenance.json
+  layers:
+  - mock
+- id: mock-auth-render
+  paths:
+  - tests/playwright/webui/lib/mock/auth-views/oauth-invalid.*.html
+  - tests/playwright/webui/lib/mock/auth-views/oauth-reset.*.html
+  - tests/playwright/webui/lib/mock/auth-views/oauth-completed.*.html
+  - tests/playwright/webui/lib/mock/auth-views/recovery-*
+  cases:
+  - webui#auth
+- id: mock-passkey-render
+  paths:
+  - tests/playwright/webui/lib/mock/auth-views/webauthn-*
+  cases:
+  - webui#users-self-service
+- id: mock-console-render
+  paths:
+  - tests/playwright/webui/render_console.rb
+  - tests/playwright/webui/lib/mock/console.cjs
+  - console_router/views/console.erb
+  - console_router/public/**
+  cases:
+  - webui#misc-pages
+  - webui#vps-user-core
+  - webui#vps-user-ops
+- id: auth-locales
+  paths:
+  - api/lib/vpsadmin/api/locales/**
+  cases:
+  - webui#auth
+  layers:
+  - wire
+- id: mock-scenario-auth
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/auth.cjs
+  cases:
+  - webui#auth
+- id: mock-scenario-users-self-service
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/users-self-service.cjs
+  cases:
+  - webui#users-self-service
+- id: mock-scenario-users-admin
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/users-admin.cjs
+  cases:
+  - webui#users-admin
+- id: mock-scenario-vps-lifecycle
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/vps-lifecycle.cjs
+  cases:
+  - webui#vps-lifecycle
+  - webui#vps-user-core
+  - webui#vps-user-ops
+  - webui#vps-admin-core
+  - webui#vps-admin-ops
+- id: mock-scenario-vps-user-core
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/vps-user-core.cjs
+  cases:
+  - webui#vps-user-core
+- id: mock-scenario-vps-user-ops
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/vps-user-ops.cjs
+  cases:
+  - webui#vps-user-ops
+- id: mock-scenario-vps-admin-core
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/vps-admin-core.cjs
+  cases:
+  - webui#vps-admin-core
+- id: mock-scenario-vps-admin-ops
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/vps-admin-ops.cjs
+  cases:
+  - webui#vps-admin-ops
+- id: mock-scenario-storage
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/storage.cjs
+  cases:
+  - webui#storage-backup-export
+- id: mock-scenario-networking-dns
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/networking-dns.cjs
+  cases:
+  - webui#networking-dns
+- id: mock-scenario-support-pages
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/support-pages.cjs
+  cases:
+  - webui#support-pages
+  - webui#admin-cluster
+  - webui#misc-pages
+  - webui#incident-escalation
+  - webui#security-advisories
+- id: mock-scenario-incident-escalation
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/incident-escalation.cjs
+  cases:
+  - webui#incident-escalation
+- id: mock-scenario-security-advisories
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/security-advisories.cjs
+  cases:
+  - webui#security-advisories
+- id: mock-scenario-admin-cluster
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/admin-cluster.cjs
+  cases:
+  - webui#admin-cluster
+- id: mock-scenario-navigation-readonly
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/navigation-readonly.cjs
+  cases:
+  - webui#navigation-readonly
+  - webui#transactions
+  - webui#security-advisories
+  - webui#support-pages
+  - webui#incident-escalation
+  - webui#misc-pages
+  - webui#admin-cluster
+- id: mock-scenario-transactions
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/transactions.cjs
+  cases:
+  - webui#transactions
+- id: mock-scenario-userns
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/userns.cjs
+  cases:
+  - webui#userns
+- id: mock-scenario-misc-pages
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/misc-pages.cjs
+  cases:
+  - webui#misc-pages
+- id: mock-scenario-jumpto
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/jumpto.cjs
+  cases:
+  - webui#jumpto
+- id: api-contract-vps
+  paths:
+  - api/lib/vpsadmin/api/resources/vps*.rb
+  - api/models/vps.rb
+  cases:
+  - webui#vps-lifecycle
+  - webui#vps-user-core
+  - webui#vps-user-ops
+  - webui#vps-admin-core
+  - webui#vps-admin-ops
+  - webui#incident-escalation
+  layers:
+  - wire
+- id: api-contract-storage
+  paths:
+  - api/lib/vpsadmin/api/resources/dataset*.rb
+  - api/lib/vpsadmin/api/resources/pool*.rb
+  - api/lib/vpsadmin/api/resources/snapshot_download.rb
+  cases:
+  - webui#storage-backup-export
+  layers:
+  - wire
+- id: api-contract-network
+  paths:
+  - api/lib/vpsadmin/api/resources/network*.rb
+  - api/lib/vpsadmin/api/resources/ip*.rb
+  - api/lib/vpsadmin/api/resources/host_ip_address.rb
+  - api/lib/vpsadmin/api/resources/location_network.rb
+  - api/lib/vpsadmin/api/resources/dns*.rb
+  cases:
+  - webui#networking-dns
+  layers:
+  - wire
+- id: api-contract-export
+  paths:
+  - api/lib/vpsadmin/api/resources/export.rb
+  cases:
+  - webui#networking-dns
+  - webui#storage-backup-export
+  layers:
+  - wire
+- id: api-contract-user
+  paths:
+  - api/lib/vpsadmin/api/resources/user*.rb
+  cases:
+  - webui#auth
+  - webui#users-admin
+  - webui#users-self-service
+  - webui#userns
+  layers:
+  - wire
+- id: api-contract-admin
+  paths:
+  - api/lib/vpsadmin/api/resources/node*.rb
+  - api/lib/vpsadmin/api/resources/environment*.rb
+  - api/lib/vpsadmin/api/resources/location*.rb
+  - api/lib/vpsadmin/api/resources/cluster_resource*.rb
+  - api/lib/vpsadmin/api/resources/system_config.rb
+  cases:
+  - webui#admin-cluster
+  - webui#users-admin
+  layers:
+  - wire
+- id: api-contract-transaction
+  paths:
+  - api/lib/vpsadmin/api/resources/transaction*.rb
+  - api/lib/vpsadmin/api/resources/action_state.rb
+  cases:
+  - webui#transactions
+  layers:
+  - wire
+- id: vps-swap
+  paths:
+  - api/models/transaction_chains/vps/swap.rb
+  operations:
+  - vps-swap
+  - vps-migrate
+  - network
+- id: vps-expansion
+  paths:
+  - api/models/transaction_chains/vps/expand_dataset.rb
+  - api/models/transaction_chains/vps/expand_dataset_again.rb
+  - api/models/transaction_chains/vps/shrink_dataset.rb
+  operations:
+  - expansion
+- id: vps-update
+  paths:
+  - api/models/transaction_chains/vps/update.rb
+  core: true
+  operations:
+  - vps-resources
+  - user-namespace
+- id: php-metadata-parser
+  paths:
+  - tests/php/webui-metadata.php
+  layers:
+  - mock
+  checks:
+  - mock-component
+- id: retired-public-key-user-data-source
+  paths:
+  - tests/suite/vps/deploy-public-key-and-user-data.nix
+  cases:
+  - vps/public-key
+  - vps/user-data#cloudinit-config
+  - vps/user-data#cloudinit-script
+  - vps/user-data#script
+- id: node-source-isolation-check
+  paths:
+  - tests/ruby-source-gem-isolation-check.nix
+  - tests/ruby-source-gem-isolation/**
+  cases:
+  - admin/nodectld-minimal-watchdog
+skip_except:
+- api/spec/spec_helper.rb
+- api/spec/support/**/*.rb
+check_paths:
+  mock-component:
+  - api/lib/vpsadmin/api/authentication/oauth2_config.rb
+  - api/lib/vpsadmin/api/authentication/oauth2_authorize.erb
+  - api/lib/vpsadmin/api/authentication/password_recovery.rb
+  - api/lib/vpsadmin/api/authentication/password_recovery.erb
+  - api/lib/vpsadmin/api/authentication/webauthn_register.rb
+  - api/lib/vpsadmin/api/authentication/webauthn_register.erb
+  - api/lib/vpsadmin/api/locales/en.yml
+  - api/lib/vpsadmin/api/locales/cs.yml
+  - tests/playwright/webui/render_auth.rb
+  - tests/playwright/webui/render_recovery.rb
+  - tests/playwright/webui/render_webauthn.rb
+  - tests/playwright/webui/lib/mock/auth-views/**

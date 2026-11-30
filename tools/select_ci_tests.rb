@@ -1,195 +1,227 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Selects integration tests for push CI from a list of changed repository paths.
-#
-# The rules live in tests/ci-selection.yml and the resulting expression is
-# consumed by `./test-runner.sh --filter`. Update the rules/tags together with
-# runtime or webui test layout changes; see tests/README.md, section
-# "CI test selection".
-
+# Explicit affected qualification; see tests/README.md. Unknown paths fail rather
+# than silently substituting a full run. The workflow owns cumulative diff-base
+# provenance; this tool records the supplied base/head and the policy identity.
 require 'optparse'
 require 'yaml'
+require_relative 'ci_inventory'
 
 class CiTestSelector
   class Selection
-    attr_reader :mode, :filter, :tags, :reason
+    attr_reader :data
 
-    def initialize(mode:, filter:, tags:, reason:)
-      @mode = mode
-      @filter = filter
-      @tags = tags
-      @reason = reason
+    def initialize(data)
+      @data = data
     end
+
+    def mode = data.fetch('mode')
+    def filter = data.fetch('filter')
+    def reason = data.fetch('reason')
+    def tags = data.fetch('tags')
+    def to_h = data
   end
 
-  SAFE_TAG = /\A[A-Za-z0-9_.-]+\z/
+  LOCAL_CHECKS = %w[selector inventory workflow mock-component].freeze
+
   FNMATCH_FLAGS = File::FNM_PATHNAME | File::FNM_DOTMATCH
 
   def self.default_config_path
     File.expand_path('../tests/ci-selection.yml', __dir__)
   end
 
-  def initialize(config_path: self.class.default_config_path)
-    @config_path = config_path
+  attr_reader :inventory, :policy_version
+
+  def initialize(config_path: self.class.default_config_path, inventory: nil)
     @config = YAML.safe_load_file(config_path)
-    @skip_patterns = Array(@config.fetch('skip', []))
-    @full_patterns = Array(@config.fetch('full', []))
-    @select_rules = Array(@config.fetch('select', []))
+    @policy_version = @config.fetch('policy_version')
+    unless @policy_version.is_a?(Integer) && @policy_version > 0
+      raise CiInventory::Error, 'policy_version must be a positive semantic compatibility epoch'
+    end
+
+    @inventory = inventory || CiInventory.new(root: File.expand_path('..', File.dirname(config_path)))
+    @skip_patterns = @config.fetch('skip')
+    @skip_exceptions = @config.fetch('skip_except', [])
+    @check_paths = @config.fetch('check_paths', {})
+    @rules = @config.fetch('select')
+    validate_rules!
   end
 
-  def select(paths)
-    tags = Set.new
-    matched = []
-    skipped = []
-    unmapped = []
+  def select(paths, mode: 'auto', base: nil, head: nil)
+    raise CiInventory::Error, "unknown selection mode #{mode}" unless %w[auto full weekly].include?(mode)
 
-    normalize_paths(paths).each do |path|
-      if match_any?(@skip_patterns, path)
-        skipped << path
+    paths = normalize_paths(paths)
+    matched = []
+    unknown = []
+    required = Set.new
+    checks = Set.new
+    if mode != 'auto'
+      checks.merge(@check_paths.keys + @rules.flat_map { |rule| rule.fetch('checks', []) })
+      return selection('full', inventory.ids, paths, matched, unknown, checks,
+                       'exhaustive backend, mock and wire inventory', mode:, base:, head:)
+    end
+
+    paths.each do |path|
+      next if match_any?(@skip_patterns, path) && !match_any?(@skip_exceptions, path)
+
+      # A test-owned scenario selects its exact case, not its runtime domain.
+      source_ids = path.start_with?('tests/suite/') && path.end_with?('.nix') ? inventory.ids_for_source(path) : []
+      unless source_ids.empty?
+        source_ids.each { |id| required.add(id) }
+        matched << { 'path' => path, 'rule' => 'exact-scenario', 'ids' => source_ids }
         next
       end
 
-      if match_any?(@full_patterns, path)
-        return full("full rule matched #{path}")
+      rules = @rules.select do |rule|
+        match_any?(rule.fetch('paths'), path) && !match_any?(rule.fetch('except_paths', []), path)
+      end
+      if rules.empty?
+        unknown << path
+        next
       end
 
-      path_tags = tags_for_path(path)
-
-      if path_tags.empty?
-        unmapped << path
-      else
-        path_tags.each { |tag| tags.add(tag) }
-        matched << [path, path_tags]
+      rules.each do |rule|
+        ids = resolve_rule(rule)
+        ids.each { |id| required.add(id) }
+        rule.fetch('checks', []).each { |check| checks.add(check) }
+        matched << { 'path' => path, 'rule' => rule.fetch('id'), 'ids' => ids }
       end
+      # Local check paths add requirements only after qualification.
+      # A check prefix must never make unknown runtime code green.
+      @check_paths.each { |check, patterns| checks.add(check) if match_any?(patterns, path) }
     end
 
-    if matched.empty? && unmapped.empty?
-      reason = skipped.empty? ? 'no changed files' : "only skipped files changed: #{summarize_paths(skipped)}"
-      return skip(reason)
+    unless unknown.empty?
+      return selection('error', required.to_a.sort, paths, matched, unknown, checks,
+                       'unmapped paths require an explicit qualification rule; see tests/README.md', mode:, base:, head:)
+    end
+    if required.empty?
+      reason = checks.empty? ? 'no integration-affecting changes' : 'covered by the named local checks'
+      return selection('skip', [], paths, matched, unknown, checks, reason, mode:, base:, head:)
     end
 
-    return full("unmapped runtime paths: #{summarize_paths(unmapped)}") if unmapped.any?
-
-    selected(tags.to_a.sort, "matched #{matched.length} runtime path(s)")
+    selection('selected', required.to_a.sort, paths, matched, unknown, checks,
+              'affected cases selected; other exhaustive cases remain weekly', mode:, base:, head:)
   end
 
-  def self.write_github_output(path, selection)
-    File.open(path, 'a') do |f|
-      {
-        'mode' => selection.mode,
-        'filter' => selection.filter.to_s,
-        'reason' => selection.reason.to_s,
-        'tags' => selection.tags.join(',')
-      }.each do |key, value|
-        f.puts("#{key}=#{value}")
+  def self.write_github_output(path, result)
+    File.open(path, 'a') do |file|
+      %w[mode filter reason policy_version policy_digest].each do |key|
+        file.puts("#{key}=#{result.to_h.fetch(key)}")
       end
+      file.puts("tags=#{result.tags.join(',')}")
+      file.puts("count=#{result.to_h.fetch('required_ids').length}")
     end
   end
 
-  protected
-
-  attr_reader :config
+  private
 
   def normalize_paths(paths)
-    paths.map { |path| path.to_s.strip.sub(%r{\A\./}, '') }.reject(&:empty?).uniq
+    paths.map do |path|
+      value = path.to_s.delete_prefix('./')
+      if value.empty? || value.start_with?('/') || value.split('/').include?('..') || value.match?(/[\r\n\0]/)
+        raise CiInventory::Error, "invalid changed path #{value.inspect}"
+      end
+
+      value
+    end.uniq.sort
   end
 
-  def tags_for_path(path)
-    tags = @select_rules.each_with_object(Set.new) do |rule, ret|
-      next unless match_any?(Array(rule.fetch('paths')), path)
+  def resolve_rule(rule)
+    ids = Array(rule['cases']) + inventory.ids_for_operations(rule.fetch('operations', []))
+    ids += inventory.core_ids if rule.fetch('core', false)
+    ids += inventory.ids_for_layers(rule.fetch('layers', []))
+    unknown = ids - inventory.ids
+    raise CiInventory::Error, "rule #{rule.fetch('id')} has unknown cases: #{unknown.join(', ')}" unless unknown.empty?
 
-      Array(rule.fetch('tags')).each do |tag|
-        validate_tag!(tag)
-        ret.add(tag)
-      end
+    ids.uniq.sort
+  end
+
+  def validate_rules!
+    unless @skip_patterns.is_a?(Array) && @rules.is_a?(Array) && !@rules.empty?
+      raise CiInventory::Error, 'selection skip/select must be explicit arrays'
     end
 
-    tags.to_a
+    checks = @check_paths.keys + @rules.flat_map { |rule| rule.fetch('checks', []) }
+    unknown = checks - LOCAL_CHECKS
+    raise CiInventory::Error, "unknown local checks: #{unknown.join(', ')}" unless unknown.empty?
+
+    names = []
+    @rules.each do |rule|
+      name = rule.fetch('id')
+      raise CiInventory::Error, "invalid rule identity #{name.inspect}" unless CiInventory::NAME_PATTERN.match?(name)
+      raise CiInventory::Error, "duplicate rule #{name}" if names.include?(name)
+      raise CiInventory::Error, "empty paths for rule #{name}" unless rule.fetch('paths').is_a?(Array) && !rule.fetch('paths').empty?
+
+      names << name
+      if resolve_rule(rule).empty? && rule.fetch('checks', []).empty? && !rule.fetch('retired', false)
+        raise CiInventory::Error, "rule #{name} has neither cases, checks nor a reviewed retirement"
+      end
+    end
   end
 
-  def validate_tag!(tag)
-    return if SAFE_TAG.match?(tag)
-
-    raise ArgumentError, "invalid tag #{tag.inspect} in #{@config_path}"
-  end
-
-  def selected(tags, reason)
-    Selection.new(
-      mode: 'selected',
-      filter: "tag=ci && (#{tags.map { |tag| "tag=#{tag}" }.join(' || ')})",
-      tags:,
-      reason:
-    )
-  end
-
-  def full(reason)
-    Selection.new(mode: 'full', filter: 'tag=ci', tags: [], reason:)
-  end
-
-  def skip(reason)
-    Selection.new(mode: 'skip', filter: '', tags: [], reason:)
+  def selection(mode, ids, paths, matched, unknown, checks, reason, **context)
+    tags = ids.map { |id| inventory.exact_tag(id) }
+    Selection.new({
+      'schema_version' => 1, 'policy_version' => policy_version,
+      'policy_digest' => inventory.policy_digest,
+      'mode' => mode, 'requested_mode' => context.fetch(:mode),
+      'base' => context.fetch(:base), 'head' => context.fetch(:head),
+      'filter' => tags.map { |tag| "tag=#{tag}" }.join(' || '),
+      'reason' => reason, 'tags' => tags, 'changed_paths' => paths,
+      'matched_rules' => matched, 'unknown_paths' => unknown,
+      'required_ids' => ids,
+      'required_by_layer' => CiInventory::LAYERS.to_h { |layer| [layer, ids & inventory.ids_for_layers([layer])] },
+      'local_checks' => checks.to_a.sort,
+      'weekly_ids' => inventory.ids, 'deferred_ids' => inventory.ids - ids
+    })
   end
 
   def match_any?(patterns, path)
-    patterns.any? { |pattern| match_pattern?(pattern, path) }
-  end
-
-  def match_pattern?(pattern, path)
-    pattern = pattern.to_s
-    return true if File.fnmatch?(pattern, path, FNMATCH_FLAGS)
-
-    if pattern.end_with?('/**')
-      prefix = pattern.delete_suffix('/**')
-      return path == prefix || path.start_with?("#{prefix}/")
+    patterns.any? do |pattern|
+      File.fnmatch?(pattern, path, FNMATCH_FLAGS) ||
+        (pattern.end_with?('/**') && (path == pattern.delete_suffix('/**') || path.start_with?(pattern.delete_suffix('**'))))
     end
-
-    false
-  end
-
-  def summarize_paths(paths)
-    shown = paths.first(5)
-    suffix = paths.length > shown.length ? " and #{paths.length - shown.length} more" : ''
-    "#{shown.join(', ')}#{suffix}"
   end
 end
 
 if $0 == __FILE__
-  options = {
-    config_path: CiTestSelector.default_config_path,
-    changed_files: nil,
-    github_output: ENV.fetch('GITHUB_OUTPUT', nil)
-  }
-
-  OptionParser.new do |opts|
-    opts.banner = 'Usage: select_ci_tests.rb [options]'
-
-    opts.on('--config PATH', 'Path to tests/ci-selection.yml') do |path|
-      options[:config_path] = path
-    end
-
-    opts.on('--changed-files PATH', 'File with one changed path per line') do |path|
-      options[:changed_files] = path
-    end
-
-    opts.on('--github-output PATH', 'Append GitHub Actions outputs to PATH') do |path|
-      options[:github_output] = path
-    end
-  end.parse!
-
-  paths =
-    if options[:changed_files]
-      File.readlines(options[:changed_files], chomp: true)
+  begin
+    options = { config_path: CiTestSelector.default_config_path, mode: 'auto' }
+    OptionParser.new do |opts|
+      opts.banner = 'Usage: select_ci_tests.rb [options]'
+      opts.on('--config PATH') { |value| options[:config_path] = value }
+      opts.on('--changed-files PATH', 'Newline or NUL-separated paths (include both sides of moves)') { |value| options[:changed_files] = value }
+      opts.on('--mode MODE', %w[auto full weekly]) { |value| options[:mode] = value }
+      opts.on('--base SHA') { |value| options[:base] = value }
+      opts.on('--head SHA') { |value| options[:head] = value }
+      opts.on('--json-output PATH') { |value| options[:json_output] = value }
+      opts.on('--github-output PATH') { |value| options[:github_output] = value }
+      opts.on('--policy-digest') { options[:policy_digest] = true }
+      opts.on('--check-inventory') { options[:check_inventory] = true }
+      opts.on('--inventory-json') { options[:inventory_json] = true }
+    end.parse!
+    selector = CiTestSelector.new(config_path: options.fetch(:config_path))
+    if options[:policy_digest]
+      puts selector.inventory.policy_digest
     else
-      $stdin.each_line(chomp: true).to_a
+      selector.inventory.check_source!
+      if options[:check_inventory] || options[:inventory_json]
+        puts JSON.pretty_generate(selector.inventory.to_h.merge('policy_version' => selector.policy_version))
+      else
+        input = options[:changed_files] ? File.binread(options[:changed_files]) : $stdin.read
+        paths = input.split(input.include?("\0") ? "\0" : "\n").reject(&:empty?)
+        result = selector.select(paths, **options.slice(:mode, :base, :head))
+        json = JSON.pretty_generate(result.to_h)
+        File.write(options[:json_output], "#{json}\n") if options[:json_output]
+        CiTestSelector.write_github_output(options[:github_output], result) if options[:github_output]
+        puts json
+        exit 2 if result.mode == 'error'
+      end
     end
-
-  selection = CiTestSelector.new(config_path: options[:config_path]).select(paths)
-
-  puts "mode=#{selection.mode}"
-  puts "filter=#{selection.filter}"
-  puts "reason=#{selection.reason}"
-  puts "tags=#{selection.tags.join(',')}" if selection.tags.any?
-
-  CiTestSelector.write_github_output(options[:github_output], selection) if options[:github_output]
+  rescue CiInventory::Error, KeyError, Errno::ENOENT, Psych::Exception => e
+    warn "CI qualification error: #{e.message}"
+    exit 2
+  end
 end

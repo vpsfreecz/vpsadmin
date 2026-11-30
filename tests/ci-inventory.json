@@ -1,0 +1,1178 @@
+{
+  "schema_version": 1,
+  "cases": {
+    "admin/cluster-resource-package-assignment": {
+      "test_name": "admin-cluster-resource-package-assignment",
+      "layer": "backend",
+      "operations": [
+        "resources"
+      ],
+      "core": false
+    },
+    "admin/dataset-plan-lifecycle": {
+      "test_name": "admin-dataset-plan-lifecycle",
+      "layer": "backend",
+      "operations": [
+        "dataset-plans"
+      ],
+      "core": false
+    },
+    "admin/environment-defaults-propagation": {
+      "test_name": "admin-environment-defaults-propagation",
+      "layer": "backend",
+      "operations": [
+        "environment"
+      ],
+      "core": false
+    },
+    "admin/location-network-primary-switch": {
+      "test_name": "admin-location-network-primary-switch",
+      "layer": "backend",
+      "operations": [
+        "network-primary"
+      ],
+      "core": false
+    },
+    "admin/nodectl-read-and-queue-control": {
+      "test_name": "admin-nodectl-read-and-queue-control",
+      "layer": "backend",
+      "operations": [
+        "node-control"
+      ],
+      "core": false
+    },
+    "admin/nodectl-refresh-and-runtime-state": {
+      "test_name": "admin-nodectl-refresh-and-runtime-state",
+      "layer": "backend",
+      "operations": [
+        "node-control"
+      ],
+      "core": false
+    },
+    "admin/nodectld-minimal-watchdog": {
+      "test_name": "admin-nodectld-minimal-watchdog",
+      "layer": "backend",
+      "operations": [
+        "node-control"
+      ],
+      "core": false
+    },
+    "admin/remote-mount-state": {
+      "test_name": "admin-remote-mount-state",
+      "layer": "backend",
+      "operations": [
+        "remote-mount",
+        "vps-mount"
+      ],
+      "core": false
+    },
+    "admin/scheduler-socket-control": {
+      "test_name": "admin-scheduler-socket-control",
+      "layer": "backend",
+      "operations": [
+        "scheduler"
+      ],
+      "core": false
+    },
+    "alerts/incident-escalation": {
+      "test_name": "alerts-incident-escalation",
+      "layer": "backend",
+      "operations": [
+        "incident"
+      ],
+      "core": false
+    },
+    "alerts/incident-report-process": {
+      "test_name": "alerts-incident-report-process",
+      "layer": "backend",
+      "operations": [
+        "incident"
+      ],
+      "core": false
+    },
+    "alerts/lifetime-and-daily-report": {
+      "test_name": "alerts-lifetime-and-daily-report",
+      "layer": "backend",
+      "operations": [
+        "lifetimes"
+      ],
+      "core": false
+    },
+    "alerts/oom-report-notify-and-prune": {
+      "test_name": "alerts-oom-report-notify-and-prune",
+      "layer": "backend",
+      "operations": [
+        "oom"
+      ],
+      "core": false
+    },
+    "client/snapshot-download": {
+      "test_name": "client-snapshot-download",
+      "layer": "backend",
+      "operations": [
+        "download"
+      ],
+      "core": false
+    },
+    "cluster/1-node": {
+      "test_name": "cluster-1-node",
+      "layer": "backend",
+      "operations": [
+        "cluster-smoke"
+      ],
+      "core": false
+    },
+    "cluster/2-node": {
+      "test_name": "cluster-2-node",
+      "layer": "backend",
+      "operations": [
+        "cluster-smoke"
+      ],
+      "core": false
+    },
+    "cluster/generate-migration-keys": {
+      "test_name": "cluster-generate-migration-keys",
+      "layer": "backend",
+      "operations": [
+        "cluster-keys"
+      ],
+      "core": false
+    },
+    "cluster/node-evacuate-basic": {
+      "test_name": "node-evacuate-basic",
+      "layer": "backend",
+      "operations": [
+        "evacuate"
+      ],
+      "core": false
+    },
+    "cluster/node-evacuate-concurrency": {
+      "test_name": "node-evacuate-concurrency",
+      "layer": "backend",
+      "operations": [
+        "evacuate-concurrency"
+      ],
+      "core": false
+    },
+    "console-router": {
+      "test_name": "console-router",
+      "layer": "backend",
+      "operations": [
+        "console"
+      ],
+      "core": false
+    },
+    "dns/secondary-transfer-errors": {
+      "test_name": "dns-secondary-transfer-errors",
+      "layer": "backend",
+      "operations": [
+        "dns"
+      ],
+      "core": false
+    },
+    "dns/server-zone-lifecycle": {
+      "test_name": "dns-server-zone-lifecycle",
+      "layer": "backend",
+      "operations": [
+        "dns"
+      ],
+      "core": false
+    },
+    "dns/zone-transfer-config": {
+      "test_name": "dns-zone-transfer-config",
+      "layer": "backend",
+      "operations": [
+        "dns"
+      ],
+      "core": false
+    },
+    "download-mounter": {
+      "test_name": "download-mounter",
+      "layer": "backend",
+      "operations": [
+        "download"
+      ],
+      "core": false
+    },
+    "network/export-enable-disable-hosts": {
+      "test_name": "export-enable-disable-hosts",
+      "layer": "backend",
+      "operations": [
+        "export"
+      ],
+      "core": false
+    },
+    "network/export-lifecycle": {
+      "test_name": "export-lifecycle",
+      "layer": "backend",
+      "operations": [
+        "export"
+      ],
+      "core": false
+    },
+    "network/network-interface-lifecycle": {
+      "test_name": "network-interface-lifecycle",
+      "layer": "backend",
+      "operations": [
+        "network"
+      ],
+      "core": false
+    },
+    "network/network-interface-routes-and-host-ips": {
+      "test_name": "network-interface-routes-and-host-ips",
+      "layer": "backend",
+      "operations": [
+        "network"
+      ],
+      "core": false
+    },
+    "network/network-interface-shaper-and-rename": {
+      "test_name": "network-interface-shaper-and-rename",
+      "layer": "backend",
+      "operations": [
+        "network"
+      ],
+      "core": false
+    },
+    "node/register": {
+      "test_name": "node-register",
+      "layer": "backend",
+      "operations": [
+        "node-register"
+      ],
+      "core": false
+    },
+    "pool/create": {
+      "test_name": "pool-create",
+      "layer": "backend",
+      "operations": [
+        "pool"
+      ],
+      "core": false
+    },
+    "services-up": {
+      "test_name": "vpsadmin-services-up",
+      "layer": "backend",
+      "operations": [
+        "services"
+      ],
+      "core": true
+    },
+    "storage/backup-full-incremental": {
+      "test_name": "storage-backup-full-incremental",
+      "layer": "backend",
+      "operations": [
+        "backup-local"
+      ],
+      "core": false
+    },
+    "storage/backup-full-incremental-remote": {
+      "test_name": "storage-backup-full-incremental-remote",
+      "layer": "backend",
+      "operations": [
+        "backup"
+      ],
+      "core": false
+    },
+    "storage/backup-multiple-destinations-diverged-remote": {
+      "test_name": "storage-backup-multiple-destinations-diverged-remote",
+      "layer": "backend",
+      "operations": [
+        "backup-targets"
+      ],
+      "core": false
+    },
+    "storage/backup-multiple-destinations-remote": {
+      "test_name": "storage-backup-multiple-destinations-remote",
+      "layer": "backend",
+      "operations": [
+        "backup-targets"
+      ],
+      "core": false
+    },
+    "storage/backup-remote-interrupted-recv": {
+      "test_name": "storage-backup-remote-interrupted-recv",
+      "layer": "backend",
+      "operations": [
+        "backup-interrupt"
+      ],
+      "core": false
+    },
+    "storage/backup-remote-interrupted-send": {
+      "test_name": "storage-backup-remote-interrupted-send",
+      "layer": "backend",
+      "operations": [
+        "backup-interrupt"
+      ],
+      "core": false
+    },
+    "storage/branching-destroy": {
+      "test_name": "storage-branching-destroy",
+      "layer": "backend",
+      "operations": [
+        "storage-destroy"
+      ],
+      "core": false
+    },
+    "storage/branching-rotation": {
+      "test_name": "storage-branching-rotation",
+      "layer": "backend",
+      "operations": [
+        "history-rotation"
+      ],
+      "core": false
+    },
+    "storage/branching-shared-snapshot-prune": {
+      "test_name": "storage-branching-shared-snapshot-prune",
+      "layer": "backend",
+      "operations": [
+        "history"
+      ],
+      "core": false
+    },
+    "storage/complex-destroy-order": {
+      "test_name": "storage-complex-destroy-order",
+      "layer": "backend",
+      "operations": [
+        "storage-destroy-complex"
+      ],
+      "core": false
+    },
+    "storage/complex-rotation-order-pending": {
+      "test_name": "storage-complex-rotation-order-pending",
+      "layer": "backend",
+      "operations": [
+        "history-rotation"
+      ],
+      "core": false
+    },
+    "storage/dataset-destroy-after-rollback-history": {
+      "test_name": "storage-dataset-destroy-after-rollback-history",
+      "layer": "backend",
+      "operations": [
+        "storage-destroy"
+      ],
+      "core": false
+    },
+    "storage/dataset-destroy-complex-history": {
+      "test_name": "storage-dataset-destroy-complex-history",
+      "layer": "backend",
+      "operations": [
+        "storage-destroy-complex"
+      ],
+      "core": false
+    },
+    "storage/dataset-migrate-remote": {
+      "test_name": "storage-dataset-migrate-remote",
+      "layer": "backend",
+      "operations": [
+        "dataset-migrate"
+      ],
+      "core": false
+    },
+    "storage/dataset-migrate-retain-source": {
+      "test_name": "storage-dataset-migrate-retain-source",
+      "layer": "backend",
+      "operations": [
+        "dataset-migrate-retain"
+      ],
+      "core": false
+    },
+    "storage/dataset-migrate-rsync-remote": {
+      "test_name": "storage-dataset-migrate-rsync-remote",
+      "layer": "backend",
+      "operations": [
+        "dataset-migrate-rsync"
+      ],
+      "core": false
+    },
+    "storage/dataset-migrate-same-node": {
+      "test_name": "storage-dataset-migrate-same-node",
+      "layer": "backend",
+      "operations": [
+        "dataset-migrate-local"
+      ],
+      "core": false
+    },
+    "storage/dataset-migrate-same-node-with-exports": {
+      "test_name": "storage-dataset-migrate-same-node-with-exports",
+      "layer": "backend",
+      "operations": [
+        "dataset-migrate-export",
+        "dataset-migrate-local"
+      ],
+      "core": false
+    },
+    "storage/dataset-migrate-with-exports": {
+      "test_name": "storage-dataset-migrate-with-exports",
+      "layer": "backend",
+      "operations": [
+        "dataset-migrate-export"
+      ],
+      "core": false
+    },
+    "storage/group-snapshot": {
+      "test_name": "storage-group-snapshot",
+      "layer": "backend",
+      "operations": [
+        "group-snapshot"
+      ],
+      "core": false
+    },
+    "storage/history-divergence-new-tree": {
+      "test_name": "storage-history-divergence-new-tree",
+      "layer": "backend",
+      "operations": [
+        "history"
+      ],
+      "core": false
+    },
+    "storage/repeated-rollback-branching": {
+      "test_name": "storage-repeated-rollback-branching",
+      "layer": "backend",
+      "operations": [
+        "history-rotation"
+      ],
+      "core": false
+    },
+    "storage/restore-after-reinstall-remote": {
+      "test_name": "storage-restore-after-reinstall-remote",
+      "layer": "backend",
+      "operations": [
+        "restore-reinstall"
+      ],
+      "core": false
+    },
+    "storage/restore-after-reinstall-with-descendants-remote": {
+      "test_name": "storage-restore-after-reinstall-with-descendants-remote",
+      "layer": "backend",
+      "operations": [
+        "restore-reinstall"
+      ],
+      "core": false
+    },
+    "storage/restore-remote-interrupted-recv": {
+      "test_name": "storage-restore-remote-interrupted-recv",
+      "layer": "backend",
+      "operations": [
+        "restore-interrupt"
+      ],
+      "core": false
+    },
+    "storage/rollback-across-trees": {
+      "test_name": "storage-rollback-across-trees",
+      "layer": "backend",
+      "operations": [
+        "history"
+      ],
+      "core": false
+    },
+    "storage/rollback-dependent-branch-rotation": {
+      "test_name": "storage-rollback-dependent-branch-rotation",
+      "layer": "backend",
+      "operations": [
+        "history-rotation"
+      ],
+      "core": false
+    },
+    "storage/rollback-from-backup": {
+      "test_name": "storage-rollback-from-backup",
+      "layer": "backend",
+      "operations": [
+        "restore-local"
+      ],
+      "core": false
+    },
+    "storage/rollback-from-remote-backup": {
+      "test_name": "storage-rollback-from-remote-backup",
+      "layer": "backend",
+      "operations": [
+        "restore"
+      ],
+      "core": false
+    },
+    "storage/rollback-with-descendants": {
+      "test_name": "storage-rollback-with-descendants",
+      "layer": "backend",
+      "operations": [
+        "restore-descendants"
+      ],
+      "core": false
+    },
+    "storage/snapshot-download-full-archive": {
+      "test_name": "storage-snapshot-download-full-archive",
+      "layer": "backend",
+      "operations": [
+        "download"
+      ],
+      "core": false
+    },
+    "storage/snapshot-download-full-stream": {
+      "test_name": "storage-snapshot-download-full-stream",
+      "layer": "backend",
+      "operations": [
+        "download-stream"
+      ],
+      "core": false
+    },
+    "storage/snapshot-download-incremental-branch-mismatch": {
+      "test_name": "storage-snapshot-download-incremental-branch-mismatch",
+      "layer": "backend",
+      "operations": [
+        "download-incremental"
+      ],
+      "core": false
+    },
+    "storage/snapshot-download-incremental-stream": {
+      "test_name": "storage-snapshot-download-incremental-stream",
+      "layer": "backend",
+      "operations": [
+        "download-incremental"
+      ],
+      "core": false
+    },
+    "storage/snapshot-download-incremental-transfer": {
+      "test_name": "storage-snapshot-download-incremental-transfer",
+      "layer": "backend",
+      "operations": [
+        "download-incremental"
+      ],
+      "core": false
+    },
+    "storage/snapshot-download-remove": {
+      "test_name": "storage-snapshot-download-remove",
+      "layer": "backend",
+      "operations": [
+        "download"
+      ],
+      "core": false
+    },
+    "storage/source-rotation-after-backup-prune": {
+      "test_name": "storage-source-rotation-after-backup-prune",
+      "layer": "backend",
+      "operations": [
+        "history"
+      ],
+      "core": false
+    },
+    "storage/topology-fixture-replay": {
+      "test_name": "storage-topology-fixture-replay",
+      "layer": "backend",
+      "operations": [
+        "topology-offline"
+      ],
+      "core": false
+    },
+    "storage/topology-fixture-roundtrip": {
+      "test_name": "storage-topology-fixture-roundtrip",
+      "layer": "backend",
+      "operations": [
+        "topology-live"
+      ],
+      "core": false
+    },
+    "storage/topology-reconciliation": {
+      "test_name": "storage-topology-reconciliation",
+      "layer": "backend",
+      "operations": [
+        "topology-live"
+      ],
+      "core": false
+    },
+    "storage/vps-hard-delete-after-complex-history": {
+      "test_name": "storage-vps-hard-delete-after-complex-history",
+      "layer": "backend",
+      "operations": [
+        "storage-destroy-complex"
+      ],
+      "core": false
+    },
+    "storage/vps-hard-delete-complex-history-with-descendants": {
+      "test_name": "storage-vps-hard-delete-complex-history-with-descendants",
+      "layer": "backend",
+      "operations": [
+        "storage-destroy-complex"
+      ],
+      "core": false
+    },
+    "supervisor/runtime-ingestion": {
+      "test_name": "supervisor-runtime-ingestion",
+      "layer": "backend",
+      "operations": [
+        "supervisor"
+      ],
+      "core": false
+    },
+    "tasks/auth-session-housekeeping": {
+      "test_name": "tasks-auth-session-housekeeping",
+      "layer": "backend",
+      "operations": [
+        "auth"
+      ],
+      "core": false
+    },
+    "tasks/dataset-expansion-enforce-and-resolve": {
+      "test_name": "tasks-dataset-expansion-enforce-and-resolve",
+      "layer": "backend",
+      "operations": [
+        "expansion"
+      ],
+      "core": false
+    },
+    "tasks/dns-reverse-record-check": {
+      "test_name": "tasks-dns-reverse-record-check",
+      "layer": "backend",
+      "operations": [
+        "dns-reverse"
+      ],
+      "core": false
+    },
+    "tasks/prometheus-export": {
+      "test_name": "tasks-prometheus-export",
+      "layer": "backend",
+      "operations": [
+        "metrics"
+      ],
+      "core": false
+    },
+    "tx/chain-lifecycle": {
+      "test_name": "tx-chain-lifecycle",
+      "layer": "backend",
+      "operations": [
+        "tx"
+      ],
+      "core": false
+    },
+    "tx/invalid-signature": {
+      "test_name": "tx-invalid-signature",
+      "layer": "backend",
+      "operations": [
+        "tx"
+      ],
+      "core": true
+    },
+    "tx/keep-going-final-state": {
+      "test_name": "tx-keep-going-final-state",
+      "layer": "backend",
+      "operations": [
+        "tx"
+      ],
+      "core": false
+    },
+    "tx/manual-confirmations": {
+      "test_name": "tx-manual-confirmations",
+      "layer": "backend",
+      "operations": [
+        "tx"
+      ],
+      "core": false
+    },
+    "tx/release-retry-resolve": {
+      "test_name": "tx-release-retry-resolve",
+      "layer": "backend",
+      "operations": [
+        "tx"
+      ],
+      "core": false
+    },
+    "tx/rollback-state-machine": {
+      "test_name": "tx-rollback-state-machine",
+      "layer": "backend",
+      "operations": [
+        "tx"
+      ],
+      "core": false
+    },
+    "user/create-with-initial-vps": {
+      "test_name": "user-create-with-initial-vps",
+      "layer": "backend",
+      "operations": [
+        "user-create"
+      ],
+      "core": false
+    },
+    "user/hard-delete-cascade": {
+      "test_name": "user-hard-delete-cascade",
+      "layer": "backend",
+      "operations": [
+        "user-state"
+      ],
+      "core": false
+    },
+    "user/soft-delete-revive-auth": {
+      "test_name": "user-soft-delete-revive-auth",
+      "layer": "backend",
+      "operations": [
+        "auth",
+        "user-state"
+      ],
+      "core": false
+    },
+    "user/suspend-resume-cascade": {
+      "test_name": "user-suspend-resume-cascade",
+      "layer": "backend",
+      "operations": [
+        "user-state"
+      ],
+      "core": false
+    },
+    "user/user-namespace-lifecycle": {
+      "test_name": "user-namespace-lifecycle",
+      "layer": "backend",
+      "operations": [
+        "user-namespace"
+      ],
+      "core": false
+    },
+    "vps/autostart-monitoring": {
+      "test_name": "vps-autostart-monitoring",
+      "layer": "backend",
+      "operations": [
+        "vps-autostart"
+      ],
+      "core": false
+    },
+    "vps/clone-different-owner": {
+      "test_name": "vps-clone-different-owner",
+      "layer": "backend",
+      "operations": [
+        "user-namespace",
+        "vps-clone-descendants"
+      ],
+      "core": false
+    },
+    "vps/clone-remote": {
+      "test_name": "vps-clone-remote",
+      "layer": "backend",
+      "operations": [
+        "vps-clone"
+      ],
+      "core": false
+    },
+    "vps/clone-remote-consistent": {
+      "test_name": "vps-clone-remote-consistent",
+      "layer": "backend",
+      "operations": [
+        "vps-clone-consistent"
+      ],
+      "core": false
+    },
+    "vps/clone-remote-consistent-keep-snapshots": {
+      "test_name": "vps-clone-remote-consistent-keep-snapshots",
+      "layer": "backend",
+      "operations": [
+        "vps-clone-consistent"
+      ],
+      "core": false
+    },
+    "vps/clone-same-node": {
+      "test_name": "vps-clone-same-node",
+      "layer": "backend",
+      "operations": [
+        "vps-clone"
+      ],
+      "core": false
+    },
+    "vps/clone-with-descendants-and-mounts": {
+      "test_name": "vps-clone-with-descendants-and-mounts",
+      "layer": "backend",
+      "operations": [
+        "vps-clone-descendants",
+        "vps-mount"
+      ],
+      "core": false
+    },
+    "vps/create": {
+      "test_name": "vps-create",
+      "layer": "backend",
+      "operations": [
+        "vps-create"
+      ],
+      "core": false
+    },
+    "vps/expand-and-shrink-dataset": {
+      "test_name": "vps-expand-and-shrink-dataset",
+      "layer": "backend",
+      "operations": [
+        "expansion"
+      ],
+      "core": false
+    },
+    "vps/hard-delete-basic": {
+      "test_name": "vps-hard-delete-basic",
+      "layer": "backend",
+      "operations": [
+        "vps-delete"
+      ],
+      "core": false
+    },
+    "vps/migrate": {
+      "test_name": "vps-migrate",
+      "layer": "backend",
+      "operations": [
+        "vps-migrate-options"
+      ],
+      "core": false
+    },
+    "vps/migrate-interrupted-rsync": {
+      "test_name": "vps-migrate-interrupted-rsync",
+      "layer": "backend",
+      "operations": [
+        "vps-migrate-interrupt"
+      ],
+      "core": false
+    },
+    "vps/migrate-no-start": {
+      "test_name": "vps-migrate-no-start",
+      "layer": "backend",
+      "operations": [
+        "vps-migrate-options"
+      ],
+      "core": false
+    },
+    "vps/migrate-skip-start": {
+      "test_name": "vps-migrate-skip-start",
+      "layer": "backend",
+      "operations": [
+        "vps-migrate-options"
+      ],
+      "core": false
+    },
+    "vps/migrate-with-data-check": {
+      "test_name": "vps-migrate-with-data-check",
+      "layer": "backend",
+      "operations": [
+        "vps-migrate"
+      ],
+      "core": true
+    },
+    "vps/migrate-with-descendants": {
+      "test_name": "vps-migrate-with-descendants",
+      "layer": "backend",
+      "operations": [
+        "vps-migrate-descendants"
+      ],
+      "core": false
+    },
+    "vps/migrate-with-open-maintenance-window": {
+      "test_name": "vps-migrate-with-open-maintenance-window",
+      "layer": "backend",
+      "operations": [
+        "vps-migrate-options"
+      ],
+      "core": false
+    },
+    "vps/migrate-with-subdataset-mounts": {
+      "test_name": "vps-migrate-with-subdataset-mounts",
+      "layer": "backend",
+      "operations": [
+        "vps-migrate-descendants",
+        "vps-mount"
+      ],
+      "core": false
+    },
+    "vps/mount-lifecycle": {
+      "test_name": "vps-mount-lifecycle",
+      "layer": "backend",
+      "operations": [
+        "vps-mount"
+      ],
+      "core": false
+    },
+    "vps/passwd": {
+      "test_name": "vps-passwd",
+      "layer": "backend",
+      "operations": [
+        "vps-credentials"
+      ],
+      "core": false
+    },
+    "vps/public-key": {
+      "test_name": "vps-public-key",
+      "layer": "backend",
+      "operations": [
+        "vps-credentials"
+      ],
+      "core": false
+    },
+    "vps/reinstall": {
+      "test_name": "vps-reinstall",
+      "layer": "backend",
+      "operations": [
+        "vps-reinstall"
+      ],
+      "core": false
+    },
+    "vps/reinstall-with-user-data-and-keys": {
+      "test_name": "vps-reinstall-with-user-data-and-keys",
+      "layer": "backend",
+      "operations": [
+        "vps-reinstall"
+      ],
+      "core": false
+    },
+    "vps/replace-no-start": {
+      "test_name": "vps-replace-no-start",
+      "layer": "backend",
+      "operations": [
+        "vps-replace-options"
+      ],
+      "core": false
+    },
+    "vps/replace-remote": {
+      "test_name": "vps-replace-remote",
+      "layer": "backend",
+      "operations": [
+        "vps-replace"
+      ],
+      "core": false
+    },
+    "vps/replace-same-node": {
+      "test_name": "vps-replace-same-node",
+      "layer": "backend",
+      "operations": [
+        "vps-replace"
+      ],
+      "core": false
+    },
+    "vps/replace-with-backups": {
+      "test_name": "vps-replace-with-backups",
+      "layer": "backend",
+      "operations": [
+        "vps-replace-backups"
+      ],
+      "core": false
+    },
+    "vps/replace-with-backups-remote": {
+      "test_name": "vps-replace-with-backups-remote",
+      "layer": "backend",
+      "operations": [
+        "vps-replace-backups"
+      ],
+      "core": false
+    },
+    "vps/replace-with-descendants-and-mounts": {
+      "test_name": "vps-replace-with-descendants-and-mounts",
+      "layer": "backend",
+      "operations": [
+        "vps-mount",
+        "vps-replace-options"
+      ],
+      "core": false
+    },
+    "vps/start-stop-restart-boot": {
+      "test_name": "vps-start-stop-restart-boot",
+      "layer": "backend",
+      "operations": [
+        "vps-power"
+      ],
+      "core": true
+    },
+    "vps/swap-across-locations": {
+      "test_name": "vps-swap-across-locations",
+      "layer": "backend",
+      "operations": [
+        "vps-swap"
+      ],
+      "core": false
+    },
+    "vps/update-resources-and-features": {
+      "test_name": "vps-update-resources-and-features",
+      "layer": "backend",
+      "operations": [
+        "vps-resources"
+      ],
+      "core": false
+    },
+    "vps/user-data#cloudinit-config": {
+      "test_name": "vps-user-data",
+      "layer": "backend",
+      "operations": [
+        "vps-create",
+        "vps-credentials",
+        "vps-reinstall"
+      ],
+      "core": false
+    },
+    "vps/user-data#cloudinit-script": {
+      "test_name": "vps-user-data",
+      "layer": "backend",
+      "operations": [
+        "vps-create",
+        "vps-credentials",
+        "vps-reinstall"
+      ],
+      "core": false
+    },
+    "vps/user-data#script": {
+      "test_name": "vps-user-data",
+      "layer": "backend",
+      "operations": [
+        "vps-create",
+        "vps-credentials",
+        "vps-reinstall"
+      ],
+      "core": false
+    },
+    "webui#admin-cluster": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-admin-cluster"
+      ],
+      "core": false
+    },
+    "webui#auth": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-auth"
+      ],
+      "core": false
+    },
+    "webui#incident-escalation": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-incident-escalation"
+      ],
+      "core": false
+    },
+    "webui#jumpto": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-jumpto"
+      ],
+      "core": false
+    },
+    "webui#misc-pages": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-misc-pages"
+      ],
+      "core": false
+    },
+    "webui#navigation-readonly": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-navigation-readonly"
+      ],
+      "core": false
+    },
+    "webui#networking-dns": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-networking-dns"
+      ],
+      "core": false
+    },
+    "webui#security-advisories": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-security-advisories"
+      ],
+      "core": false
+    },
+    "webui#storage-backup-export": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-storage-backup-export"
+      ],
+      "core": false
+    },
+    "webui#support-pages": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-support-pages"
+      ],
+      "core": false
+    },
+    "webui#transactions": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-transactions"
+      ],
+      "core": false
+    },
+    "webui#userns": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-userns"
+      ],
+      "core": false
+    },
+    "webui#users-admin": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-users-admin"
+      ],
+      "core": false
+    },
+    "webui#users-self-service": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-users-self-service"
+      ],
+      "core": false
+    },
+    "webui#vps-admin-core": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-vps-admin-core"
+      ],
+      "core": false
+    },
+    "webui#vps-admin-ops": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-vps-admin-ops"
+      ],
+      "core": false
+    },
+    "webui#vps-lifecycle": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-vps-lifecycle"
+      ],
+      "core": false
+    },
+    "webui#vps-user-core": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-vps-user-core"
+      ],
+      "core": false
+    },
+    "webui#vps-user-ops": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-vps-user-ops"
+      ],
+      "core": false
+    },
+    "webui-protocol": {
+      "test_name": "vpsadmin-webui-protocol",
+      "layer": "wire",
+      "operations": [
+        "webui-protocol"
+      ],
+      "core": false
+    }
+  }
+}

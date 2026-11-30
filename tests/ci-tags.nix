@@ -2,14 +2,42 @@
 #
 # `tests/make-test.nix` imports this file and adds these tags to test metadata
 # before the upstream vpsAdminOS test runner evaluates `--filter` expressions.
-# Keep the broad `ci` tag in individual test files; use this file for derived
-# domain tags such as `vps-migrate`, `storage-backup`, and `webui-auth`.
+# `ci-inventory.json` owns exact cases, operation groups and layers. Qualification
+# uses the namespaced tags below, independently of historical `ci` membership.
+# Existing domain tags remain available for interactive local filtering.
 #
 # Update this file when adding or renaming integration tests or webui test
 # scripts, especially when a new name does not match the conventions below. See
 # the "CI test selection" section in `tests/README.md` for validation commands.
 
 let
+  inventory = (builtins.fromJSON (builtins.readFile ./ci-inventory.json)).cases;
+  entriesForName =
+    name: builtins.filter (id: inventory.${id}.test_name == name) (builtins.attrNames inventory);
+  caseTags =
+    id:
+    let
+      entry = inventory.${id};
+    in
+    [
+      "ci-case-${builtins.replaceStrings [ "/" "#" ] [ "." ".." ] id}"
+      "ci-suite-${entry.layer}"
+    ]
+    ++ map (operation: "ci-op-${operation}") entry.operations
+    ++ (if entry.core then [ "ci-core" ] else [ ]);
+  namespacedTestTags =
+    name:
+    builtins.concatLists (
+      map (
+        id:
+        if builtins.match ".*#.*" id == null then caseTags id else [ "ci-suite-${inventory.${id}.layer}" ]
+      ) (entriesForName name)
+    );
+  namespacedScriptTags =
+    name: script:
+    builtins.concatLists (
+      map caseTags (builtins.filter (id: builtins.match ".*#${script}" id != null) (entriesForName name))
+    );
   unique =
     list: builtins.foldl' (acc: item: if builtins.elem item acc then acc else acc ++ [ item ]) [ ] list;
 
@@ -121,6 +149,7 @@ in
     name:
     unique (
       [ name ]
+      ++ namespacedTestTags name
       ++ when (name == "vpsadmin-services-up") [
         "services"
         "smoke"
@@ -242,8 +271,17 @@ in
 
   scriptTags =
     testName: scriptName:
-    if testName == "vpsadmin-webui" && builtins.hasAttr scriptName webuiScriptTags then
-      [ "webui-${scriptName}" ] ++ builtins.getAttr scriptName webuiScriptTags
-    else
-      [ ];
+    namespacedScriptTags testName scriptName
+    ++ (
+      if
+        builtins.elem testName [
+          "vpsadmin-webui"
+          "vpsadmin-webui-mock"
+        ]
+        && builtins.hasAttr scriptName webuiScriptTags
+      then
+        [ "webui-${scriptName}" ] ++ builtins.getAttr scriptName webuiScriptTags
+      else
+        [ ]
+    );
 }
