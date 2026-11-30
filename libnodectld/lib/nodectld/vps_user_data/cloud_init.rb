@@ -72,17 +72,18 @@ module NodeCtld
       end
 
       def install_command
+        # Let installation use cached metadata when refreshing fails.
         case @os_template['distribution']
         when 'almalinux', 'centos', 'fedora', 'rocky'
           'dnf install -y cloud-init'
         when 'alpine'
-          'apk add cloud-init'
+          "apk update --update-cache || true\napk add cloud-init"
         when 'arch'
           'pacman -Sy --noconfirm cloud-init'
         when 'chimera'
-          'apk add --no-interactive cloud-init'
+          "apk update --update-cache || true\napk add --no-interactive cloud-init"
         when 'debian', 'ubuntu'
-          'apt-get install -y cloud-init'
+          "apt-get update || true\napt-get install -y cloud-init"
         when 'opensuse'
           'zypper install -y cloud-init'
         when 'gentoo'
