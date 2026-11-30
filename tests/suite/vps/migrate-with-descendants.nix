@@ -76,14 +76,16 @@ import ../../make-test.nix (
             admin_user_id: admin_user_id,
             parent_dataset_id: info.fetch('dataset_id'),
             name: 'var',
-            pool_fs: primary_pool_fs
+            pool_fs: primary_pool_fs,
+            refquota: 128
           )
           grandchild = create_descendant_dataset(
             services,
             admin_user_id: admin_user_id,
             parent_dataset_id: child.fetch('dataset_id'),
             name: 'log',
-            pool_fs: primary_pool_fs
+            pool_fs: primary_pool_fs,
+            refquota: 128
           )
 
           src_dataset_path = find_dataset_path_on_node(node1, info.fetch('dataset_full_name'))
