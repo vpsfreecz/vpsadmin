@@ -289,12 +289,24 @@ test.describe('security advisory admin browser workflow', () => {
     let form = formByAction(page, `action=nodes&id=${advisoryId}`);
     await expect(form).toBeVisible();
     await expectNodeStatusInputSizes(form, s.nodes);
+    const nodeRow = form.locator(`[name="node_${node.id}_state"]`).locator('xpath=ancestor::tr[1]');
+    await nodeRow.hover();
+    await expect(nodeRow).toHaveClass(/\bsecurity-advisory-node-row\b/);
+    await expect(nodeRow).toHaveClass(/\bbg\b/);
+    for (const field of ['vulnerable_until', 'mitigated_since']) {
+      await expect(form.locator(`[name="node_${node.id}_${field}"]`)).toHaveJSProperty('required', true);
+    }
     await setNodeStatus(form, node.id, {
       state: 'not_affected',
       vulnerableUntil: '',
       mitigatedSince: '',
       notes: ui.notAffectedNotes,
     });
+    for (const field of ['vulnerable_until', 'mitigated_since']) {
+      await expect(form.locator(`[name="node_${node.id}_${field}"]`)).toHaveJSProperty('required', false);
+    }
+    await heading(page).hover();
+    await expect(nodeRow).toHaveClass(/\bsecurity-advisory-node-row\b/);
     // Observe this existing submit only; diagnostics must never change its result.
     const fields = ['state', 'vulnerable_until', 'mitigated_since', 'en_note', 'cs_note'];
     const controlIds = [13, 23].flatMap((id) => [...fields, 'remove'].map((field) => `node_${id}_${field}`))
@@ -490,6 +502,11 @@ test.describe('security advisory admin browser workflow', () => {
       },
       s.nodes,
     );
+    for (const restoredNode of s.nodes) {
+      for (const field of ['vulnerable_until', 'mitigated_since']) {
+        await expect(form.locator(`[name="node_${restoredNode.id}_${field}"]`)).toHaveJSProperty('required', true);
+      }
+    }
     await submitForm(form, 'Save node statuses');
 
     await expect(heading(page)).toContainText(`Security advisory #${advisoryId}`);

@@ -1376,7 +1376,7 @@ function security_advisory_node_fields($id = null, $embedded = false)
             ));
         }
         $xtpl->table_td(security_advisory_node_membership_html($node, $status));
-        $xtpl->table_tr(false, 'security-advisory-node-row');
+        $xtpl->table_tr(false, 'security-advisory-node-row', 'security-advisory-node-row bg');
     }
 
     security_advisory_node_script_row(5 + count($langs));
