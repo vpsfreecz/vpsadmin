@@ -9,6 +9,43 @@ import ../../make-test.nix (
       node2Id = clusterSeed.nodes.node.id;
       manageCluster = false;
     };
+    cloudInitDiagnostics = ''
+      def cloud_init_snapshot(vps, format, token, phase:)
+        label = "vps=#{vps.fetch('id')} format=#{format} token=#{token} phase=#{phase}"
+        puts "CLOUD_INIT_DIAGNOSTIC_BEGIN #{label}"
+        _, output = vps_exec(node, vps_id: vps.fetch('id'), timeout: 60, command: <<~SH)
+          capture() {
+            printf '\\nCOMMAND: %s\\n' "$*"
+            "$@" 2>&1
+            printf '\\nEXIT: %s\\n' "$?"
+          }
+          capture cloud-init status --long
+          capture cloud-init --version
+          for unit in cloud-init-local cloud-init cloud-init-main cloud-init-network cloud-config cloud-final; do
+            capture systemctl show "$unit.service" \
+              -p LoadState -p ActiveState -p SubState -p Result -p ExecMainStatus \
+              -p ConditionResult -p AssertResult
+          done
+          capture journalctl --boot --no-pager --lines=120 \
+            -u cloud-init-local -u cloud-init -u cloud-init-main \
+            -u cloud-init-network -u cloud-config -u cloud-final
+          for file in /run/cloud-init/status.json /var/lib/cloud/data/status.json /var/lib/cloud/data/result.json; do
+            capture tail -c 8192 "$file"
+          done
+          capture tail -n 40 /run/cloud-init/ds-identify.log
+          capture stat /etc/cloud/cloud-init.disabled /var/lib/cloud/seed/nocloud \
+            /var/lib/cloud/seed/nocloud/meta-data /var/lib/cloud/seed/nocloud/network-config \
+            /var/lib/cloud/seed/nocloud/user-data
+          capture head -n 1 /var/lib/cloud/seed/nocloud/user-data
+        SH
+        puts output
+      rescue StandardError, RSpec::Expectations::ExpectationNotMetError => error
+        puts("CLOUD_INIT_DIAGNOSTIC_ERROR #{label} #{error.class}: #{error.message}") rescue nil
+      ensure
+        puts("CLOUD_INIT_DIAGNOSTIC_END #{label}") rescue nil
+      end
+
+    '';
     bootstrap =
       selector:
       common
@@ -185,12 +222,25 @@ import ../../make-test.nix (
           [audit, rows]
         end
 
-        def expect_user_data_effect(vps, format, token, old_token: nil)
+        ${
+          pkgs.lib.optionalString (selector != "script") cloudInitDiagnostics
+        }def expect_user_data_effect(vps, format, token, old_token: nil)
           id = vps.fetch('id')
           expected = format == 'script' ? "#{token}:#{id}\n" : "#{token}\n"
           wait_for_vps_on_node(services, vps_id: id, node_id: node1_id, running: true)
-          wait_until_block_succeeds(name: "#{format} first-start effect #{token}") do
-            _, content = vps_exec(node, vps_id: id, command: 'cat /root/user-data-effect')
+          ${
+            pkgs.lib.optionalString (selector != "script") "cloud_init_snapshot_pending = true\n  "
+          }wait_until_block_succeeds(name: "#{format} first-start effect #{token}") do
+            ${
+              pkgs.lib.optionalString (selector != "script") (
+                builtins.replaceStrings [ "\n" ] [ "\n    " ] ''
+                  if cloud_init_snapshot_pending
+                    cloud_init_snapshot_pending = false
+                    cloud_init_snapshot(vps, format, token, phase: 'running')
+                  end
+                ''
+              )
+            }_, content = vps_exec(node, vps_id: id, command: 'cat /root/user-data-effect')
             expect(content).to eq(expected)
             _, marker = vps_exec(node, vps_id: id, command: "cat /root/user-data-#{token}")
             expect(marker).to eq("#{token}\n")
@@ -228,7 +278,13 @@ import ../../make-test.nix (
               expect(mode.strip).to eq('755')
             end
           end
-        end
+        ${
+          pkgs.lib.optionalString (selector != "script") ''
+            rescue StandardError, RSpec::Expectations::ExpectationNotMetError
+              cloud_init_snapshot(vps, format, token, phase: 'failure')
+              raise
+          ''
+        }end
 
       '';
     exampleCleanup = ''
