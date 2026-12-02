@@ -8,12 +8,15 @@ repository root unless explicitly stated otherwise.
 
 ### Knowledge-base documentation impact
 
-Any feature that changes something visible in the WebUI may affect localized
-KB navigation text or screenshots. Follow the canonical workflow in
-`vpsadmin-kb-captures/docs/webui-change-workflow.md`: pin the vpsAdmin feature
-commit there, run its documentation contract, and review every reported Czech
-and English page and screenshot concept. A green vpsAdmin test suite alone does
-not prove that external documentation remains current.
+Assess every visible WebUI change for KB impact, along with API/runtime changes
+that can affect documented claims or examples, captures, fixtures or page tests.
+Follow the relevance criteria in
+`vpsfree-kb-contracts/docs/webui-change-workflow.md` before creating or editing a
+contracts branch. If there is neither a relevant effect nor deliberate dependency
+qualification, record the reason in the current session/change evidence and
+leave contracts and its pin unchanged. For affected work, follow the workflow's
+exact revision, bilingual review and verification requirements. A green vpsAdmin
+test suite alone does not prove that external documentation remains current.
 
 - Czech translation guidelines are documented in `docs/i18n-cs.md`. Follow the
   terminology there when editing API or WebUI Czech translations.
