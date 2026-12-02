@@ -16,6 +16,10 @@ let
       vpsadminos.outPath
     else
       vpsadminos;
+  nodeExportfs =
+    assert lib.assertMsg (vpsadminosPath != null && pkgs ? vpsadmin-nodectld-exportfs)
+      "vpsadmin.nodectld requires the vpsAdminOS source input to build its wrapped osctl-exportfs application";
+    pkgs.vpsadmin-nodectld-exportfs;
   rubyCrashReportTemplate = config.system.vpsadminos.rubyCrashReportTemplate;
 in
 {
@@ -32,10 +36,11 @@ in
     '';
 
     runit.services.nodectld = {
+      restartTriggers = [ config.environment.etc."vpsadmin/nodectld.yml".source ];
       path = [
         # Prefer the wrapped osctl-exportfs package. The Ruby dependency also
         # exposes an unwrapped executable without nfs-utils in PATH.
-        pkgs.osctl-exportfs
+        nodeExportfs
         pkgs.nfs-utils
       ];
       run = ''

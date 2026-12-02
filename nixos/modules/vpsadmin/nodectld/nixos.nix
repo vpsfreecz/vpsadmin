@@ -28,6 +28,7 @@ in
     ];
 
     systemd.services.vpsadmin-nodectld = {
+      restartTriggers = [ config.environment.etc."vpsadmin/nodectld.yml".source ];
       description = "vpsAdmin node control daemon";
       after = [ "network.target" ];
       wantedBy = [ "multi-user.target" ];

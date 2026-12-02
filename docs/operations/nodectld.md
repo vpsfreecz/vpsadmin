@@ -49,6 +49,51 @@ start it again. `nodectl update` refreshes selected VPS information; it does not
 update the running software. In minimal mode, OS-release and export-mount
 updates are disabled.
 
+## Package inputs and service restarts
+
+The node package set retains the complete source tree for each Ruby gem it uses:
+libnodectld, nodectl, nodectld, libosctl, osctl and osctl-exportfs. Both
+repositories' `.ruby-version` files are shared inputs. nodectld also needs
+`libnodectld/lib/nodectld/version.rb` to load its gemspec. Each application's
+package definition, Gemfile, lock and gemset remain inputs, as do the selected
+versions, Ruby, native libraries and transitive gems. Changes outside these
+inputs do not rebuild the three node packages.
+
+On vpsAdminOS, nodectld uses the scoped `vpsadmin-nodectld-exportfs` package in
+its service PATH. It instantiates the selected provider's unchanged wrapper
+from an isolated package directory, using the same Ruby and source-gem
+configuration as the node packages. The wrapper retains its NFS tools and other
+runtime dependencies. A customization intended for nodectld should override
+this scoped package or the service PATH. Overriding the global `osctl-exportfs`
+package affects its other consumers and does not replace nodectld's scoped
+wrapper. NixOS minimal-mode services keep their existing command and PATH.
+
+With the other deployment inputs held constant, the restart rules are:
+
+| Change | Package or service effect |
+| --- | --- |
+| Unrelated vpsAdminOS source or unrelated system configuration | Node packages, command paths and nodectld service inputs stay equal. |
+| nodectl source or its package metadata | nodectl changes; nodectld does not restart for this input alone. |
+| nodectld source or its package metadata | nodectld changes and restarts. |
+| libnodectld source, selected OS gem source or shared Ruby input | Affected bundles change; nodectld restarts when its dependency changes. |
+| Selected exportfs wrapper package definition or runtime dependency | The scoped wrapper and nodectld service path change. |
+| nodectld settings | Packages stay equal; the generated YAML restart trigger changes. |
+
+Both systemd and runit track the generated `vpsadmin/nodectld.yml` as an explicit
+restart trigger. Do not suppress these restarts. A running process has already
+loaded its Ruby code and configuration, and changing a generation's symlinks
+cannot replace them in memory. `VPSADMIN_REVISION` remains running-build
+metadata. A change to that metadata keeps its existing effect on the generated
+service; an OS-only update does not change it.
+
+Adopting this packaging boundary can change package and service paths once and
+cause an expected restart. Rolling back to whole-repository sources can do the
+same. Use the normal generation rollback, then verify the effective service,
+resolved command paths and ordinary daemon health. No API, protocol, database
+or persisted-state migration is involved. See the
+[source-isolation check](../agent-instructions/testing.md#node-package-source-isolation)
+for the input and restart-classifier evidence.
+
 ## Investigating stalled work
 
 Check both service state and transaction progression. On NixOS, inspect

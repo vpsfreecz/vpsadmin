@@ -266,6 +266,16 @@
           };
         in
         {
+          ruby-source-gem-isolation = import ./tests/ruby-source-gem-isolation-check.nix {
+            inherit
+              pkgs
+              nixpkgs
+              vpsadminos
+              system
+              ;
+            source = self.outPath;
+          };
+
           effective-notification-templates = pkgs.runCommand "effective-notification-templates" { } ''
             grep -Fx 'Overridden daily report' \
               ${effectiveNotificationTemplates}/templates/daily_report/email/en.subject.erb

@@ -44,6 +44,51 @@ repository root unless explicitly stated otherwise.
   `.github/workflows/api-specs.yml` so every eligible file belongs to exactly one
   topic in both plugin modes.
 
+## Node package source isolation
+
+Run the bounded packaging check after changing node gem inputs, package
+definitions, the source filter or nodectld service wiring:
+
+```sh
+nix eval --json .#checks.x86_64-linux.ruby-source-gem-isolation.passthru.evaluation
+nix build .#checks.x86_64-linux.ruby-source-gem-isolation --dry-run
+```
+
+The committed fixtures cover path refusals, complete gem subtrees and unrelated
+source/configuration equality. The driver prepares real-source positive controls
+before evaluation, without import-from-derivation. Use a fresh ignored directory;
+the example uses `result` and refuses if it already exists:
+
+```sh
+os_source=$(nix eval --impure --raw --expr \
+  '(builtins.getFlake (toString ./.)).inputs.vpsadminos.outPath')
+ruby tests/ruby-source-gem-isolation/prepare_variants.rb "$PWD" "$PWD/result" "$os_source"
+check_expr='import ./tests/ruby-source-gem-isolation/evaluate.nix {
+  variantsFile = ./result/variants.json;
+}'
+nix eval --impure --json --expr "($check_expr).passthru.evaluation"
+```
+
+The driver records the source manifests, lock hash and exact single-file deltas.
+Controls cover all three local gems and package metadata directories, both
+shared Ruby version files, libosctl, the provider package and generated settings.
+They hold revision metadata and all other configuration constant. Every input
+class has count-closed package/service assertions. The materialized classifier
+uses a representative subset; `evaluation-only.json` records remaining expected
+identities and decisions without claiming an actual realized path.
+
+Inspect the dry graph before realization. Stop if it includes a kernel,
+livepatch producer or unrelated service build. After commit and independent
+review, build the same prepared check with
+`nix build --impure --no-link --expr "$check_expr"`. It checks actual run paths,
+the production dry restart classifier, six complete gemspec manifests, native
+extensions and CLI help. Then run the existing
+`admin/nodectld-minimal-watchdog` integration test.
+Keep the logs and identity manifests; stop on missing files, native-load errors
+or a classifier mismatch. The
+[operations guide](../operations/nodectld.md#package-inputs-and-service-restarts)
+owns adoption, customization and rollback behavior.
+
 ## API spec topics
 
 `.github/workflows/api-specs.yml` defines thirteen static topics, shared by the

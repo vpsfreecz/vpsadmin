@@ -50,6 +50,7 @@
         in
         rubyGemConfig.mkGemConfig {
           repoPath = ../../.;
+          sharedFiles = [ ".ruby-version" ];
           gems = {
             libnodectld = {
               version = vpsadminVersion;
@@ -61,6 +62,7 @@
             };
             nodectld = {
               version = vpsadminVersion;
+              extraFiles = [ "libnodectld/lib/nodectld/version.rb" ];
               extraConfig = vpsadminosGemEnv;
             };
           };
@@ -68,6 +70,7 @@
         // lib.optionalAttrs (vpsadminosPath != null) (
           rubyGemConfig.mkGemConfig {
             repoPath = vpsadminosPath;
+            sharedFiles = [ ".ruby-version" ];
             gems = {
               libosctl.version = vpsadminosVersion;
               osctl.version = vpsadminosVersion;
@@ -91,6 +94,34 @@
       };
       nodeGemConfig = rubyGemConfig.mergeGemConfig super.defaultGemConfig nodeMysql2GemConfig;
       nodeRubyGemConfig = rubyGemConfig.mergeGemConfig nodeGemConfig nodeSourceGemConfig;
+      # Bundler copies Gemfile/lock paths into confFiles. Isolate the owning
+      # package directory as well as the six source gems, retaining its wrapper.
+      packageSource =
+        root: selected: name:
+        lib.cleanSourceWith {
+          inherit name;
+          src = toString root;
+          filter =
+            path: type:
+            let
+              relative = lib.removePrefix "${toString root}/" (toString path);
+            in
+            toString path == toString root
+            || relative == selected
+            || lib.hasPrefix "${selected}/" relative
+            || (type == "directory" && lib.hasPrefix "${relative}/" selected);
+        };
+      localNodePackage =
+        name:
+        super.callPackage
+          ((packageSource ../../. "packages/${name}" "vpsadmin-${name}-package-source") + "/packages/${name}")
+          {
+            ruby = self.ruby_vpsadminos;
+            gemConfig = nodeRubyGemConfig;
+          };
+      exportfsPackageSource =
+        packageSource vpsadminosPath "os/packages/osctl-exportfs"
+          "vpsadmin-nodectld-exportfs-package-source";
       notificationTemplateTools = super.callPackage ../../packages/notification-templates { };
     in
     {
@@ -107,18 +138,17 @@
       vpsadmin-notification-template-tools = notificationTemplateTools;
       vpsadmin-supervisor = super.callPackage ../../packages/api/supervisor.nix { inherit ruby; };
       vpsadmin-webui = super.callPackage ../../packages/webui { };
-      libnodectld = super.callPackage ../../packages/libnodectld {
-        ruby = self.ruby_vpsadminos;
-        gemConfig = nodeRubyGemConfig;
-      };
-      nodectld = super.callPackage ../../packages/nodectld {
-        ruby = self.ruby_vpsadminos;
-        gemConfig = nodeRubyGemConfig;
-      };
-      nodectl = super.callPackage ../../packages/nodectl {
-        ruby = self.ruby_vpsadminos;
-        gemConfig = nodeRubyGemConfig;
-      };
+      libnodectld = localNodePackage "libnodectld";
+      nodectld = localNodePackage "nodectld";
+      nodectl = localNodePackage "nodectl";
+    }
+    // lib.optionalAttrs (vpsadminosPath != null) {
+      vpsadmin-nodectld-exportfs =
+        self.callPackage (exportfsPackageSource + "/os/packages/osctl-exportfs")
+          {
+            ruby = self.ruby_vpsadminos;
+            gemConfig = nodeRubyGemConfig;
+          };
     }
   )
 ]
