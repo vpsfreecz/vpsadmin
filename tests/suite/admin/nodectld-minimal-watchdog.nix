@@ -154,13 +154,16 @@ import ../../make-test.nix (
       end
 
       before(:suite) do
-        [services, dns].each(&:start)
+        services.start
         services.wait_for_vpsadmin_api
         services.wait_for_service('vpsadmin-rabbitmq-setup.service')
         services.wait_for_service('vpsadmin-supervisor.service')
         services.wait_for_mailpit
+        # Start DNS after broker setup so the accelerated watchdog has its credentials.
+        dns.start
         dns.wait_for_service('bind.service')
         services.unlock_transaction_signing_key(passphrase: 'test')
+        wait_for_daemon(dns, :dns)
       end
 
       [:mailer, :dns].each do |role|
