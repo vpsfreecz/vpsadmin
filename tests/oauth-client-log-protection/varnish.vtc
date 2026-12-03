@@ -1,4 +1,4 @@
-varnishtest "Product VCL preserves metrics caching and uncached OAuth wire values"
+vtest "Product VCL preserves metrics caching and uncached OAuth wire values"
 
 server s1 -listen "127.0.0.1:${backend_port}" {
     rxreq
@@ -40,7 +40,7 @@ server s1 -listen "127.0.0.1:${backend_port}" {
 } -start
 
 # The file is the module-generated VCL, with only its backend port isolated.
-varnish v1 -arg "-f ${vcl_file}" -start
+vinyl v1 -arg "-f ${vcl_file}" -start
 logexpect l1 -v v1 -g raw {
     expect * * TTL "^VCL 60 "
 } -start
@@ -81,6 +81,6 @@ client c1 {
 
 server s1 -wait
 logexpect l1 -wait
-varnish v1 -expect MAIN.cache_miss == 2
-varnish v1 -expect MAIN.cache_hit == 1
-varnish v1 -expect MAIN.backend_req == 6
+vinyl v1 -expect MAIN.cache_miss == 2
+vinyl v1 -expect MAIN.cache_hit == 1
+vinyl v1 -expect MAIN.backend_req == 6

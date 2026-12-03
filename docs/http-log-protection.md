@@ -52,11 +52,11 @@ customization.
 
 ## Deployment boundary
 
-These defaults protect persistent request logs. Varnish can remain between
+These defaults protect persistent request logs. The cache can remain between
 nginx and HAProxy and retain its existing cache behavior. Its shared-memory
-request records are outside this policy. The default NixOS Varnish service
+request records are outside this policy. The default NixOS cache service
 does not run a collector that writes those records to persistent storage.
-If a deployment adds varnishlog, varnishncsa or another collector, configure
+If a deployment adds vinyllog, vinylncsa or another collector, configure
 its persistent output to omit callback queries, credentials, cookies and tokens.
 
 Inspect each intermediary's configured log destinations. Uncontrolled external
@@ -69,3 +69,40 @@ protections on rollback.
 The defaults do not establish privacy for an existing running deployment;
 verify its actual frontend, intermediaries, backend and native log destination.
 No database migration or coordinated node update is required.
+
+## Cache service on NixOS 26.11
+
+The `vpsadmin.varnish` options configure NixOS `services.vinyl-cache` with its
+default package. The public options and VCL policy are unchanged: non-metrics
+API requests pass through, public metrics responses have a 60-second TTL, and
+the native cache handles authorization and cookie exclusions. The module
+requires the NixOS 26.11 package set. The repository's retained 26.05 root input
+is not a supported evaluation context for it.
+
+TCP listeners use the upstream service options. UNIX listeners use its supported
+`extraCommandLine` interface because the 26.11 listener type and assertions
+contradict each other about whether a UNIX port must be null. UNIX ports must be
+null; abstract sockets cannot specify a filesystem mode. A filesystem socket keeps
+the configured address and mode. Its parent directory must be writable by the
+service's dynamic `vinyl-cache` user. Site configuration can extend
+`RuntimeDirectory`, but must retain the package's existing `vinyld` directory.
+
+The module configures no persistent storage or external VMOD. The default cache
+uses `100m` of in-memory storage plus transient storage; its contents are
+disposable. Switching from Varnish replaces the service and can interrupt
+requests. The cache starts cold after either an upgrade or rollback.
+Keep the complete previous configuration, input lock and system generation for
+rollback, including the former socket-directory ownership.
+
+Vinyl Cache 9 changes branding in the Server, Via and X-Varnish headers and
+corrects absolute-form URI handling. Response headers are not byte-identical to
+Varnish 8.
+
+The parameterized module and native cache checks live in
+[`tests/oauth-client-log-protection`](../tests/oauth-client-log-protection).
+Evaluate `module.nix` with a NixOS 26.11 flake, then pass its JSON to
+`module_test.py`. The JSON field `runtime.varnishVcl` contains the generated
+product VCL, and `runtime.vinylTest` selects the matching `vinyltest` executable.
+The `varnish.vtc` fixture retains metrics hit/miss/TTL and uncached OAuth wire-value
+checks with the current `vtest` and `vinyl` commands. Run these with the selected
+package set. CI using the default root input does not validate this context.

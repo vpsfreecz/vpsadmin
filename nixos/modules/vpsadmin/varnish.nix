@@ -1,13 +1,14 @@
 {
   config,
-  pkgs,
   lib,
   ...
 }:
 let
   inherit (lib)
     concatStringsSep
+    escapeShellArgs
     filterAttrs
+    hasPrefix
     mapAttrsToList
     mkEnableOption
     mkIf
@@ -18,6 +19,8 @@ let
 
   cfg = config.vpsadmin.varnish;
   apiCfg = config.vpsadmin.varnish;
+  unixSocket = hasPrefix "/" cfg.bind.address || hasPrefix "@" cfg.bind.address;
+  unixListen = cfg.bind.address + optionalString (cfg.bind.mode != null) ",mode=${cfg.bind.mode}";
 
   appOpts =
     { config, ... }:
@@ -123,15 +126,15 @@ in
 {
   options = {
     vpsadmin.varnish = {
-      enable = mkEnableOption "Enable Varnish for vpsAdmin";
+      enable = mkEnableOption "Vinyl Cache for vpsAdmin";
 
       bind = {
         address = mkOption {
           type = types.str;
           default = "0.0.0.0";
           description = "
-            Address, hostname or UNIX socket to listen on. Passed to Varnish command-line
-            option `-a`. See also {option}`services.varnish.listen.address`.
+            Address, hostname or UNIX socket to listen on. Passed to Vinyl Cache
+            command-line option `-a`. See also {option}`services.vinyl-cache.listen.address`.
           ";
         };
 
@@ -139,7 +142,8 @@ in
           type = types.nullOr types.int;
           default = null;
           description = ''
-            Port to listen on. See also {option}`services.varnish.listen.port`.
+            Port to listen on. Must be null for UNIX sockets. See also
+            {option}`services.vinyl-cache.listen.port`.
           '';
         };
 
@@ -147,7 +151,8 @@ in
           type = types.nullOr types.str;
           default = null;
           description = ''
-            Permission of the socket file, see See also {option}`services.varnish.listen.mode`.
+            Permission of a filesystem socket. Must be null for abstract UNIX
+            sockets. See also {option}`services.vinyl-cache.listen.mode`.
           '';
         };
       };
@@ -163,10 +168,26 @@ in
   };
 
   config = mkIf cfg.enable {
-    services.varnish = {
+    assertions = [
+      {
+        assertion = unixSocket -> cfg.bind.port == null;
+        message = "vpsadmin.varnish.bind.port must be null for UNIX sockets";
+      }
+      {
+        assertion = hasPrefix "@" cfg.bind.address -> cfg.bind.mode == null;
+        message = "vpsadmin.varnish.bind.mode must be null for abstract UNIX sockets";
+      }
+    ];
+
+    services.vinyl-cache = {
       enable = true;
-      package = lib.mkDefault pkgs.varnish80;
-      listen = [ { inherit (cfg.bind) address port mode; } ];
+      # NixOS 26.11's listen type requires a UNIX port that its assertions reject.
+      # Use the daemon's supported -a interface for UNIX sockets; retain TCP checks.
+      listen = if unixSocket then [ ] else [ { inherit (cfg.bind) address port mode; } ];
+      extraCommandLine = optionalString unixSocket (escapeShellArgs [
+        "-a"
+        unixListen
+      ]);
       config = varnishConfig;
     };
   };

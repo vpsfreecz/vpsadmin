@@ -3,10 +3,34 @@
 
 import json
 from pathlib import Path
+import shlex
 import sys
 
 
 values = json.loads(Path(sys.argv[1]).read_text())
+cache_cases = values["cacheCases"]
+for name in ("defaultTcp", "unix", "abstract"):
+    case = cache_cases[name]
+    assert case["enable"] and case["enableConfigCheck"], name
+    assert case["failedAssertions"] == [], name
+    service = case["service"]
+    assert service["DynamicUser"] and service["NoNewPrivileges"], name
+    assert service["User"] == service["Group"] == "vinyl-cache", name
+    assert service["RuntimeDirectory"] == "vinyld", name
+    assert "/bin/vinyld " in service["ExecStart"], name
+tcp = cache_cases["defaultTcp"]
+assert len(tcp["listen"]) == 1 and tcp["listen"][0]["address"] == "0.0.0.0"
+assert tcp["listen"][0]["port"] is None and tcp["extraCommandLine"] == ""
+for name, address in (("unix", "/run/varnish/vpsadmin-varnish.sock,mode=0666"),
+                      ("abstract", "@vpsadmin-cache")):
+    case = cache_cases[name]
+    assert case["listen"] == [] and shlex.split(case["extraCommandLine"]) == ["-a", address], name
+    assert address in shlex.split(case["service"]["ExecStart"]), name
+assert not cache_cases["disabled"]["enable"] and cache_cases["disabled"]["service"] is None
+assert cache_cases["disabled"]["failedAssertions"] == []
+for name, field in (("invalidUnixPort", "port"), ("invalidAbstractMode", "mode")):
+    failed = [a["message"] for a in cache_cases[name]["failedAssertions"] if not a["assertion"]]
+    assert len(failed) == 1 and f"vpsadmin.varnish.bind.{field}" in failed[0], (name, failed)
 cases = values["cases"]
 plain = cases["plain"]
 assert all(values["invalid"].values()), values["invalid"]
