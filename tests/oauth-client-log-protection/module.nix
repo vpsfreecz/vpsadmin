@@ -1,4 +1,4 @@
-# Evaluate with the repository's locked nixpkgs; no service VM or build is needed.
+# Evaluate with current NixOS 26.11 nixpkgs; no service VM or build is needed.
 { nixpkgs }:
 let
   lib = nixpkgs.lib;
@@ -139,8 +139,30 @@ let
       nginx = "${c.services.nginx.package}/bin/nginx";
       poolSettings = c.services.phpfpm.pools.vpsadmin-webui.settings;
       haproxy = c.services.haproxy.config;
-      varnishVcl = c.services.varnish.config;
-      varnishTest = "${c.services.varnish.package}/bin/varnishtest";
+      varnishVcl = c.services.vinyl-cache.config;
+      vinylTest = "${c.services.vinyl-cache.package}/bin/vinyltest";
+    };
+  summarizeCache =
+    extra:
+    let
+      c = evaluate extra;
+    in
+    {
+      enable = c.services.vinyl-cache.enable;
+      listen = c.services.vinyl-cache.listen;
+      extraCommandLine = c.services.vinyl-cache.extraCommandLine;
+      failedAssertions =
+        map
+          (a: {
+            inherit (a) assertion message;
+          })
+          (
+            # Passing NixOS assertion messages can reference absent failure details.
+            lib.filter (a: !a.assertion && lib.hasPrefix "vpsadmin.varnish.bind." a.message) c.assertions
+          );
+      service =
+        if c.services.vinyl-cache.enable then c.systemd.services.vinyl-cache.serviceConfig else null;
+      enableConfigCheck = c.services.vinyl-cache.enableConfigCheck;
     };
   ssl = {
     sslCertificate = "/fixture/cert.pem";
@@ -185,6 +207,35 @@ let
 in
 {
   inherit runtime;
+  cacheCases = {
+    defaultTcp = summarizeCache { };
+    unix = summarizeCache {
+      vpsadmin.varnish.bind = {
+        address = "/run/varnish/vpsadmin-varnish.sock";
+        mode = "0666";
+      };
+    };
+    abstract = summarizeCache {
+      vpsadmin.varnish.bind.address = "@vpsadmin-cache";
+    };
+    disabled = summarizeCache (
+      { lib, ... }: {
+        vpsadmin.varnish.enable = lib.mkForce false;
+      }
+    );
+    invalidUnixPort = summarizeCache {
+      vpsadmin.varnish.bind = {
+        address = "/run/varnish/vpsadmin-varnish.sock";
+        port = 8080;
+      };
+    };
+    invalidAbstractMode = summarizeCache {
+      vpsadmin.varnish.bind = {
+        address = "@vpsadmin-cache";
+        mode = "0666";
+      };
+    };
+  };
   cases = {
     plain = summarize { };
     addSSL = summarize (hostCase {
