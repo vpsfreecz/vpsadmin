@@ -234,10 +234,10 @@ let
     "phpunit/php-code-coverage" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "phpunit-php-code-coverage-2f122b9b48af71ad9b4448368febc26af86534c9";
+        name = "phpunit-php-code-coverage-49ea4372ef9e87b61f2ce19b22e068ec4ce7cd69";
         src = fetchurl {
-          url = "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/2f122b9b48af71ad9b4448368febc26af86534c9";
-          sha256 = "03bzbmq28v5nbdhcns9h66mbnb0mh7x7j7vcchqqfh63dp5yvyz1";
+          url = "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/49ea4372ef9e87b61f2ce19b22e068ec4ce7cd69";
+          sha256 = "195216fw9cd5rdx033vi3qla6gbfgylfadbgnk1jpliybvnchqvf";
         };
       };
     };
@@ -284,10 +284,10 @@ let
     "phpunit/phpunit" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "phpunit-phpunit-291e66a76eb39f2fb8f880d38edc30dbd7acd9a2";
+        name = "phpunit-phpunit-ede8276846c273958e0ba99365099573ddaa8a39";
         src = fetchurl {
-          url = "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/291e66a76eb39f2fb8f880d38edc30dbd7acd9a2";
-          sha256 = "1s60v1af61d5gq28gw1m3daryabzwz8iwr8rxhx1l9ylffzy58as";
+          url = "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/ede8276846c273958e0ba99365099573ddaa8a39";
+          sha256 = "0v04xlq1g4lj286r2q9bqh0a2f7h1vzdjxwpaqsimy3yxqbhwcr8";
         };
       };
     };
@@ -438,6 +438,16 @@ let
         src = fetchurl {
           url = "https://api.github.com/repos/sebastianbergmann/version/zipball/08e41d0c7e146bfc8cef7e63989b1294453a6d6a";
           sha256 = "1h3d2k18al7bz0cklpn60x1vc92w5bphykncy3c41yi16fp1y22k";
+        };
+      };
+    };
+    "sebastian/version-requirement" = {
+      targetDir = "";
+      src = composerEnv.buildZipPackage {
+        name = "sebastian-version-requirement-890c5d66baec71e3b3c0b9f7fdd162122b9216aa";
+        src = fetchurl {
+          url = "https://api.github.com/repos/sebastianbergmann/version-requirement/zipball/890c5d66baec71e3b3c0b9f7fdd162122b9216aa";
+          sha256 = "1imnkifinnzdlfif971m6vqlh39rk6sigyl9l1dlg1hjg1yn55ql";
         };
       };
     };
