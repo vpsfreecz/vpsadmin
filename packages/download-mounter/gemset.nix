@@ -206,10 +206,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1jnghvdrmvbpz6zlr3x0vfrzm3h8xzgpm2416s1c9h978lw8j14a";
+      sha256 = "0pvihy9i6fh2wa2zzkd68xnjy3njwlrwg54s38s3x4rz442n3g45";
       type = "gem";
     };
-    version = "3.2026.1129";
+    version = "3.2026.1202";
   };
   minitest = {
     dependencies = [
