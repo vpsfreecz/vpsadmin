@@ -113,8 +113,33 @@ import ../make-test.nix (
           services.wait_for_service('haproxy.service')
         end
 
-        example 'varnish is running' do
-          services.wait_for_service('varnish.service')
+        example 'Vinyl Cache is running with its UNIX socket' do
+          begin
+            services.wait_for_service('vinyl-cache.service')
+            services.wait_until_succeeds(<<~SH)
+              set -eu
+              pid=$(systemctl show --value --property=MainPID vinyl-cache.service)
+              test "$pid" -gt 0
+              uid=$(awk '/^Uid:/ { print $2 }' "/proc/$pid/status")
+              gid=$(awk '/^Gid:/ { print $2 }' "/proc/$pid/status")
+              test -S /run/varnish/vpsadmin-varnish.sock
+              test "$(stat -c '%u:%g:%a' /run/varnish)" = "$uid:$gid:755"
+              test "$(stat -c '%u:%g:%a' /run/varnish/vpsadmin-varnish.sock)" = "$uid:$gid:666"
+            SH
+          rescue StandardError => error
+            begin
+              _, diagnostics = services.execute(
+                'systemctl --no-pager --full status vinyl-cache.service; ' \
+                'journalctl --no-pager -n 100 -u vinyl-cache.service; ' \
+                'stat -c "%n %F %u:%g %a" /run/vinyld /run/varnish /run/varnish/vpsadmin-varnish.sock',
+                timeout: 30,
+              )
+              puts diagnostics
+            rescue StandardError => diagnostic_error
+              warn "Vinyl Cache diagnostics failed: #{diagnostic_error.message}"
+            end
+            raise error
+          end
         end
 
         describe 'rabbitmq' do
@@ -245,7 +270,7 @@ import ../make-test.nix (
         end
 
         describe 'webui' do
-          it 'is responding through varnish/haproxy' do
+          it 'is responding through nginx/haproxy' do
             wait_until_block_succeeds(name: 'webui via proxy responds') do
               _, output = services.succeeds('curl --silent --fail-with-body http://webui.vpsadmin.test/')
               expect(output).to include('vpsAdmin')

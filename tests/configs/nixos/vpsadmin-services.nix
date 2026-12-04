@@ -276,13 +276,17 @@ in
       '';
     };
 
-    systemd.tmpfiles.rules = [
-      "d /run/varnish 0755 varnish varnish -"
-    ];
-
     systemd.services = {
       # Start the readiness deadline after the local API has initialized.
       vpsadmin-api-wait-online.after = [ "vpsadmin-api.service" ];
+
+      vinyl-cache.serviceConfig = {
+        RuntimeDirectory = lib.mkForce [
+          (lib.removePrefix "/run/" config.services.vinyl-cache.package.stateDir)
+          "varnish"
+        ];
+        RuntimeDirectoryMode = "0755";
+      };
 
       "container@mailer" = {
         after = [
