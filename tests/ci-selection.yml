@@ -528,6 +528,14 @@ select:
   - webui/composer*
   layers:
   - mock
+- id: ui-php-package
+  paths:
+  - webui/php-packages.nix
+  layers:
+  - mock
+  - wire
+  cases:
+  - services-up
 - id: php-auth
   paths:
   - webui/pages/page_login.php

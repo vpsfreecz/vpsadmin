@@ -45,6 +45,33 @@ class CiTestSelectionTest < Minitest::Test
     assert_equal ['mock-component'], result.fetch('local_checks')
   end
 
+  def test_generated_php_package_selects_its_mock_wire_and_serving_consumers
+    result = selected('webui/php-packages.nix')
+    expected = (selector.inventory.ids_for_layers(%w[mock wire]) + ['services-up']).sort
+    assert_equal 'selected', result.fetch('mode')
+    assert_equal expected, result.fetch('required_ids')
+    assert_equal ['services-up'], result.fetch('required_by_layer').fetch('backend')
+    assert_equal ['webui-protocol'], result.fetch('required_by_layer').fetch('wire')
+    rules = result.fetch('matched_rules').map { |rule| rule.fetch('rule') }
+    assert_equal ['ui-php-package'], rules
+    assert_empty result.fetch('unknown_paths')
+    assert_empty result.fetch('local_checks')
+    assert_equal 2, result.fetch('policy_version')
+  end
+
+  def test_generated_php_package_keeps_mixed_union_without_covering_undeclared_siblings
+    expected = (selector.inventory.ids_for_layers(%w[mock wire]) + ['services-up']).sort
+    result = selected('webui/php-packages.nix', 'tests/playwright/webui/specs/vps-admin-core.spec.cjs')
+    assert_equal expected, result.fetch('required_ids')
+    assert_empty result.fetch('unknown_paths')
+
+    path = 'webui/php-packages-extra.nix'
+    result = selected(path)
+    assert_equal 'error', result.fetch('mode')
+    assert_equal [path], result.fetch('unknown_paths')
+    assert_empty result.fetch('required_ids')
+  end
+
   def test_final_private_scenarios_select_exact_scripts
     %w[users-self-service users-admin vps-user-core vps-user-ops vps-admin-core
        vps-admin-ops incident-escalation misc-pages admin-cluster].each do |name|
