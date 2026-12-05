@@ -8,7 +8,6 @@ const {
   formByAction,
   gotoVpsDetail,
   submitForm,
-  waitForQueryParams,
   waitForVpsStatus,
   waitForVpsTransactionsSettled,
 } = require('../lib/pages/webui.cjs');
@@ -140,8 +139,15 @@ async function withoutDialogs(page, callback) {
 }
 
 async function runFilteredListAction(page, vpsId, action, expectedNotification, expectedStatus = null) {
-  await openAdminVpsListAround(page, vpsId);
+  await openAdminVpsListAround(page, vpsId, {
+    nodeId: fixtures.node.id,
+    locationId: fixtures.location.id,
+    environmentId: fixtures.environment.id,
+    objectState: 'active',
+    userNamespaceMapId: fixtures.user.userNamespaceMap.id,
+  });
 
+  const source = page.url();
   await withoutDialogs(page, async () => {
     await vpsListRow(page, vpsId)
       .locator(`a[href*="run=${action}"][href*="veid=${vpsId}"]`)
@@ -150,9 +156,20 @@ async function runFilteredListAction(page, vpsId, action, expectedNotification, 
     await expectNotification(page, expectedNotification);
   });
 
-  await waitForQueryParams(page, { page: 'adminvps', action: 'list' });
-  await openAdminVpsListAround(page, vpsId);
+  await expect(page).toHaveURL(source);
+  const filters = page.locator('form[name="vps-filter"]');
+  await expect(filters.locator('input[name="limit"]')).toHaveValue('1');
+  await expect(filters.locator('input[name="from_id"]')).toHaveValue(String(vpsId - 1));
+  await expect(filters.locator('input[name="user"]')).toHaveValue(String(fixtures.user.id));
+  await expect(filters.locator('select[name="node"]')).toHaveValue(String(fixtures.node.id));
+  await expect(filters.locator('select[name="location"]')).toHaveValue(String(fixtures.location.id));
+  await expect(filters.locator('select[name="environment"]')).toHaveValue(String(fixtures.environment.id));
+  await expect(filters.locator('select[name="object_state"]')).toHaveValue('active');
+  await expect(filters.locator('input[name="user_namespace_map"]')).toHaveValue(String(fixtures.user.userNamespaceMap.id));
+  await expect(listDataRows(page)).toHaveCount(1);
   await expect(vpsListRow(page, vpsId)).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL(source);
 
   await waitForVpsTransactionsSettled(page, vpsId);
   if (expectedStatus) {
@@ -246,6 +263,121 @@ test.describe.serial('VPS admin core browser coverage', () => {
     await expect(vpsListRow(page, customVpsId).locator(`a[href*="action=delete"][href*="veid=${customVpsId}"]`)).toBeVisible();
     await runFilteredListAction(page, customVpsId, 'start', 'Start of', 'running');
 
+    await openAdminVpsListAround(page, customVpsId);
+    const source = page.url();
+    const stop = vpsListRow(page, customVpsId).locator('a[href*="run=stop"]');
+    const invalid = new URL(await stop.getAttribute('href'), source);
+    invalid.searchParams.set('t', 'invalid');
+    await page.goto(invalid.href, { waitUntil: 'domcontentloaded' });
+    await expectNotification(page, 'Token invalid');
+    await page.goto(source, { waitUntil: 'domcontentloaded' });
+    await vpsListRow(page, customVpsId).locator('a[href*="run=stop"]').click();
+    await expectNotification(page, 'Unable to shut down');
+    await expect(page.locator('#perex')).toContainText('Fixture power rejection');
+    await expect(page).toHaveURL(source);
+    await expect(vpsListRow(page, customVpsId)).toBeVisible();
+    await expect(page.locator('form[name="vps-filter"] input[name="limit"]')).toHaveValue('1');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(source);
+    await expect(vpsListRow(page, customVpsId)).toBeVisible();
+
+    await logout(page, fixtures.admin.username);
+  });
+
+  test('list maintenance, migration and deletion preserve source and rejected drafts', async ({ page }) => {
+    await login(page, fixtures.admin);
+    await openAdminVpsListAround(page, savedVpsId);
+    const source = page.url();
+    const sourceTarget = new URL(source).pathname + new URL(source).search;
+    const expectSource = async () => {
+      await expect(page).toHaveURL(source);
+      await expect(page.locator('form[name="vps-filter"] input[name="limit"]')).toHaveValue('1');
+      await expect(page.locator('form[name="vps-filter"] input[name="from_id"]')).toHaveValue(String(savedVpsId - 1));
+      await expect(vpsListRow(page, savedVpsId)).toBeVisible();
+    };
+    const back = () => page.locator('#aside a').filter({ hasText: /^Back$/ });
+    const expectContext = async (form) => {
+      const target = await form.locator('input[name="return_url"]').inputValue();
+      expect(new URL(target, source).pathname + new URL(target, source).search).toBe(sourceTarget);
+      await expect(back()).toHaveAttribute('href', target);
+    };
+
+    await vpsListRow(page, savedVpsId).locator('a[href*="action=maintenance_lock"]').click();
+    let form = formByAction(page, 'action=set_maintenance_lock');
+    await expectContext(form);
+    await form.locator('input[name="reason"]').fill('List maintenance reason');
+    await submitForm(form, 'Lock');
+    await expect(page.locator('#perex')).toContainText('Fixture lock rejection');
+    await expect(form.locator('input[name="reason"]')).toHaveValue('List maintenance reason');
+    await expectContext(form);
+    await back().click();
+    await expectSource();
+    await vpsListRow(page, savedVpsId).locator('a[href*="action=maintenance_lock"]').click();
+    form = formByAction(page, 'action=set_maintenance_lock');
+    await form.locator('input[name="reason"]').fill('List maintenance reason');
+    await submitForm(form, 'Lock');
+    await expectNotification(page, 'maintenance ON');
+    await expectSource();
+    await vpsListRow(page, savedVpsId).locator('a[href*="action=set_maintenance_lock"]').click();
+    await expect(page.locator('#perex')).toContainText('Fixture unlock rejection');
+    await expectSource();
+    await vpsListRow(page, savedVpsId).locator('a[href*="action=set_maintenance_lock"]').click();
+    await expectNotification(page, 'maintenance OFF');
+    await expectSource();
+
+    await vpsListRow(page, savedVpsId).locator('a[href*="action=migrate-step-1"]').click();
+    form = page.locator('form[name="migrate-step1"]');
+    await expectContext(form);
+    await form.locator('select[name="node"]').selectOption(String(fixtures.node.id));
+    await submitForm(form, 'Next');
+    form = page.locator('form[name="migrate-step2"]');
+    await expectContext(form);
+    await form.locator('input[name="maintenance_window"]').uncheck();
+    await form.locator('textarea[name="reason"]').fill('List migration reason');
+    await submitForm(form, 'Next');
+    form = page.locator('form[name="migrate-step3"]');
+    await expectContext(form);
+    // Missing confirmation must keep the overview without a mutation.
+    await submitForm(form, 'Migrate');
+    await expectContext(form);
+    await page.locator('#aside a', { hasText: 'Back to preferences' }).click();
+    form = page.locator('form[name="migrate-step2"]');
+    await expectContext(form);
+    await expect(form.locator('textarea[name="reason"]')).toHaveValue('List migration reason');
+    await submitForm(form, 'Next');
+    form = page.locator('form[name="migrate-step3"]');
+    await form.locator('input[name="confirm"]').check();
+    await submitForm(form, 'Migrate');
+    await expect(page.locator('#perex')).toContainText('Fixture migration rejection');
+    await expectContext(form);
+    await expect(form.locator('input[name="reason"]')).toHaveValue('List migration reason');
+    await form.locator('input[name="confirm"]').check();
+    await submitForm(form, 'Migrate');
+    await expectNotification(page, 'Migration planned');
+    await expectSource();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expectSource();
+
+    await vpsListRow(page, savedVpsId).locator('a[href*="action=delete"]').click();
+    form = formByAction(page, 'action=delete2');
+    await expectContext(form);
+    // Cancellation leaves the finite delete routes untouched.
+    await back().click();
+    await expectSource();
+    await vpsListRow(page, savedVpsId).locator('a[href*="action=delete"]').click();
+    form = formByAction(page, 'action=delete2');
+    await form.locator('input[name="lazy_delete"]').uncheck();
+    await submitForm(form, 'Delete');
+    await expect(page.locator('#perex').filter({ hasText: 'Fixture deletion rejection' })).toBeVisible();
+    await expectContext(form);
+    await expect(form.locator('input[name="lazy_delete"]')).not.toBeChecked();
+    await submitForm(form, 'Delete');
+    await expectNotification(page, `Delete VPS #${savedVpsId}`);
+    await expect(page).toHaveURL(source);
+    await expect(vpsListRow(page, savedVpsId)).toHaveCount(0);
+    await expect(vpsListRow(page, customVpsId)).toBeVisible();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(source);
     await logout(page, fixtures.admin.username);
   });
 

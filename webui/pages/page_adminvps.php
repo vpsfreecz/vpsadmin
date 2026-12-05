@@ -39,11 +39,8 @@ if (isLoggedIn()) {
             redirect(vps_run_redirect_path($_GET["veid"]));
 
         } catch (\HaveAPI\Client\Exception\ActionFailed $e) {
-            $xtpl->perex_format_errors(_('Unable to shut down'), $e->getResponse());
-
-            if ($_GET['action'] == 'info') {
-                $show_info = true;
-            }
+            notify_user(_('Unable to shut down'), format_errors($e->getResponse()));
+            redirect(vps_run_redirect_path($_GET['veid']));
         }
     }
 
@@ -57,11 +54,8 @@ if (isLoggedIn()) {
             redirect(vps_run_redirect_path($_GET["veid"]));
 
         } catch (\HaveAPI\Client\Exception\ActionFailed $e) {
-            $xtpl->perex_format_errors(_('Unable to start'), $e->getResponse());
-
-            if ($_GET['action'] == 'info') {
-                $show_info = true;
-            }
+            notify_user(_('Unable to start'), format_errors($e->getResponse()));
+            redirect(vps_run_redirect_path($_GET['veid']));
         }
     }
 
@@ -77,11 +71,8 @@ if (isLoggedIn()) {
             redirect(vps_run_redirect_path($_GET["veid"]));
 
         } catch (\HaveAPI\Client\Exception\ActionFailed $e) {
-            $xtpl->perex_format_errors(_('Unable to restart'), $e->getResponse());
-
-            if ($_GET['action'] == 'info') {
-                $show_info = true;
-            }
+            notify_user(_('Unable to restart'), format_errors($e->getResponse()));
+            redirect(vps_run_redirect_path($_GET['veid']));
         }
     }
 
@@ -222,7 +213,7 @@ if (isLoggedIn()) {
                     _('Delete VPS') . ' #' . $_GET['veid'],
                     _('Deletion of VPS') . " {$_GET['veid']} " . strtolower(_('planned'))
                 );
-                redirect('?page=adminvps');
+                redirect(vps_list_return_url() ?? '?page=adminvps');
             } catch (\HaveAPI\Client\Exception\ActionFailed $e) {
                 $xtpl->perex_format_errors(_('VPS deletion failed'), $e->getResponse());
                 vps_delete_form($_GET['veid']);
@@ -655,7 +646,7 @@ if (isLoggedIn()) {
                 $api->vps->migrate($_POST['veid'], $params);
 
                 notify_user(_("Migration planned"), '');
-                redirect('?page=adminvps&action=info&veid=' . $_POST['veid']);
+                redirect(vps_list_return_url() ?? '?page=adminvps&action=info&veid=' . $_POST['veid']);
 
             } catch (\HaveAPI\Client\Exception\ActionFailed $e) {
                 $xtpl->perex_format_errors(_('Migration failed'), $e->getResponse());

@@ -565,19 +565,21 @@ function api_description_changed($api)
     $_SESSION["api_description"] = $api->getDescription();
 }
 
-function maintenance_lock_icon($type, $obj)
+function maintenance_lock_icon($type, $obj, $return_url = null)
 {
     $m_icon_on = '<img alt="' . _('Turn maintenance OFF.') . '" src="template/icons/maintenance_mode.png">';
     $m_icon_off = '<img alt="' . _('Turn maintenance ON.') . '" src="template/icons/transact_ok.png">';
 
+    $return_query = $return_url === null ? '' : '&return_url=' . urlencode($return_url);
+
     switch ($obj->maintenance_lock) {
         case 'no':
-            return '<a href="?page=cluster&action=maintenance_lock&type=' . $type . '&obj_id=' . $obj->id . '&lock=1">'
+            return '<a href="?page=cluster&action=maintenance_lock&type=' . $type . '&obj_id=' . $obj->id . '&lock=1' . $return_query . '">'
                    . $m_icon_off
                    . '</a>';
 
         case 'lock':
-            return '<a href="?page=cluster&action=set_maintenance_lock&type=' . $type . '&obj_id=' . $obj->id . '&lock=0&t=' . csrf_token() . '"
+            return '<a href="?page=cluster&action=set_maintenance_lock&type=' . $type . '&obj_id=' . $obj->id . '&lock=0' . $return_query . '&t=' . csrf_token() . '"
 			           title="' . _('Maintenance lock reason') . ': ' . htmlspecialchars($obj->maintenance_lock_reason) . '">'
                     . $m_icon_on
                     . '</a>';

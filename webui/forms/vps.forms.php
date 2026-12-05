@@ -695,6 +695,8 @@ function vps_list_form()
     global $xtpl, $api;
 
     $pagination = new \Pagination\System(null, $api->vps->list);
+    $return_url = vps_list_source_url();
+    $return_query = '&return_url=' . urlencode($return_url);
 
     if (isAdmin()) {
         $xtpl->title(_("VPS list") . ' ' . _("[Admin mode]"));
@@ -862,23 +864,23 @@ function vps_list_form()
 
 
             if (isAdmin() || $vps->maintenance_lock == 'no') {
-                $xtpl->table_td(($vps->is_running) ? '<a href="?page=adminvps&run=restart&veid=' . $vps->id . '&t=' . csrf_token() . '" ' . vps_confirm_action_onclick($vps, 'restart') . '><img src="template/icons/vps_restart.png" title="' . _("Restart") . '"/></a>' : '<img src="template/icons/vps_restart_grey.png"  title="' . _("Unable to restart") . '" />');
-                $xtpl->table_td(($vps->is_running) ? '<a href="?page=adminvps&run=stop&veid=' . $vps->id . '&t=' . csrf_token() . '" ' . vps_confirm_action_onclick($vps, _('shutdown')) . '><img src="template/icons/vps_stop.png"  title="' . h(_("Ask the VPS to shut down the system gracefully.")) . '"/></a>' : '<a href="?page=adminvps&run=start&veid=' . $vps->id . '&t=' . csrf_token() . '"><img src="template/icons/vps_start.png"  title="' . _("Start") . '"/></a>');
+                $xtpl->table_td(($vps->is_running) ? '<a href="?page=adminvps&run=restart&veid=' . $vps->id . $return_query . '&t=' . csrf_token() . '" ' . vps_confirm_action_onclick($vps, 'restart') . '><img src="template/icons/vps_restart.png" title="' . _("Restart") . '"/></a>' : '<img src="template/icons/vps_restart_grey.png"  title="' . _("Unable to restart") . '" />');
+                $xtpl->table_td(($vps->is_running) ? '<a href="?page=adminvps&run=stop&veid=' . $vps->id . $return_query . '&t=' . csrf_token() . '" ' . vps_confirm_action_onclick($vps, _('shutdown')) . '><img src="template/icons/vps_stop.png"  title="' . h(_("Ask the VPS to shut down the system gracefully.")) . '"/></a>' : '<a href="?page=adminvps&run=start&veid=' . $vps->id . $return_query . '&t=' . csrf_token() . '"><img src="template/icons/vps_start.png"  title="' . _("Start") . '"/></a>');
 
                 if (!isAdmin()) {
                     $xtpl->table_td('<a href="?page=console&veid=' . $vps->id . '&t=' . csrf_token() . '"><img src="template/icons/console.png"  title="' . _("Remote Console") . '"/></a>');
                 }
 
                 if (isAdmin()) {
-                    $xtpl->table_td(maintenance_lock_icon('vps', $vps));
+                    $xtpl->table_td(maintenance_lock_icon('vps', $vps, $return_url));
                 }
 
                 if (isAdmin()) {
-                    $xtpl->table_td('<a href="?page=adminvps&action=migrate-step-1&veid=' . $vps->id . '"><img src="template/icons/vps_migrate.png" title="' . _('Migrate') . '"></a>');
+                    $xtpl->table_td('<a href="?page=adminvps&action=migrate-step-1&veid=' . $vps->id . $return_query . '"><img src="template/icons/vps_migrate.png" title="' . _('Migrate') . '"></a>');
                 }
 
-                $deleteAction = function () use ($xtpl, $vps) {
-                    $xtpl->table_td('<a href="?page=adminvps&action=delete&veid=' . $vps->id . '"><img src="template/icons/vps_delete.png" title="' . _("Delete") . '"/></a>');
+                $deleteAction = function () use ($xtpl, $vps, $return_query) {
+                    $xtpl->table_td('<a href="?page=adminvps&action=delete&veid=' . $vps->id . $return_query . '"><img src="template/icons/vps_delete.png" title="' . _("Delete") . '"/></a>');
                 };
 
                 $cantDelete = function ($reason) use ($xtpl) {
@@ -1082,6 +1084,7 @@ function vps_owner_form_confirm($vps, $user)
 function vps_migrate_form_step1($vps_id)
 {
     global $xtpl, $api;
+    $return_url = vps_list_return_url();
 
     $vps = $api->vps->show(
         $vps_id,
@@ -1089,8 +1092,8 @@ function vps_migrate_form_step1($vps_id)
     );
 
     $xtpl->sbar_add(
-        _('Back to VPS details'),
-        '?page=adminvps&action=info&veid=' . $vps_id
+        $return_url === null ? _('Back to VPS details') : _('Back'),
+        $return_url ?? '?page=adminvps&action=info&veid=' . $vps_id
     );
 
     $xtpl->title(_("Migrate a VPS: Select node (1/3)"));
@@ -1116,6 +1119,7 @@ function vps_migrate_form_step1($vps_id)
     $xtpl->table_title(_('Choose target node'));
     $xtpl->form_create('', 'get', 'migrate-step1', false);
     $xtpl->form_set_hidden_fields([
+        'return_url' => $return_url ?? '',
         'page' => 'adminvps',
         'action' => 'migrate-step-2',
         'veid' => $vps_id,
@@ -1139,6 +1143,8 @@ function vps_migrate_form_step1($vps_id)
 function vps_migrate_form_step2($vps_id, $node_id)
 {
     global $xtpl, $api;
+    $return_url = vps_list_return_url();
+    $return_query = vps_list_return_query();
 
     $vps = $api->vps->show(
         $vps_id,
@@ -1152,8 +1158,12 @@ function vps_migrate_form_step2($vps_id, $node_id)
 
     $xtpl->sbar_add(
         _('Back to node selection'),
-        '?page=adminvps&action=migrate-step-1&veid=' . $vps_id . '&node=' . $node_id
+        '?page=adminvps&action=migrate-step-1&veid=' . $vps_id . '&node=' . $node_id . $return_query
     );
+
+    if ($return_url !== null) {
+        $xtpl->sbar_add(_('Back'), $return_url);
+    }
 
     $xtpl->title(_("Migrate a VPS: Preferences (2/3)"));
 
@@ -1183,6 +1193,7 @@ function vps_migrate_form_step2($vps_id, $node_id)
     $input = $api->vps->migrate->getParameters('input');
 
     $xtpl->form_set_hidden_fields([
+        'return_url' => $return_url ?? '',
         'page' => 'adminvps',
         'action' => 'migrate-step-3',
         'veid' => $vps_id,
@@ -1288,6 +1299,8 @@ function vps_migrate_form_step2($vps_id, $node_id)
 function vps_migrate_form_step3($vps_id, $node_id, $opts)
 {
     global $xtpl, $api;
+    $return_url = vps_list_return_url();
+    $return_query = vps_list_return_query();
 
     $vps = $api->vps->show(
         $vps_id,
@@ -1311,8 +1324,12 @@ function vps_migrate_form_step3($vps_id, $node_id, $opts)
         . '&no_start=' . $opts['no_start']
         . '&skip_start=' . $opts['skip_start']
         . '&send_mail=' . $opts['send_mail']
-        . '&reason=' . urlencode($opts['reason'])
+        . '&reason=' . urlencode($opts['reason']) . $return_query
     );
+
+    if ($return_url !== null) {
+        $xtpl->sbar_add(_('Back'), $return_url);
+    }
 
     $xtpl->title(_("Migrate a VPS: Overview (3/3)"));
 
@@ -1342,6 +1359,7 @@ function vps_migrate_form_step3($vps_id, $node_id, $opts)
     $input = $api->vps->migrate->getParameters('input');
 
     $xtpl->form_set_hidden_fields([
+        'return_url' => $return_url ?? '',
         'veid' => $vps_id,
         'node' => $node_id,
         'replace_ip_addresses' => $opts['replace_ip_addresses'],
@@ -2336,6 +2354,10 @@ function vps_delete_form($vps_id)
 {
     global $xtpl, $api;
     $vps = $api->vps->find($vps_id);
+    $return_url = vps_list_return_url();
+    if ($return_url !== null) {
+        $xtpl->sbar_add(_('Back'), $return_url);
+    }
 
     $xtpl->perex(_("Are you sure you want to delete VPS number") . ' ' . $vps->id . '?', '');
 
@@ -2345,13 +2367,14 @@ function vps_delete_form($vps_id)
     $xtpl->table_tr();
     $xtpl->form_create('?page=adminvps&section=vps&action=delete2&veid=' . $vps->id, 'post');
     $xtpl->form_csrf();
+    $xtpl->form_set_hidden_fields(['return_url' => $return_url ?? '']);
 
     if (isAdmin()) {
         $xtpl->form_add_checkbox(
             _("Lazy delete") . ':',
             'lazy_delete',
             '1',
-            true,
+            post_val_issetto('lazy_delete', '1', ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST'),
             _("Do not delete VPS immediately, but after passing of predefined time.")
         );
     }

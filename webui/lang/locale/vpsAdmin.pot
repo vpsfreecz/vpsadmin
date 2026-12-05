@@ -8022,6 +8022,18 @@ msgid "Download link cannot be found"
 msgstr ""
 
 #: pages/page_cluster.php
+msgid "Set on"
+msgstr ""
+
+#: pages/page_cluster.php
+msgid "optional"
+msgstr ""
+
+#: pages/page_cluster.php
+msgid "Lock"
+msgstr ""
+
+#: pages/page_cluster.php
 msgid "Manage Cluster"
 msgstr ""
 
@@ -8231,18 +8243,6 @@ msgstr ""
 
 #: pages/page_cluster.php
 msgid "Settings updated"
-msgstr ""
-
-#: pages/page_cluster.php
-msgid "Set on"
-msgstr ""
-
-#: pages/page_cluster.php
-msgid "optional"
-msgstr ""
-
-#: pages/page_cluster.php
-msgid "Lock"
 msgstr ""
 
 #: pages/page_cluster.php

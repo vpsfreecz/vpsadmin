@@ -45,6 +45,39 @@ if (isAdmin()) {
         return ['resource' => $r, 'label' => $label];
     }
 
+    function maintenance_lock_form()
+    {
+        global $xtpl, $api;
+
+        $return_url = $_GET['type'] === 'vps' ? vps_list_return_url() : null;
+        if ($return_url !== null) {
+            $xtpl->sbar_add(_('Back'), $return_url);
+        }
+
+        $xtpl->title("Maintenance lock");
+
+        $xtpl->table_add_category('');
+        $xtpl->table_add_category('');
+
+        $xtpl->form_create('?page=cluster&action=set_maintenance_lock&lock=1&type=' . $_GET['type'] . '&obj_id=' . $_GET['obj_id'], 'post');
+
+        $xtpl->form_set_hidden_fields(['return_url' => $return_url ?? '']);
+
+        $ret = maintenance_lock_by_type();
+
+        $xtpl->table_td(_('Set on') . ':');
+        $xtpl->table_td($ret['label']);
+        $xtpl->table_tr();
+
+        $xtpl->form_add_input(_("Reason") . ':', 'text', '30', 'reason', post_val('reason'), _('optional'));
+
+        $xtpl->form_out(_("Lock"));
+
+        if ($api->outage) {
+            outage_report_form($_GET['type'], $_GET['obj_id']);
+        }
+    }
+
     $xtpl->title(_("Manage Cluster"));
     $list_locations = false;
     $list_nodes = false;
@@ -880,26 +913,7 @@ if (isAdmin()) {
             break;
 
         case "maintenance_lock":
-            $xtpl->title("Maintenance lock");
-
-            $xtpl->table_add_category('');
-            $xtpl->table_add_category('');
-
-            $xtpl->form_create('?page=cluster&action=set_maintenance_lock&lock=1&type=' . $_GET['type'] . '&obj_id=' . $_GET['obj_id'], 'post');
-
-            $ret = maintenance_lock_by_type();
-
-            $xtpl->table_td(_('Set on') . ':');
-            $xtpl->table_td($ret['label']);
-            $xtpl->table_tr();
-
-            $xtpl->form_add_input(_("Reason") . ':', 'text', '30', 'reason', '', _('optional'));
-
-            $xtpl->form_out(_("Lock"));
-
-            if ($api->outage) {
-                outage_report_form($_GET['type'], $_GET['obj_id']);
-            }
+            maintenance_lock_form();
             break;
 
         case "set_maintenance_lock":
@@ -925,10 +939,20 @@ if (isAdmin()) {
                     $r->set_maintenance($params);
 
                     notify_user($label . ': ' . _('maintenance') . ' ' . ($_GET['lock'] ? _('ON') : _('OFF')), '');
-                    redirect('?page=cluster');
+                    redirect(($_GET['type'] === 'vps' ? vps_list_return_url() : null) ?? '?page=cluster');
 
                 } catch (\HaveAPI\Client\Exception\ActionFailed $e) {
-                    $xtpl->perex_format_errors($label . ': ' . _('maintenance') . ' FAILED to set', $e->getResponse());
+                    $return_url = $_GET['type'] === 'vps' ? vps_list_return_url() : null;
+                    $title = $label . ': ' . _('maintenance') . ' FAILED to set';
+                    if ($return_url !== null && !$_GET['lock']) {
+                        notify_user($title, format_errors($e->getResponse()));
+                        redirect($return_url);
+                    }
+
+                    $xtpl->perex_format_errors($title, $e->getResponse());
+                    if ($return_url !== null) {
+                        maintenance_lock_form();
+                    }
                 }
 
             }

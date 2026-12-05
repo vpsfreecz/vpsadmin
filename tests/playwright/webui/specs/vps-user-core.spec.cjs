@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { readFixtures } = require('../lib/fixtures.cjs');
 const { mockJourney } = require('../lib/mock-journey.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
-const { expectNotification, formByAction, gotoVpsDetail } = require('../lib/pages/webui.cjs');
+const { acceptNextDialog, expectNotification, formByAction, gotoVpsDetail, waitForVpsStatus, waitForVpsTransactionsSettled } = require('../lib/pages/webui.cjs');
 const {
   addAndRemoveRoutedIpAndHostAddress,
   bootFromTemplate,
@@ -13,7 +13,6 @@ const {
   reinstallVpsWithOptions,
   renameNetworkInterface,
   runDetailAction,
-  runListAction,
   setAdminModifications,
   setCgroupVersion,
   setDnsResolverMode,
@@ -45,6 +44,22 @@ async function switchLanguage(page, locale) {
     page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
     languageFlag(page, locale).click(),
   ]);
+}
+
+async function runMemberListAction(page, vpsId, action, notification, status) {
+  // The member list also works without action=list; retain that original URL.
+  await page.goto('/?page=adminvps&curpage=0&pagination=', { waitUntil: 'domcontentloaded' });
+  const source = page.url();
+  if (action !== 'start') await acceptNextDialog(page);
+  await vpsListRow(page, vpsId).locator(`a[href*="run=${action}"]`).click();
+  await expectNotification(page, notification);
+  await expect(page).toHaveURL(source);
+  await expect(vpsListRow(page, vpsId)).toBeVisible();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect(page).toHaveURL(source);
+  await expect(vpsListRow(page, vpsId)).toBeVisible();
+  await waitForVpsTransactionsSettled(page, vpsId);
+  await waitForVpsStatus(page, vpsId, status);
 }
 
 test.describe.serial('VPS user core browser coverage', () => {
@@ -110,8 +125,14 @@ test.describe.serial('VPS user core browser coverage', () => {
     await expect(row.locator(`a[href*="action=delete"][href*="veid=${savedVpsId}"]`)).toHaveCount(0);
     await expect(row.locator('img[title="Shut down the VPS to be able to delete it"]')).toBeVisible();
 
-    await runListAction(page, savedVpsId, 'restart', 'Restart of', 'running');
-    await runListAction(page, savedVpsId, 'stop', 'Shutdown VPS', 'stopped');
+    const source = page.url();
+    page.once('dialog', async (dialog) => dialog.dismiss());
+    await row.locator(`a[href*="run=restart"][href*="veid=${savedVpsId}"]`).click();
+    await expect(page).toHaveURL(source);
+    await expect(row).toBeVisible();
+
+    await runMemberListAction(page, savedVpsId, 'restart', 'Restart of', 'running');
+    await runMemberListAction(page, savedVpsId, 'stop', 'Shutdown VPS', 'stopped');
 
     await gotoVpsList(page);
     row = vpsListRow(page, savedVpsId);
@@ -119,7 +140,7 @@ test.describe.serial('VPS user core browser coverage', () => {
     await expect(row.locator(`a[href*="run=start"][href*="veid=${savedVpsId}"]`)).toBeVisible();
     await expect(row.locator(`a[href*="action=delete"][href*="veid=${savedVpsId}"]`)).toBeVisible();
 
-    await runListAction(page, savedVpsId, 'start', 'Start of', 'running');
+    await runMemberListAction(page, savedVpsId, 'start', 'Start of', 'running');
     await logout(page, fixtures.user.username);
   });
 

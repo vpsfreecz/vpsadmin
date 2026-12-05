@@ -1,4 +1,4 @@
-const { ok } = require('../http.cjs');
+const { ok, failure } = require('../http.cjs');
 const { vpsFrame, createStep, powerStep } = require('./vps-lifecycle.cjs');
 
 function vpsAdminCore() {
@@ -7,9 +7,36 @@ function vpsAdminCore() {
   createStep(f, 402, 'webui-admin-custom', { admin: true, start: false, diskspace: 1024, info: 'Webui admin create custom user data', userData: "#!/bin/sh\r\nprintf 'webui admin custom create\\n' > /root/webui-admin-create.txt\r\n" });
   for (const [step, id, action, force] of [
     ['list.restart', 401, 'restart', false], ['list.stop', 401, 'stop', false], ['list.start', 402, 'start', false],
+    ['list.rejected', 402, 'stop', false],
     ['detail.stop', 402, 'stop', false], ['detail.start', 402, 'start', false], ['detail.restart', 402, 'restart', false],
     ['detail.reset', 402, 'restart', true], ['detail.poweroff', 402, 'stop', true], ['detail.final-start', 402, 'start', false],
-  ]) powerStep(f, id, step, action, force);
+  ]) {
+    if (step === 'list.rejected') {
+      f.write(step, 'POST', '/v7.0/vpses/402/stop', 'vps', { force: false }, () => failure('Fixture power rejection'), { after: ['list.start'] });
+    } else powerStep(f, id, step, action, force);
+  }
+  for (const [step, lock, rejected, after] of [
+    ['lock.rejected', true, true, 'list.rejected'], ['lock', true, false, 'lock.rejected'],
+    ['unlock.rejected', false, true, 'lock'], ['unlock', false, false, 'unlock.rejected'],
+  ]) {
+    f.write(step, 'POST', '/v7.0/vpses/401/set_maintenance', 'vps', lock ? { lock, reason: 'List maintenance reason' } : { lock }, () => {
+      if (rejected) return failure(`Fixture ${lock ? 'lock' : 'unlock'} rejection`);
+      Object.assign(f.state.rows[401], { maintenance_lock: lock ? 'lock' : 'no', maintenance_lock_reason: lock ? 'List maintenance reason' : '' });
+      return ok({});
+    }, { after: [after] });
+  }
+  for (const rejected of [true, false]) {
+    f.write(rejected ? 'migrate.rejected' : 'migrate', 'POST', '/v7.0/vpses/401/migrate', 'vps', {
+      node: 13, replace_ip_addresses: false, transfer_ip_addresses: false, maintenance_window: false,
+      rsync: false, mounts_to_exports: false, cleanup_data: true, no_start: false, skip_start: false, send_mail: true,
+      reason: 'List migration reason',
+    }, () => rejected ? failure('Fixture migration rejection') : ok({}), { after: [rejected ? 'unlock' : 'migrate.rejected'] });
+    f.write(rejected ? 'delete.rejected' : 'delete', 'DELETE', '/v7.0/vpses/401', 'vps', { lazy: false }, () => {
+      if (rejected) return failure('Fixture deletion rejection');
+      f.state.rows[401].object_state = 'hard_delete';
+      return ok({});
+    }, { after: [rejected ? 'migrate' : 'delete.rejected'] });
+  }
   const update = (step, expected, effect) => f.write(step, 'PUT', '/v7.0/vpses/402', 'vps', expected, (body) => {
     effect(body, f.state.rows[402]); return ok({ vps: f.state.rows[402] }, { path_params: [402] });
   });
@@ -35,7 +62,8 @@ function vpsAdminCore() {
     return true;
   };
   const definition = f.definition();
-  definition.session.faviconMax = 3;
+  definition.session.actionsByRole.admin.vps.push('set_maintenance');
+  definition.session.faviconMax = 4;
   return definition;
 }
 

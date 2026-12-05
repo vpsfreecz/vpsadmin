@@ -130,4 +130,83 @@ final class OpenRedirectTargetsTest extends TestCase
             self::assertSame($expected, vps_run_redirect_path(101));
         }
     }
+
+    public function testExplicitVpsListContextSurvivesUnavailableReferrers(): void
+    {
+        require_once dirname(__DIR__, 2) . '/lib/functions.lib.php';
+        require_once dirname(__DIR__, 2) . '/lib/vps.lib.php';
+
+        $source = '?page=adminvps&action=list&limit=1&from_id=100&curpage=2&pagination=1'
+            . '&user=2&node=3&location=4&environment=5&object_state=active'
+            . '&user_namespace_map=6&incident_policy=stop&incident_status=reported';
+        $_POST = [];
+        $_GET = ['run' => 'start', 'return_url' => $source];
+        $_SERVER['HTTP_HOST'] = 'admin.example';
+        foreach ([null, 'https://admin.example/', 'https://admin.example/?page=adminvps&action=info&veid=101'] as $referer) {
+            $_SERVER['HTTP_REFERER'] = $referer;
+            self::assertSame($source, vps_run_redirect_path(101));
+        }
+
+        $_GET = ['return_url' => '?page=adminvps'];
+        self::assertSame('?page=adminvps', vps_list_return_url());
+        $_GET = [];
+        $_POST = ['return_url' => $source];
+        self::assertSame($source, vps_list_return_url());
+        self::assertSame('&return_url=' . urlencode($source), vps_list_return_query());
+    }
+
+    public function testVpsReturnTargetsRejectMutationsAndUnsafeInput(): void
+    {
+        require_once dirname(__DIR__, 2) . '/lib/functions.lib.php';
+        require_once dirname(__DIR__, 2) . '/lib/vps.lib.php';
+
+        $_POST = [];
+        $_SERVER['HTTP_HOST'] = 'admin.example';
+        $_SERVER['HTTP_REFERER'] = 'https://attacker.example/';
+        foreach ([
+            null, [], '', 'https://attacker.example/?page=adminvps&action=list',
+            '//attacker.example/?page=adminvps', '?page=adminvps\\evil',
+            "?page=adminvps\r\nLocation: https://attacker.example/",
+            '/logout.php?page=adminvps', '?page=cluster', '?page[]=adminvps',
+            '?page=adminvps&action[]=list', '?page=adminvps&action=delete2&veid=101',
+            '?page=adminvps&action=migrate-submit', '?page=adminvps&action=info&veid=101',
+            '?page=adminvps&action=list&run=stop', '?page=adminvps&run[]=start',
+            '?page=adminvps&t=csrf', '?page=adminvps&return_url=%3Fpage%3Dadminvps',
+        ] as $target) {
+            $_GET = ['action' => 'info', 'return_url' => $target];
+            self::assertNull(vps_list_return_url());
+            self::assertSame('?page=adminvps&action=info&veid=101', vps_run_redirect_path(101));
+        }
+
+        $_GET = [];
+        foreach ([
+            'https://admin.example/?page=adminvps&run=start&veid=101&t=old',
+            'https://admin.example/?page=adminvps&action=delete2&veid=101',
+            'https://admin.example/?page=cluster&action=set_maintenance_lock&lock=0',
+        ] as $referer) {
+            $_SERVER['HTTP_REFERER'] = $referer;
+            self::assertSame('?page=adminvps&action=list', vps_run_redirect_path(101));
+        }
+    }
+
+    public function testVpsSourceCaptureRemovesActionStateWithoutLosingListContext(): void
+    {
+        require_once dirname(__DIR__, 2) . '/lib/functions.lib.php';
+        require_once dirname(__DIR__, 2) . '/lib/vps.lib.php';
+
+        $_GET = [
+            'page' => 'adminvps', 'action' => 'delete2', 'run' => 'restart',
+            't' => 'old', 'return_url' => '?page=cluster',
+            'limit' => '1', 'from_id' => '100', 'curpage' => '2', 'pagination' => ['100', '101'],
+            'incident_policy' => 'stop', 'incident_status' => 'reported', 'user' => '2',
+        ];
+        $source = vps_list_source_url();
+        parse_str(parse_url($source, PHP_URL_QUERY), $params);
+        $expected = $_GET;
+        unset($expected['run'], $expected['t'], $expected['return_url']);
+        $expected['action'] = 'list';
+        self::assertSame($expected, $params);
+        self::assertSame($source, vps_read_return_target($source));
+    }
+
 }
