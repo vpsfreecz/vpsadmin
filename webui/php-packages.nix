@@ -62,10 +62,10 @@ let
     "guzzlehttp/psr7" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "guzzlehttp-psr7-2bd3dccf56e99cdacf74b1ad5e06a08a5a7739f2";
+        name = "guzzlehttp-psr7-efbd6638fa19e42cefbe89ed4f3467ed473991bb";
         src = fetchurl {
-          url = "https://api.github.com/repos/guzzle/psr7/zipball/2bd3dccf56e99cdacf74b1ad5e06a08a5a7739f2";
-          sha256 = "17ramgq1nnzvyim5hx291x5j0w81ilx6c7rmzaml06l5n2lyjj3p";
+          url = "https://api.github.com/repos/guzzle/psr7/zipball/efbd6638fa19e42cefbe89ed4f3467ed473991bb";
+          sha256 = "1w77frmhnzgr9kfjdwc3ijsxan4w98x7z2ar6wla3cdgk357bq6k";
         };
       };
     };
