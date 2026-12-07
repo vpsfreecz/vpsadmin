@@ -8,6 +8,7 @@ import ../../make-test.nix (
   in
   {
     name = "tx-keep-going-final-state";
+    schedulingCost = 5;
 
     description = ''
       Insert a synthetic keep-going chain into the database and verify an

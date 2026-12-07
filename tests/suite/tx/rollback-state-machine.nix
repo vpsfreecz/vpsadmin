@@ -8,6 +8,7 @@ import ../../make-test.nix (
   in
   {
     name = "tx-rollback-state-machine";
+    schedulingCost = 5;
 
     description = ''
       Insert a synthetic three-step chain into the database, force a reversible

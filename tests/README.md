@@ -112,6 +112,63 @@ is limited to the declared roles, locales and consumed actions; real API/wire
 and physical backend tests retain their separate guarantees. Preparation and
 browser speedup must be measured; unit/parser timings do not establish it.
 
+## Scheduling costs
+
+The pinned vpsAdminOS runner orders parent tests by positive integer
+`schedulingCost`, default **10**. It shuffles each exact-cost group uniformly
+once, then visits groups from highest to lowest cost. Costs are ordinal ranks;
+their ratios have no meaning. Script/example order and test coverage are
+unchanged. A focused script selection keeps its parent's rank once, without
+multiplying it by the number of scripts, examples or retries.
+
+This is a queue preference. The scheduler still admits the first parent that
+fits available resources, so a lower-cost test can run while a higher-cost one
+waits. Existing resource budgets, backfill, wakeups and the warned oversized-test
+fallback remain in effect. Use `--test-order random` to restore uniform parent
+ordering; the default is `--test-order cost-random`.
+
+Set the attribute on the whole test returned by its suite definition:
+
+```nix
+{
+  name = "my-test";
+  schedulingCost = 5;
+  # Existing machines, tags and testScript/testScripts follow.
+}
+```
+
+Use these common groups rather than a unique cost for every test. Execution
+bands guide authoring; they are not timeouts or enforced duration limits.
+
+| Cost | Typical successful whole-parent VM execution |
+| ---: | --- |
+| 1 | At most 2 minutes |
+| 5 | Over 2 through 5 minutes |
+| **10 (default)** | Over 5 through 15 minutes, or not yet measured |
+| 20 | Over 15 through 30 minutes |
+| 50 | Over 30 minutes |
+
+Review the cost when adding a test or materially changing its fixture, scripts,
+repetition count, setup or other runtime work. Use an established band when
+measured; otherwise retain 10 and note the uncertainty in ordinary change
+records. Explicitly assign 1 or 5 to known short parents when useful. Keep
+substantial equal-cost groups so their order remains varied.
+
+Use completed native `Test '<path>' successful in N seconds` results from
+representative CI runs, preferably several comparable successful full-parent
+samples. Exclude queue/resource waiting, image prebuild and workflow builds;
+do not sum parallel script/example times. Record run/job/attempt, source,
+complete selected-script coverage, runner capacity, observed execution range
+and classification rationale in ordinary review evidence. Compare a typical
+value only across comparable fixtures and runners, and retain boundary
+uncertainty. A changed fixture invalidates its old baseline; a cheap subset
+does not establish a cheap full parent.
+
+Update a rank when existing applicable evidence shows its classification has
+changed. Do not start expensive CI solely to calibrate a rank, tune from one
+failure/cold build/slow host, or add an automatic updater or duration registry.
+Never alter CPU/RAM reservations, deadlines or assertions to fit a cost group.
+
 ## VPS public keys and user data
 
 Run the standalone public-key deployment test with:

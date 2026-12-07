@@ -15,4 +15,7 @@ import ../../make-test.nix (
       "node2"
     ];
   } args
+  // {
+    schedulingCost = 5;
+  }
 )

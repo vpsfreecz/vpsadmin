@@ -12,6 +12,7 @@ import ../../make-test.nix (
   in
   {
     name = "admin-environment-defaults-propagation";
+    schedulingCost = 5;
 
     description = ''
       Update environment defaults and verify only default user config rows

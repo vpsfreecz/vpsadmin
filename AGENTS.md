@@ -28,6 +28,10 @@ full/core artifact and local reproduction guidance in the testing procedure.
 Update its explicit patterns when a new API spec does not fit an existing topic;
 keep both modes and the aggregate's expected topic names consistent.
 Do not create build IDs or upload first-party gems to a remote RubyGems repository.
+When adding or changing integration tests, review the whole-parent
+`schedulingCost` using the shared bands and successful CI evidence described in
+[Test scheduling costs](tests/README.md#scheduling-costs). Unknown costs default
+to 10; explicitly lower measured short tests when useful.
 
 
 ## Project Structure & Module Organization
