@@ -13,6 +13,7 @@ import ../../make-test.nix (
   in
   {
     name = "dns-zone-transfer-config";
+    schedulingCost = 5;
     description = ''
       Add and remove a DNS zone transfer peer, verifying generated BIND
       configuration and reload behavior.

@@ -8,6 +8,7 @@ import ../../make-test.nix (
   in
   {
     name = "tx-manual-confirmations";
+    schedulingCost = 5;
 
     description = ''
       Insert a synthetic transaction chain directly into the database and verify

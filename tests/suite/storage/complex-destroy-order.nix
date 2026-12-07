@@ -14,6 +14,7 @@ import ../../make-test.nix (
   in
   {
     name = "storage-complex-destroy-order";
+    schedulingCost = 20;
 
     description = ''
       Build a complex multi-tree remote backup topology and verify that backup

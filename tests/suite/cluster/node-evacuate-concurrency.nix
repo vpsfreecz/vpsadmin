@@ -10,6 +10,7 @@ import ../../make-test.nix (
   in
   {
     name = "node-evacuate-concurrency";
+    schedulingCost = 20;
 
     description = ''
       Evacuate a node with concurrency one and verify queued migrations are

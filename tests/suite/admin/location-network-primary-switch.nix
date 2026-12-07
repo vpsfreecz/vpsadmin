@@ -12,6 +12,7 @@ import ../../make-test.nix (
   in
   {
     name = "admin-location-network-primary-switch";
+    schedulingCost = 5;
 
     description = ''
       Switch a network primary link between locations and verify deleting the

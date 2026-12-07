@@ -12,4 +12,7 @@ import ../../make-test.nix (
     machines = import ../../machines/cluster/1-node.nix args;
     nodeMachines = [ "node" ];
   } args
+  // {
+    schedulingCost = 5;
+  }
 )

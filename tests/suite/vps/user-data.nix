@@ -387,6 +387,7 @@ import ../../make-test.nix (
   in
   {
     name = "vps-user-data";
+    schedulingCost = 50;
     description = "Verify Debian script and cloud-init user data through create and reinstall.";
     tags = [
       "ci"

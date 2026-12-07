@@ -12,6 +12,7 @@ import ../../make-test.nix (
   in
   {
     name = "admin-nodectl-refresh-and-runtime-state";
+    schedulingCost = 5;
 
     description = ''
       Verify that nodectl refresh drives runtime publication and DB updates.

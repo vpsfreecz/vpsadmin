@@ -9,6 +9,7 @@ import ../../make-test.nix (
   in
   {
     name = "tx-release-retry-resolve";
+    schedulingCost = 5;
 
     description = ''
       Exercise nodectl chain release, resolve, and retry against synthetic

@@ -11,6 +11,7 @@ import ../../make-test.nix (
   in
   {
     name = "pool-create";
+    schedulingCost = 5;
     description = ''
       Create a storage pool through the API and verify the node-side runtime
       datasets, healthcheck file, and persisted dataset properties.
