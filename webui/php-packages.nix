@@ -42,10 +42,10 @@ let
     "guzzlehttp/guzzle" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "guzzlehttp-guzzle-fb9a458ae0be20eb36c5d16fefdf3ee4e303f080";
+        name = "guzzlehttp-guzzle-12219cc5a3dbfa40f1795d1aefc8a610c2be2dc3";
         src = fetchurl {
-          url = "https://api.github.com/repos/guzzle/guzzle/zipball/fb9a458ae0be20eb36c5d16fefdf3ee4e303f080";
-          sha256 = "1xgqj99kcxs5vzl7krmqrp69r244xpwkjw398aliyi5qd4ga9lz9";
+          url = "https://api.github.com/repos/guzzle/guzzle/zipball/12219cc5a3dbfa40f1795d1aefc8a610c2be2dc3";
+          sha256 = "1xyxdwvyalkksppnzhh6xclnyyfqyrdsd34j75v8srfykylh0hyr";
         };
       };
     };
