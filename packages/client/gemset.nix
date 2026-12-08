@@ -88,10 +88,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "0wrkl7yiix268s2md1h6wh91311w95ikd8fy8m5gx589npyxc00b";
+      sha256 = "06315ss5q40233kalvl1hphah4ajvi8w1k63k4ag8fppls350mpr";
       type = "gem";
     };
-    version = "2.2.3";
+    version = "2.3.0";
   };
   haveapi-client = {
     dependencies = [
@@ -237,10 +237,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1wq1fqa52h90hynqcbwf35iydnv4fl03y4pvj0rii4qfx9npq2hw";
+      sha256 = "1hfifkv74qzzrq1m2baqhdk3wpblhs2dpcr19v918zi49npbzs1l";
       type = "gem";
     };
-    version = "2.1.0";
+    version = "2.2.0";
   };
   reline = {
     dependencies = [ "io-console" ];
