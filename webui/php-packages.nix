@@ -234,10 +234,10 @@ let
     "phpunit/php-code-coverage" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "phpunit-php-code-coverage-49ea4372ef9e87b61f2ce19b22e068ec4ce7cd69";
+        name = "phpunit-php-code-coverage-7fe35bb8f2c9ed84bd16f19860116f3be99d2054";
         src = fetchurl {
-          url = "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/49ea4372ef9e87b61f2ce19b22e068ec4ce7cd69";
-          sha256 = "195216fw9cd5rdx033vi3qla6gbfgylfadbgnk1jpliybvnchqvf";
+          url = "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/7fe35bb8f2c9ed84bd16f19860116f3be99d2054";
+          sha256 = "0ilzb0rafyscck7vj29570h96jfm113jdv9bb54ddlww6zfbc01f";
         };
       };
     };
@@ -284,10 +284,10 @@ let
     "phpunit/phpunit" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "phpunit-phpunit-ede8276846c273958e0ba99365099573ddaa8a39";
+        name = "phpunit-phpunit-5fc75256d15540c8f5d5400e0959ddda7054c582";
         src = fetchurl {
-          url = "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/ede8276846c273958e0ba99365099573ddaa8a39";
-          sha256 = "0v04xlq1g4lj286r2q9bqh0a2f7h1vzdjxwpaqsimy3yxqbhwcr8";
+          url = "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/5fc75256d15540c8f5d5400e0959ddda7054c582";
+          sha256 = "1kki5cgvqpaw2m3a1c027b2azkl5dqvsnk549acc81hq8nx0j92j";
         };
       };
     };
