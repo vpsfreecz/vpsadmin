@@ -574,6 +574,10 @@ en:
         description: Dataset the VPS resides in
       dataset_expansion:
         label: DatasetExpansion
+      dataset_id:
+        label: Dataset ID
+      dataset_name:
+        label: Dataset name
       dataset_plan:
         label: DatasetPlan
       dataset_plans:
@@ -615,6 +619,8 @@ en:
           desc:
             label: Descending
         label: Direction
+      disable_plans:
+        label: Remove selected datasets from backup plans
       diskspace:
         description: Minimally 1024, maximally 1048576, step size is 1
         label: Disk space
@@ -1435,6 +1441,8 @@ en:
           'true':
             label: 'true'
         label: Managed
+      manifest_digest:
+        label: Reviewed snapshot inventory digest
       map_mode:
         choices:
           native:
@@ -2819,6 +2827,10 @@ en:
       snapshot_download_no_common_source: snapshots do not have a common available
         source for incremental download
       snapshot_download_unavailable: snapshot is not available for download
+      snapshot_removal_rejected: Snapshot removal is unavailable for this dataset.
+        Check its state and request a new preview.
+      snapshot_removal_stale_preview: The snapshot inventory has changed. Request
+        a new preview and confirm it again.
       vps_already_marked_for_deletion: This VPS is already marked for deletion.
     incident_reports:
       notices:
@@ -2857,10 +2869,14 @@ en:
             label: Period start (inclusive)
           limit:
             label: Rows per page
+          manifest_digest:
+            label: Snapshot inventory digest
           next_offset:
             label: Next offset
           offset:
             label: Rows to skip
+          plans_to_disable:
+            label: Backup plan assignments to remove
           read_at:
             description: Time when this request read the current settings and outcomes.
             label: Current facts read at
@@ -2950,18 +2966,38 @@ en:
             input:
               dataset:
                 label: Parent dataset
+            output:
+              id:
+                label: Id
+          find_by_name:
+            output:
+              id:
+                label: Id
           index:
             input:
               dataset:
                 label: Subtree
+            output:
+              id:
+                label: Id
+          preview_snapshot_removal:
+            output:
+              id:
+                label: Snapshot ID
+          show:
+            output:
+              id:
+                label: Id
         attributes:
           cleanup_data:
             description: Remove dataset from the source pool
             label: Cleanup data
+          created_at:
+            label: Created at
           environment:
             description: The environment in which the dataset is
-          id:
-            label: Id
+          label:
+            label: Label
           name:
             label: Name
           send_mail:
@@ -5185,6 +5221,7 @@ en:
           inherit: Inherit dataset properties
           migrate: Migrate
           remove_download: Remove
+          remove_snapshots: Remove snapshots
           rollback: Rollback
           rotate: Rotate
           send: Send

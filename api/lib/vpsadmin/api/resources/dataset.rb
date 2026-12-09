@@ -500,6 +500,88 @@ module VpsAdmin::API::Resources
       end
     end
 
+    class PreviewSnapshotRemoval < HaveAPI::Action
+      desc 'Preview removal of dataset snapshots and backups'
+      route '{%{resource}_id}/preview_snapshot_removal'
+      http_method :post
+
+      input do
+        bool :recursive, default: false, fill: true, label: 'Include subdatasets'
+        bool :disable_plans, default: true, fill: true, label: 'Remove selected datasets from backup plans'
+      end
+
+      output(:hash_list, namespace: :snapshots) do
+        integer :id, label: 'Snapshot ID'
+        integer :dataset_id, label: 'Dataset ID'
+        string :dataset_name, label: 'Dataset name'
+        datetime :created_at, nullable: true, label: 'Created at'
+        string :label, nullable: true, label: 'Label'
+      end
+
+      meta(:global) do
+        output do
+          string :manifest_digest, label: 'Snapshot inventory digest'
+          integer :plans_to_disable, label: 'Backup plan assignments to remove'
+        end
+      end
+
+      authorize { |user| allow if user.role == :admin }
+
+      def exec
+        preview = VpsAdmin::API::Operations::Dataset::RemoveSnapshots.new.preview(::Dataset.find(path_params['dataset_id']), **input)
+        set_meta(preview.slice(:manifest_digest, :plans_to_disable))
+        preview.fetch(:snapshots)
+      rescue VpsAdmin::API::Operations::Dataset::DisableBackups::Rejected, ::ResourceLocked => e
+        warn "[vpsAdmin API] Snapshot removal preview rejected: #{e.class}: #{e.message}"
+        if e.is_a?(::ResourceLocked)
+          warn e.backtrace.join("\n")
+          error!(VpsAdmin::API::I18n.message('errors.resource_locked'), {}, http_status: 423)
+        end
+        error!(VpsAdmin::API::I18n.message('errors.snapshot_removal_rejected'))
+      rescue ::ActiveRecord::RecordNotFound => e
+        warn "[vpsAdmin API] Snapshot removal preview rejected: #{e.class}: #{e.message}"
+        warn e.backtrace.join("\n")
+        error!(VpsAdmin::API::I18n.message('errors.snapshot_removal_rejected'), {}, http_status: 404)
+      end
+    end
+
+    class RemoveSnapshots < HaveAPI::Action
+      desc 'Remove all dataset snapshots and backups'
+      route '{%{resource}_id}/remove_snapshots'
+      http_method :post
+      blocking true
+
+      input do
+        bool :recursive, default: false, fill: true, label: 'Include subdatasets'
+        bool :disable_plans, default: true, fill: true, label: 'Remove selected datasets from backup plans'
+        string :manifest_digest, required: true, label: 'Reviewed snapshot inventory digest'
+      end
+
+      authorize { |user| allow if user.role == :admin }
+
+      def exec
+        @chain, = VpsAdmin::API::Operations::Dataset::RemoveSnapshots.run(::Dataset.find(path_params['dataset_id']), **input)
+        ok!
+      rescue VpsAdmin::API::Operations::Dataset::RemoveSnapshots::StalePreview
+        error!(VpsAdmin::API::I18n.message('errors.snapshot_removal_stale_preview'), { manifest_digest: ['stale_preview'] })
+      rescue VpsAdmin::API::Operations::Dataset::DisableBackups::Rejected, ::ResourceLocked => e
+        warn "[vpsAdmin API] Snapshot removal rejected: #{e.class}: #{e.message}"
+        if e.is_a?(::ResourceLocked)
+          warn e.backtrace.join("\n")
+          error!(VpsAdmin::API::I18n.message('errors.resource_locked'), {}, http_status: 423)
+        end
+        error!(VpsAdmin::API::I18n.message('errors.snapshot_removal_rejected'))
+      rescue ::ActiveRecord::RecordNotFound => e
+        warn "[vpsAdmin API] Snapshot removal rejected: #{e.class}: #{e.message}"
+        warn e.backtrace.join("\n")
+        error!(VpsAdmin::API::I18n.message('errors.snapshot_removal_rejected'), {}, http_status: 404)
+      end
+
+      def state_id
+        @chain.id
+      end
+    end
+
     class Snapshot < HaveAPI::Resource
       route '{dataset_id}/snapshots'
       model ::Snapshot

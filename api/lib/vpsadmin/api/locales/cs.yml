@@ -576,6 +576,10 @@ cs:
         description: Dataset, ve kterém se VPS nachází
       dataset_expansion:
         label: Rozšíření datasetu
+      dataset_id:
+        label: ID datasetu
+      dataset_name:
+        label: Název datasetu
       dataset_plan:
         label: Plán datasetu
       dataset_plans:
@@ -618,6 +622,8 @@ cs:
           desc:
             label: sestupně
         label: Směr řazení
+      disable_plans:
+        label: Odebrat vybrané datasety z plánů záloh
       diskspace:
         description: Minimálně 1024, maximálně 1048576, krok je 1
         label: Diskový prostor
@@ -1436,6 +1442,8 @@ cs:
           'true':
             label: ano
         label: Spravováno
+      manifest_digest:
+        label: Otisk potvrzeného seznamu snapshotů
       map_mode:
         choices:
           native:
@@ -2822,6 +2830,10 @@ cs:
       snapshot_download_no_common_source: snapshoty nemají společný dostupný zdroj
         pro inkrementální stažení
       snapshot_download_unavailable: snapshot není dostupný ke stažení
+      snapshot_removal_rejected: Snapshoty tohoto datasetu teď nelze odstranit. Zkontroluj
+        jeho stav a načti nový náhled.
+      snapshot_removal_stale_preview: Seznam snapshotů se změnil. Načti nový náhled
+        a znovu jej potvrď.
       vps_already_marked_for_deletion: VPS už je označeno ke smazání.
     incident_reports:
       notices:
@@ -2859,10 +2871,14 @@ cs:
             label: Začátek období včetně
           limit:
             label: Řádků na stránce
+          manifest_digest:
+            label: Otisk seznamu snapshotů
           next_offset:
             label: Počet řádků před další stránkou
           offset:
             label: Počet vynechaných řádků
+          plans_to_disable:
+            label: Přiřazení k plánům záloh k odebrání
           read_at:
             description: Čas, kdy tento požadavek načetl aktuální nastavení a výsledky.
             label: Čas načtení aktuálních údajů
@@ -2951,18 +2967,38 @@ cs:
             input:
               dataset:
                 label: Rodičovský dataset
+            output:
+              id:
+                label: ID
+          find_by_name:
+            output:
+              id:
+                label: ID
           index:
             input:
               dataset:
                 label: Podstrom
+            output:
+              id:
+                label: ID
+          preview_snapshot_removal:
+            output:
+              id:
+                label: ID snapshotu
+          show:
+            output:
+              id:
+                label: ID
         attributes:
           cleanup_data:
             description: Odebrat dataset ze zdrojového poolu
             label: Vyčistit data
+          created_at:
+            label: Vytvořeno
           environment:
             description: Prostředí, ve kterém je dataset
-          id:
-            label: ID
+          label:
+            label: Popisek
           name:
             label: Název
           send_mail:
@@ -5190,6 +5226,7 @@ cs:
           inherit: Zdědění vlastností datasetu
           migrate: Migrace
           remove_download: Odebrání stažení
+          remove_snapshots: Smazání snapshotů
           rollback: Rollback
           rotate: Rotace
           send: Odeslání
