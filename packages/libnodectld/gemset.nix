@@ -263,10 +263,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1ngnmjc7vc4k06dyapgid2gxc4si6yr092sidfps6r3v49ibnc7b";
+      sha256 = "1g2h17q3qv2dp43z5iz3axgsfvkhnpgks5j0wdpipl4zczmc2whr";
       type = "gem";
     };
-    version = "0.6.8";
+    version = "0.6.9";
   };
   net-pop = {
     dependencies = [ "net-protocol" ];
@@ -431,10 +431,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "044aqjaj59wllhz6xjhli5ncivp0imvmq8xbgwslxpzpd9977115";
+      sha256 = "060nyfw48r356h804l27l4idallm5qmjj0ayfa3f7ggnrh76ckxm";
       type = "gem";
     };
-    version = "3.4.6";
+    version = "3.4.7";
   };
   ruby-progressbar = {
     groups = [ "default" ];
