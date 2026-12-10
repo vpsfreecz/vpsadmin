@@ -148,6 +148,7 @@ select:
   - storage/dataset-migrate-same-node
   - storage/dataset-migrate-same-node-with-exports
   - storage/dataset-migrate-with-exports
+  - storage/dataset-snapshot-removal
   - storage/group-snapshot
   - storage/history-divergence-new-tree
   - storage/repeated-rollback-branching
@@ -918,6 +919,30 @@ select:
   - storage-destroy
   - storage-destroy-complex
   - vps-delete
+- id: dataset-snapshot-removal-fixture
+  paths:
+  - tests/suite/storage/dataset-snapshot-removal-common.nix
+  cases:
+  - storage/dataset-snapshot-removal
+- id: dataset-snapshot-removal
+  paths:
+  - api/lib/vpsadmin/api/operations/dataset/remove_snapshots.rb
+  - api/lib/vpsadmin/api/operations/dataset/snapshot_removal_manifest.rb
+  - api/lib/vpsadmin/api/operations/dataset/snapshot_removal_order.rb
+  - api/models/transaction_chains/dataset/remove_snapshots.rb
+  - api/models/transaction_chains/snapshot_in_pool/destroy.rb
+  cases:
+  - storage/dataset-snapshot-removal
+  operations:
+  - storage-destroy
+  - backup
+  - history
+  - download
+- id: ui-snapshot-removal
+  paths:
+  - webui/lib/dataset_snapshot_removal.lib.php
+  cases:
+  - webui#storage-backup-export
 - id: dataset-shared
   paths:
   - api/models/dataset.rb
