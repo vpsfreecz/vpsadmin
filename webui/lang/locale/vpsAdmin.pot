@@ -9536,6 +9536,22 @@ msgid "vpsAdmin team"
 msgstr ""
 
 #: public/index.php
+msgid "Theme"
+msgstr ""
+
+#: public/index.php
+msgid "Automatic theme"
+msgstr ""
+
+#: public/index.php
+msgid "Light theme"
+msgstr ""
+
+#: public/index.php
+msgid "Dark theme"
+msgstr ""
+
+#: public/index.php
 msgid "Maintenance mode"
 msgstr ""
 
