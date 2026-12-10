@@ -23,7 +23,7 @@ class CiTestSelector
     def to_h = data
   end
 
-  LOCAL_CHECKS = %w[selector inventory workflow mock-component].freeze
+  LOCAL_CHECKS = %w[selector inventory workflow mock-component http-log-protection].freeze
 
   FNMATCH_FLAGS = File::FNM_PATHNAME | File::FNM_DOTMATCH
 

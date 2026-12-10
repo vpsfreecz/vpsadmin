@@ -238,6 +238,12 @@ in
   };
   cases = {
     plain = summarize { };
+    workerProcesses = summarize {
+      services.nginx = {
+        workerProcesses = 2;
+        appendConfig = "worker_rlimit_nofile 2048;";
+      };
+    };
     addSSL = summarize (hostCase {
       addSSL = true;
     });

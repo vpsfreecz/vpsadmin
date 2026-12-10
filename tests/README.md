@@ -56,6 +56,22 @@ printf '%s\n' webui/pages/page_login.php | \
 ./test-runner.sh --help
 ```
 
+The standalone HTTP logging and cache fixtures run through a named Nix check:
+
+```sh
+nix build --print-build-logs .#checks.x86_64-linux.oauth-client-log-protection
+```
+
+The check uses the pinned NixOS 26.11 `nixpkgsModuleChecks` test input, separately
+from the production `nixpkgs` input. One isolated build runs the module
+assertions, native nginx privacy/TLS checks and native Vinyl metrics/OAuth checks.
+It starts no service VM and does not exercise installed PHP or application login.
+CI requires the `http-log-protection` local check when its fixture files or
+owning modules change. Those modules retain their existing native integration
+selections. The check's identity, build log and compact results accompany the
+selection artifact. Inspect failures through the normal Nix logs; use
+`--keep-failed` to retain a failed build directory.
+
 The browser fixture data is generated from current source, not committed
 snapshots. `./test-runner.sh test 'webui#*'` prepares it automatically. For local
 component checks, build the same output used by CI and the fixture VM:
@@ -312,11 +328,12 @@ policy requires them. The integration workflow neither invokes these workflows
 nor imports their results. API full/core topics and their internal aggregate
 keep their existing guarantees.
 
-Selection records local prerequisites from `selector`, `inventory`, `workflow`
-and `mock-component`. The select job runs the selected checks; `mock-component`
-uses the current prepared suite and its three Node test files. Final integration
-qualification requires successful selection and complete native results for
-every required test. It does not certify the independent component workflows.
+Selection records local prerequisites from `selector`, `inventory`, `workflow`,
+`mock-component` and `http-log-protection`. The select job runs the selected
+checks; `mock-component` uses the current prepared suite and its three Node test
+files. Final integration qualification requires successful selection and complete
+native results for every required test. It does not certify the independent
+component workflows.
 Changes confined to component specs skip native integration, except for API
 spec helpers and support files consumed by preparation, which still select
 mocks. Shared runtime inputs and mixed changes keep their integration

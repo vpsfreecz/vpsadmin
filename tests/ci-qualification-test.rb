@@ -70,6 +70,16 @@ class CiQualificationTest < Minitest::Test
                                    runner_outcome: 'success', runner_exit: 0, local_checks: 'success').fetch('qualified')
   end
 
+  def test_http_fixture_local_check_is_required_even_without_native_cases
+    proof = receipt(mode: 'skip', required: []).merge('local_checks' => ['http-log-protection'])
+    [nil, 'skipped', 'cancelled', 'failure'].each do |outcome|
+      refute CiQualification.account(proof, [], runner_outcome: 'success', runner_exit: 0,
+                                                local_checks: outcome).fetch('qualified')
+    end
+    assert CiQualification.account(proof, [], runner_outcome: 'success', runner_exit: 0,
+                                              local_checks: 'success').fetch('qualified')
+  end
+
   def test_local_check_declarations_are_finite_unique_and_required
     [nil, ['api-specs'], %w[selector selector]].each do |checks|
       value = selection.merge('local_checks' => checks)

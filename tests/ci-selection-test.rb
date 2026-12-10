@@ -34,6 +34,66 @@ class CiTestSelectionTest < Minitest::Test
                  selected('webui/lib/dataset_snapshot_removal.lib.php').fetch('required_ids')
   end
 
+  def test_http_fixture_files_require_their_local_check_without_native_cases
+    %w[module.nix module_test.py nginx.py varnish.vtc check.nix].each do |name|
+      result = selected("tests/oauth-client-log-protection/#{name}")
+      assert_equal 'skip', result.fetch('mode'), name
+      assert_equal ['http-log-protection'], result.fetch('local_checks'), name
+      assert_empty result.fetch('required_ids'), name
+      assert_empty result.fetch('unknown_paths'), name
+    end
+    result = selected('tests/oauth-client-log-protection/unmapped.py')
+    assert_equal 'error', result.fetch('mode')
+    assert_equal ['tests/oauth-client-log-protection/unmapped.py'], result.fetch('unknown_paths')
+  end
+
+  def test_http_module_owners_keep_their_existing_native_consumers
+    expected = selected('nixos/modules/vpsadmin/main.nix').fetch('required_ids')
+    %w[flake.nix flake.lock nixos/modules/module-list.nix nixos/modules/nixos-modules.nix
+       nixos/modules/vpsadmin/frontend.nix nixos/modules/vpsadmin/nginx-privacy.nix
+       nixos/modules/vpsadmin/nixos.nix
+       nixos/modules/vpsadmin/webui.nix nixos/modules/vpsadmin/haproxy.nix
+       nixos/modules/vpsadmin/varnish.nix].each do |path|
+      result = selected(path)
+      assert_equal expected, result.fetch('required_ids'), path
+      assert_includes result.fetch('local_checks'), 'http-log-protection', path
+    end
+  end
+
+  def test_http_fixture_mixed_changes_preserve_native_union_and_deferred_cases
+    paths = %w[docs/http-log-protection.md nixos/modules/vpsadmin/varnish.nix
+               tests/configs/nixos/vpsadmin-services.nix tests/suite/services-up.nix]
+    expected = selected(*paths)
+    result = selected(*paths, 'tests/oauth-client-log-protection/module.nix',
+                      'tests/oauth-client-log-protection/module_test.py',
+                      'tests/oauth-client-log-protection/varnish.vtc')
+    assert_equal 'selected', result.fetch('mode')
+    assert_equal expected.fetch('required_ids'), result.fetch('required_ids')
+    assert_equal expected.fetch('deferred_ids'), result.fetch('deferred_ids')
+    assert_equal({ 'backend' => 4, 'mock' => 19, 'wire' => 1 },
+                 result.fetch('required_by_layer').transform_values(&:length))
+    assert_equal %w[http-log-protection inventory], result.fetch('local_checks')
+    assert_empty result.fetch('unknown_paths')
+    assert_equal 2, result.fetch('policy_version')
+  end
+
+  def test_supported_services_context_keeps_automatic_runtime_coverage
+    paths = %w[flake.nix nixos/modules/vpsadmin/varnish.nix
+               tests/configs/nixos/vpsadmin-services.nix tests/suite/services-up.nix]
+    paths.each do |path|
+      result = selected(path)
+      assert_equal 1, result.fetch('required_ids').count('services-up'), path
+      refute_includes result.fetch('deferred_ids'), 'services-up', path
+    end
+
+    result = selected(*paths, 'api/lib/vpsadmin/api/operations/dataset/snapshot_removal_manifest.rb')
+    assert_includes result.fetch('local_checks'), 'http-log-protection'
+    assert_includes result.fetch('required_ids'), 'storage/dataset-snapshot-removal'
+    assert_equal 1, result.fetch('required_ids').count('services-up')
+    refute_includes result.fetch('deferred_ids'), 'services-up'
+    assert_equal 2, result.fetch('policy_version')
+  end
+
   def test_private_helper_selects_its_only_consumer
     result = selected('tests/playwright/webui/lib/pages/security-advisory.cjs')
     assert_equal ['webui#security-advisories'], result.fetch('required_ids')
@@ -384,7 +444,7 @@ class CiTestSelectionTest < Minitest::Test
       result = selector.select([], mode:).to_h
       assert_equal selector.inventory.ids, result.fetch('required_ids')
       assert_empty result.fetch('deferred_ids')
-      assert_equal %w[inventory mock-component selector workflow], result.fetch('local_checks')
+      assert_equal %w[http-log-protection inventory mock-component selector workflow], result.fetch('local_checks')
       %w[storage/dataset-migrate-with-exports vps/migrate-with-descendants vps/migrate-interrupted-rsync].each do |id|
         assert_includes result.fetch('required_ids'), id
       end

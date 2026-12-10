@@ -89,6 +89,22 @@
         "type": "github"
       }
     },
+    "nixpkgsModuleChecks": {
+      "locked": {
+        "lastModified": 1796208495,
+        "narHash": "sha256-G8xrdE/SekvMGFcFUBT6yRhWtfuewfq9tCb70HiSy3k=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "ddb397fda8b255035d717e1d2b9170f57a8edfc7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "ddb397fda8b255035d717e1d2b9170f57a8edfc7",
+        "type": "github"
+      }
+    },
     "nixpkgsUnstable": {
       "locked": {
         "lastModified": 1796087880,
@@ -127,6 +143,7 @@
           "vpsadminos",
           "nixpkgs"
         ],
+        "nixpkgsModuleChecks": "nixpkgsModuleChecks",
         "vpsadminos": "vpsadminos"
       }
     },

@@ -3,11 +3,17 @@
 
 import json
 from pathlib import Path
+import re
 import shlex
 import sys
 
 
+def worker_directives(config):
+    return re.findall(r"^\s*worker_processes\s+([^;]+);", config, re.MULTILINE)
+
+
 values = json.loads(Path(sys.argv[1]).read_text())
+assert worker_directives(values["legacyNginxConfig"]) == ["auto"]
 cache_cases = values["cacheCases"]
 for name in ("defaultTcp", "unix", "abstract"):
     case = cache_cases[name]
@@ -35,6 +41,7 @@ cases = values["cases"]
 plain = cases["plain"]
 assert all(values["invalid"].values()), values["invalid"]
 for name, case in cases.items():
+    assert worker_directives(case["nginxConfig"]) == ["2" if name == "workerProcesses" else "auto"], name
     hosts = case["hosts"]
     api = hosts["api.test"]
     assert list(hosts) == list(plain["hosts"]), name
@@ -83,6 +90,8 @@ for mode, ssl in (("httpOnlyList", False), ("tlsOnlyList", True)):
 assert 'set $vpsadmin_redirect_scheme "";' in cases["sharedHttpAcme"]["hosts"]["api.test"]["extraConfig"]
 assert 'set $vpsadmin_redirect_scheme "";' not in cases["dnsAcme"]["hosts"]["api.test"]["extraConfig"]
 runtime = values["runtime"]
+assert worker_directives(runtime["nginxConfig"]) == ["auto"]
+assert cases["workerProcesses"]["nginxConfig"].count("worker_rlimit_nofile 2048;") == 1
 for host in ("api.test", "auth.test", "webui.test", "php.test", "maintenance.test"):
     assert runtime["nginxConfig"].count("server_name " + host + " ") == 1, host
 assert runtime["nginxConfig"].count('set $vpsadmin_redirect_scheme "";') == 1

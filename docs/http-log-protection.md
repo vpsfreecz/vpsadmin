@@ -100,9 +100,16 @@ Varnish 8.
 
 The parameterized module and native cache checks live in
 [`tests/oauth-client-log-protection`](../tests/oauth-client-log-protection).
-Evaluate `module.nix` with a NixOS 26.11 flake, then pass its JSON to
-`module_test.py`. The JSON field `runtime.varnishVcl` contains the generated
-product VCL, and `runtime.vinylTest` selects the matching `vinyltest` executable.
-The `varnish.vtc` fixture retains metrics hit/miss/TTL and uncached OAuth wire-value
-checks with the current `vtest` and `vinyl` commands. Run these with the selected
-package set. CI using the default root input does not validate this context.
+Run the complete module, nginx and Vinyl composition with
+`nix build --print-build-logs .#checks.x86_64-linux.oauth-client-log-protection`.
+The check uses the production input only to render and verify the legacy
+`worker_processes` directive. A dedicated, pinned NixOS 26.11 input supplies the
+current module JSON and the native nginx/Vinyl test environment; the production
+root input is unchanged. The JSON field `runtime.varnishVcl` contains the
+generated product VCL, and `runtime.vinylTest` selects the matching `vinyltest`
+executable. The `varnish.vtc` fixture retains metrics hit/miss/TTL and uncached
+OAuth wire-value checks with the current `vtest` and `vinyl` commands.
+
+CI runs the named check as the `http-log-protection` local prerequisite when the
+fixtures or their owning modules change. Coverage excludes installed PHP and
+application login.

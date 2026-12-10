@@ -124,6 +124,27 @@ jobs:
               nix shell --inputs-from . nixpkgs#nodejs -c node --test "$prepared_suite/lib/mock-api.test.cjs" \
                 "$prepared_suite/lib/mock-session.test.cjs" "$prepared_suite/lib/mock-auth.test.cjs"
           fi
+          if [[ "$REQUIRED_CHECKS" == *"http-log-protection"* ]]; then
+            evidence="$RUNNER_TEMP/ci-selection/http-log-protection"
+            mkdir -p "$evidence"
+            nix eval --no-write-lock-file --no-update-lock-file \
+              --option allow-import-from-derivation false --json \
+              .#checks.x86_64-linux.oauth-client-log-protection \
+              --apply 'check: { derivation = check.drvPath; output = check.outPath; nixpkgsRevision = check.nixpkgsRevision; }' \
+              > "$evidence/identity.json" 2> "$evidence/evaluate.log"
+            nix build --keep-failed --print-build-logs --no-link --print-out-paths \
+              --no-write-lock-file --no-update-lock-file \
+              --option allow-import-from-derivation false \
+              .#checks.x86_64-linux.oauth-client-log-protection \
+              > "$evidence/output.txt" 2> "$evidence/build.log" || {
+                cat "$evidence/build.log" >&2
+                exit 1
+              }
+            check_out="$(cat "$evidence/output.txt")"
+            cp "$check_out/module-result.json" "$evidence/module-result.json"
+            cp "$check_out/nginx/result.json" "$evidence/nginx-result.json"
+            cp "$check_out/vinyl-result.txt" "$evidence/vinyl-result.txt"
+          fi
       - name: Preserve selection and diagnostics
         id: upload-selection
         if: always()

@@ -4,6 +4,7 @@
   inputs = {
     vpsadminos.url = "github:vpsfreecz/vpsadminos/staging";
     nixpkgs.follows = "vpsadminos/nixpkgs";
+    nixpkgsModuleChecks.url = "github:NixOS/nixpkgs/ddb397fda8b255035d717e1d2b9170f57a8edfc7";
   };
 
   outputs =
@@ -11,10 +12,24 @@
       self,
       vpsadminos,
       nixpkgs,
+      nixpkgsModuleChecks,
     }:
     let
       supportedSystems = [ "x86_64-linux" ];
       forAllSystems = nixpkgs.lib.genAttrs supportedSystems;
+      mkPublicTests =
+        constructor: system:
+        let
+          args = {
+            inherit system;
+            testsRoot = ./tests;
+          };
+          ordinary = constructor (args // { pkgsPath = nixpkgs.outPath; });
+          moduleChecks = constructor (args // { pkgsPath = nixpkgsModuleChecks.outPath; });
+        in
+        assert ordinary ? services-up;
+        assert moduleChecks ? services-up;
+        ordinary // { services-up = moduleChecks.services-up; };
       flakeDirty = !(self ? rev) && self ? dirtyRev;
       flakeRevision =
         if self ? rev then
@@ -143,23 +158,9 @@
         default = composedOverlay;
       };
 
-      tests = forAllSystems (
-        system:
-        vpsadminos.lib.testFramework.mkTests {
-          inherit system;
-          pkgsPath = nixpkgs.outPath;
-          testsRoot = ./tests;
-        }
-      );
+      tests = forAllSystems (mkPublicTests vpsadminos.lib.testFramework.mkTests);
 
-      testsMeta = forAllSystems (
-        system:
-        vpsadminos.lib.testFramework.mkTestsMeta {
-          inherit system;
-          pkgsPath = nixpkgs.outPath;
-          testsRoot = ./tests;
-        }
-      );
+      testsMeta = forAllSystems (mkPublicTests vpsadminos.lib.testFramework.mkTestsMeta);
 
       apps = forAllSystems (system: {
         notification-template-check = {
@@ -277,6 +278,12 @@
               system
               ;
             source = self.outPath;
+          };
+
+          oauth-client-log-protection = import ./tests/oauth-client-log-protection/check.nix {
+            nixpkgs = nixpkgsModuleChecks;
+            productionNixpkgs = nixpkgs;
+            inherit system;
           };
 
           effective-notification-templates = pkgs.runCommand "effective-notification-templates" { } ''

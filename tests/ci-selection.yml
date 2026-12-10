@@ -35,6 +35,15 @@ skip:
 - ".github/workflows/rubocop.yml"
 - ".github/workflows/i18n-health.yml"
 select:
+- id: http-log-protection
+  paths:
+  - tests/oauth-client-log-protection/module.nix
+  - tests/oauth-client-log-protection/module_test.py
+  - tests/oauth-client-log-protection/nginx.py
+  - tests/oauth-client-log-protection/varnish.vtc
+  - tests/oauth-client-log-protection/check.nix
+  checks:
+  - http-log-protection
 - id: qualification-policy
   paths:
   - ".github/workflows/ci.yml"
@@ -1520,6 +1529,17 @@ skip_except:
 - api/spec/spec_helper.rb
 - api/spec/support/**/*.rb
 check_paths:
+  http-log-protection:
+  - flake.nix
+  - flake.lock
+  - nixos/modules/nixos-modules.nix
+  - nixos/modules/module-list.nix
+  - nixos/modules/vpsadmin/frontend.nix
+  - nixos/modules/vpsadmin/nginx-privacy.nix
+  - nixos/modules/vpsadmin/nixos.nix
+  - nixos/modules/vpsadmin/webui.nix
+  - nixos/modules/vpsadmin/haproxy.nix
+  - nixos/modules/vpsadmin/varnish.nix
   mock-component:
   - api/lib/vpsadmin/api/authentication/oauth2_config.rb
   - api/lib/vpsadmin/api/authentication/oauth2_authorize.erb
