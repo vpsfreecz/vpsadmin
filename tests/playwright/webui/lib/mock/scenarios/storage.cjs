@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { createHash } = require('node:crypto');
 const { accounts, apiUser } = require('../accounts.cjs');
 const { ok, failure, resourceRow } = require('../http.cjs');
 
@@ -105,15 +106,15 @@ function storage() {
   // No wildcard resources: loops below declare only the finite fixture IDs.
   const routes = [];
   routes.push({ id: 'storage.preference.languages', method: 'GET', path: '/v7.0/languages', query: {},
-    headers: { authorization: 'Bearer fixture-access-1' }, min: 4, max: 4,
+    headers: { authorization: 'Bearer fixture-access-1' }, min: 10, max: 10,
     response: { json: ok({ languages }, { total_count: languages.length }) } });
   routes.push({ id: 'storage.bootstrap.member-languages', method: 'GET', path: '/v7.0/languages', query: {},
     headers: { authorization: 'Bearer fixture-access-2' }, min: 2, max: 2,
     response: { json: ok({ languages }, { total_count: languages.length }) } });
   routes.push({ id: 'storage.preference.admin', method: 'GET', path: '/v7.0/users/1', query: {},
-    headers: { authorization: 'Bearer fixture-access-1' }, min: 3, max: 3,
+    headers: { authorization: 'Bearer fixture-access-1' }, min: 8, max: 8,
     response: () => ({ json: ok({ user: admin }, { path_params: [admin.id] }) }) });
-  for (const [index, languageId] of [1, 2, 1].entries()) {
+  for (const [index, languageId] of [1, 2, 1, 1, 2, 1, 2, 1].entries()) {
     routes.push({ id: `storage.preference.language-${index}`, method: 'PUT', path: '/v7.0/users/1', query: {},
       headers: { authorization: 'Bearer fixture-access-1' }, body: { user: { language: languageId } }, min: 1, max: 1,
       after: index ? [`storage.preference.language-${index - 1}`] : [], response: () => {
@@ -141,7 +142,7 @@ function storage() {
   read('datasets.all', '/v7.0/datasets', {}, { datasets: datasetRows }, { max: 2 });
   read('datasets.primary', '/v7.0/datasets', { 'dataset[role]': 'primary' }, { datasets: primaryRows }, { max: 4 });
   for (const row of datasetRows) {
-    read(`dataset.${row.id}`, `/v7.0/datasets/${row.id}`, {}, { dataset: row }, { min: [102, 103, 104, 105, 106, 107, 108, 109, 201, 204].includes(row.id) ? 1 : 0, headers: eitherHeader });
+    read(`dataset.${row.id}`, `/v7.0/datasets/${row.id}`, {}, { dataset: row }, { min: [102, 103, 104, 105, 106, 107, 108, 109, 201, 204].includes(row.id) ? 1 : 0, headers: eitherHeader, max: row.id === 102 ? 19 : 16 });
   }
   for (const row of primaryRows) {
     read(`snapshots.${row.id}`, `/v7.0/datasets/${row.id}/snapshots`, { '_meta[includes]': 'mount' },
@@ -179,8 +180,32 @@ function storage() {
     return {};
   }, ['storage.read.download.destroy']);
 
+  read('dataset.removal-plans', '/v7.0/datasets/102/plans', {}, { plans: [] },
+    { headers: { authorization: 'Bearer fixture-access-1' }, min: 8, max: 8 });
+  // The actual PHP client sends typed options. Preview is a read-only receipt,
+  // separate from the storage effect journal; final removal is forbidden here.
+  for (const recursive of [false, true]) {
+    routes.push({ id: `storage.preview.removal.${recursive ? 'recursive' : 'root'}`, method: 'POST', path: '/v7.0/datasets/102/preview_snapshot_removal', query: {},
+      headers: { authorization: 'Bearer fixture-access-1' }, body: { dataset: { recursive, disable_plans: true } },
+      min: 2, max: 2, after: [recursive ? 'storage.preview.removal.root' : 'storage.mutate.snapshot.create'], response: (_req, current) => {
+        const snapshot = current.snapshots.find((row) => row.id === 307);
+        assert.ok(snapshot, 'The earlier snapshot creation must be visible in the reviewed list');
+        const snapshots = [{ id: snapshot.id, dataset_id: 102, dataset_name: datasets.snapshot_create.name,
+          label: snapshot.label, created_at: snapshot.created_at }];
+        if (recursive) {
+          snapshots.push({ id: 308, dataset_id: 110, dataset_name: `${datasets.snapshot_create.name}/child`,
+            label: 'Child snapshot', created_at: snapshot.created_at });
+        }
+        // A finite UI receipt only; real API specs prove the private-authority digest,
+        // including selected empty datasets that are deliberately absent from rows.
+        const manifest_digest = `v3:${createHash('sha256').update(JSON.stringify({ dataset: 102, recursive, snapshots })).digest('hex')}`;
+        return { json: ok({ snapshots }, { manifest_digest, plans_to_disable: 0 }) };
+      } });
+  }
+  routes.push({ id: 'storage.mutate.removal', method: 'POST', path: '/v7.0/datasets/102/remove_snapshots',
+    body: () => true, min: 0, max: 0, response: { json: failure('Removal must not be submitted') } });
   read('dataset.plans', '/v7.0/datasets/106/plans', {}, { plans: [] }, { headers: eitherHeader, max: 8 });
-  read('environment.plans', '/v7.0/environments/1/dataset_plans', {}, { dataset_plans: [resolved({ id: 1, label: 'Fixture daily plan' }, 1, 1)] }, { headers: eitherHeader, max: 8 });
+  read('environment.plans', '/v7.0/environments/1/dataset_plans', {}, { dataset_plans: [resolved({ id: 1, label: 'Fixture daily plan' }, 1, 1)] }, { headers: eitherHeader, max: 16 });
   // The original administrator journey intentionally never submits cleanup.
   routes.push({ id: 'storage.mutate.cleanup', method: 'POST', path: (path) => /^\/v7\.0\/datasets\/(106|201)\/disable_backups$/.test(path),
     body: () => true, min: 0, max: 0, response: { json: failure('Cleanup must not be submitted') } });
@@ -287,8 +312,8 @@ function storage() {
     'vps.ssh_host_key': ['index'], 'vps.feature': ['index'], 'vps.maintenance_window': ['index'],
     user_namespace: ['show'], user_namespace_map: ['index', 'show'], 'user_namespace_map.entry': ['index'],
   };
-  return { fixtures, state, routes, session: { faviconMax: 3, identities: Object.values(identity), userRows: { 1: admin, 2: owner },
-    actionsByRole: { user: actions, admin: { ...actions, dataset: [...actions.dataset, 'disable_backups'], language: ['index', 'show'], user: ['show', 'update'] } } } };
+  return { fixtures, state, routes, session: { faviconMax: 4, identities: Object.values(identity), userRows: { 1: admin, 2: owner },
+    actionsByRole: { user: actions, admin: { ...actions, dataset: [...actions.dataset, 'disable_backups', 'preview_snapshot_removal', 'remove_snapshots'], language: ['index', 'show'], user: ['show', 'update'] } } } };
 }
 
 module.exports = { storage };

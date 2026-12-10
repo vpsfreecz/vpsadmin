@@ -429,7 +429,7 @@ test('declared favicon allowances stay finite across all twenty real scenario fa
   const allowances = {
     'admin-cluster': 13, auth: 31, 'incident-escalation': 2, jumpto: 4, 'misc-pages': 5,
     'navigation-readonly': 6, 'networking-dns-networking': 11, 'networking-dns-dns': 4,
-    'security-advisories': 18, storage: 3, 'support-pages': 8, transactions: 5, userns: 3,
+    'security-advisories': 18, storage: 4, 'support-pages': 8, transactions: 5, userns: 3,
     'users-admin': 6, 'users-self-service': 13, 'vps-admin-core': 4, 'vps-admin-ops': 6,
     'vps-lifecycle': 3, 'vps-user-core': 4, 'vps-user-ops': 2,
   };
@@ -2122,6 +2122,74 @@ test('0206 readonly role copies retain canonical rows and pre-count identity/que
   }
 });
 
+test('snapshot removal preview is admin-only, finite and cannot submit the destructive action', async () => {
+  const { storage } = require('./mock/scenarios/storage.cjs');
+  const definition = storage();
+  for (const role of ['user', 'admin']) {
+    for (const language of ['en', 'cs']) {
+      const projected = metadata({ role, language, actions: definition.session.actionsByRole[role] }).response.resources.dataset.actions;
+      for (const action of ['preview_snapshot_removal', 'remove_snapshots']) {
+        assert.equal(Object.hasOwn(projected, action), role === 'admin');
+        if (role === 'admin') assert.equal(projected[action].method, 'POST');
+      }
+      if (role === 'admin') {
+        const preview = projected.preview_snapshot_removal;
+        assert.equal(preview.output.layout, 'hash_list');
+        assert.equal(preview.output.namespace, 'snapshots');
+        assert.deepEqual(Object.keys(preview.output.parameters).sort(), ['created_at', 'dataset_id', 'dataset_name', 'id', 'label']);
+        assert.equal(preview.meta.global.output.parameters.manifest_digest.type, 'String');
+        assert.equal(preview.meta.global.output.parameters.plans_to_disable.type, 'Integer');
+      }
+    }
+  }
+  const scenario = new Scenario('storage-removal', definition);
+  const member = { authorization: 'Bearer fixture-access-2' };
+  const admin = { authorization: 'Bearer fixture-access-1' };
+  const body = { dataset: { recursive: false, disable_plans: true } };
+  const url = '/v7.0/datasets/102/preview_snapshot_removal';
+  const beforeReads = structuredClone(scenario.state);
+  // Three member snapshot forms, then four variants with two admin editor
+  // renders each; both the editor and DisableBackups form read the dataset.
+  for (let count = 0; count < 3; count++) assert.equal((await scenario.dispatch(request('GET', '/v7.0/datasets/102', undefined, member))).status, 200);
+  for (let count = 0; count < 16; count++) assert.equal((await scenario.dispatch(request('GET', '/v7.0/datasets/102', undefined, admin))).status, 200);
+  assert.equal((await scenario.dispatch(request('GET', '/v7.0/datasets/102', undefined, admin))).status, 599);
+  assert.equal(scenario.result().counts['storage.read.dataset.102'], 19);
+  assert.deepEqual(scenario.state, beforeReads);
+  assert.equal((await scenario.dispatch(request('POST', '/v7.0/datasets/102/snapshots', { snapshot: { label: 'Webui user snapshot create' } }, member))).status, 200);
+  const before = structuredClone(scenario.state);
+  for (const incoming of [
+    request('POST', url, body, member),
+    request('POST', url, { dataset: { recursive: 'false', disable_plans: true } }, admin),
+    request('POST', url + '?extra=1', body, admin),
+    request('POST', '/v7.0/datasets/102/remove_snapshots', { dataset: { ...body.dataset, manifest_digest: 'v3:' + 'a'.repeat(64) } }, admin),
+  ]) assert.equal((await scenario.dispatch(incoming)).status, 599);
+  for (const recursive of [false, false, true, true]) {
+    const reply = await scenario.dispatch(request('POST', url, { dataset: { recursive, disable_plans: true } }, admin));
+    assert.equal(reply.status, 200);
+    const preview = reply.json.response;
+    assert.match(preview._meta.manifest_digest, /^v3:[a-f0-9]{64}$/);
+    assert.equal(preview._meta.plans_to_disable, 0);
+    assert.equal(preview.snapshots.length, recursive ? 2 : 1);
+    assert.deepEqual(Object.keys(preview.snapshots[0]).sort(), ['created_at', 'dataset_id', 'dataset_name', 'id', 'label']);
+    assert.equal(preview.snapshots[0].id, 307);
+    assert.equal(preview.snapshots[0].dataset_name, 'fixture-snapshot-create');
+    assert.equal(preview.snapshots[0].label, 'Webui user snapshot create');
+    if (recursive) {
+      assert.equal(preview.snapshots[1].dataset_id, 110);
+      assert.equal(preview.snapshots[1].dataset_name, 'fixture-snapshot-create/child');
+      assert.equal(preview.snapshots[1].label, 'Child snapshot');
+    }
+    assert.equal(Object.hasOwn(preview, 'dataset'), false);
+    assert.deepEqual(scenario.state, before);
+    assert.equal(scenario.result().counts['storage.mutate.snapshot.create'], 1);
+  }
+  assert.equal((await scenario.dispatch(request('POST', url, body, admin))).status, 599);
+  assert.equal(scenario.result().counts['storage.preview.removal.root'], 2);
+  assert.equal(scenario.result().counts['storage.preview.removal.recursive'], 2);
+  assert.equal(scenario.result().counts['storage.mutate.removal'], 0);
+  assert.deepEqual(scenario.state, before);
+});
+
 test('0206 storage admin preference sequence is typed, finite and separate from storage effects', async () => {
   const { storage } = require('./mock/scenarios/storage.cjs');
   const definition = storage(), scenario = new Scenario('storage-preference', withSession(definition));
@@ -2135,10 +2203,11 @@ test('0206 storage admin preference sequence is typed, finite and separate from 
   const storageCounts = () => Object.fromEntries(Object.entries(scenario.result().counts).filter(([id]) => id.startsWith('storage.mutate.')));
   const before = storageCounts();
   assert.equal((await scenario.dispatch(request('GET', '/v7.0/languages', undefined, headers))).status, 200);
+  assert.equal((await scenario.dispatch(request('GET', '/v7.0/languages', undefined, headers))).status, 200);
   for (let index = 0; index < 2; index++) assert.equal((await scenario.dispatch(request('GET', '/v7.0/languages', undefined, { authorization: 'Bearer fixture-access-2' }))).status, 200);
   assert.equal((await scenario.dispatch(request('GET', '/v7.0/languages', undefined, { authorization: 'Bearer fixture-access-2' }))).status, 599);
   assert.equal(scenario.result().counts['storage.bootstrap.member-languages'], 2);
-  for (const [index, language] of [1, 2, 1].entries()) {
+  for (const [index, language] of [1, 2, 1, 1, 2, 1, 2, 1].entries()) {
     const list = await scenario.dispatch(request('GET', '/v7.0/languages', undefined, headers));
     assert.equal(list.status, 200); assert.deepEqual(list.json.response.languages.map(row => row.id), [1, 2]);
     const own = await scenario.dispatch(request('GET', '/v7.0/users/1', undefined, headers));
@@ -2151,8 +2220,8 @@ test('0206 storage admin preference sequence is typed, finite and separate from 
     assert.deepEqual(current.json.response.user.language._meta.path_params, [language]);
     assert.equal(current.json.response.user.language.code, language === 1 ? 'en' : 'cs');
   }
-  assert.equal(scenario.result().counts['storage.preference.languages'], 4);
-  assert.equal(scenario.result().counts['storage.preference.admin'], 3);
+  assert.equal(scenario.result().counts['storage.preference.languages'], 10);
+  assert.equal(scenario.result().counts['storage.preference.admin'], 8);
   assert.deepEqual(storageCounts(), before);
   assert.ok(!scenario.result().missing.some(row => row.id.startsWith('storage.preference.')));
   for (const [method, url, body] of [['GET', '/v7.0/languages'], ['GET', '/v7.0/users/1'], ['PUT', '/v7.0/users/1', { user: { language: 1 } }]]) assert.equal((await scenario.dispatch(request(method, url, body, headers))).status, 599);

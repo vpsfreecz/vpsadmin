@@ -36,6 +36,7 @@ import ../make-test.nix (
       require 'securerandom'
       require 'tmpdir'
       require 'json'
+      require 'fileutils'
 
       before(:suite) do
         fixture.start unless fixture.running?
@@ -56,6 +57,7 @@ import ../make-test.nix (
             private_guest = File.join(private_guest_dir, 'rejections.jsonl')
             original_failure = nil
             capture_complete = false
+            artifact_failure = nil
             begin
               fixture.succeeds(<<~SH)
                 set -euo pipefail
@@ -96,6 +98,18 @@ import ../make-test.nix (
             rescue StandardError => error
               original_failure = error
             ensure
+              if '${name}' == 'storage-backup-export'
+                begin
+                  guest_archive = '/tmp/webui-storage-backup-export-artifacts.tar'
+                  fixture.succeeds("tar -C /tmp -cf #{guest_archive.shellescape} webui-mock-${name}")
+                  transferred_archive = fixture.pull_file(guest_archive, preserve: false)
+                  host_archive = File.join(File.dirname(transferred_archive, 3), 'webui-storage-backup-export-artifacts.tar')
+                  FileUtils.cp(transferred_archive, host_archive)
+                  puts "[storage-backup-export] Retained browser artifacts: #{host_archive}"
+                rescue StandardError => error
+                  artifact_failure = error
+                end
+              end
               private_host = nil
               begin
                 transferred = fixture.pull_file(private_guest, preserve: false)
@@ -133,6 +147,7 @@ import ../make-test.nix (
               end
             end
             raise original_failure if original_failure
+            raise artifact_failure if artifact_failure
             raise 'Private fixture capture incomplete' unless capture_complete
           end
         end

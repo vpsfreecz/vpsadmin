@@ -75,7 +75,7 @@ msgstr ""
 msgid "Reached thresholds and actions"
 msgstr ""
 
-#: forms/admin_incidents.forms.php
+#: forms/admin_incidents.forms.php lib/dataset_snapshot_removal.lib.php
 msgid "Scope"
 msgstr ""
 
@@ -315,7 +315,7 @@ msgstr ""
 msgid "Completed"
 msgstr ""
 
-#: forms/admin_incidents.forms.php
+#: forms/admin_incidents.forms.php lib/dataset_snapshot_removal.lib.php
 msgid "None"
 msgstr ""
 
@@ -584,6 +584,7 @@ msgid "Member ID"
 msgstr ""
 
 #: forms/backup.forms.php forms/dataset.forms.php
+#: lib/dataset_snapshot_removal.lib.php
 msgid "Include subdatasets"
 msgstr ""
 
@@ -592,11 +593,13 @@ msgid "Ignore datasets without snapshots"
 msgstr ""
 
 #: forms/backup.forms.php forms/dataset.forms.php forms/export.forms.php
-#: pages/page_backup.php pages/page_dataset.php pages/page_nas.php
+#: lib/dataset_snapshot_removal.lib.php pages/page_backup.php
+#: pages/page_dataset.php pages/page_nas.php
 msgid "Dataset"
 msgstr ""
 
-#: forms/backup.forms.php forms/export.forms.php pages/page_backup.php
+#: forms/backup.forms.php forms/export.forms.php
+#: lib/dataset_snapshot_removal.lib.php pages/page_backup.php
 msgid "Snapshot"
 msgstr ""
 
@@ -1012,7 +1015,8 @@ msgstr ""
 
 #: forms/cluster.forms.php forms/dataset.forms.php forms/monitoring.forms.php
 #: forms/userdata.forms.php forms/userns.forms.php forms/users.forms.php
-#: pages/page_adminm.php pages/page_backup.php pages/page_cluster.php
+#: lib/dataset_snapshot_removal.lib.php pages/page_adminm.php
+#: pages/page_backup.php pages/page_cluster.php
 msgid "Label"
 msgstr ""
 
@@ -1097,8 +1101,9 @@ msgstr ""
 #: forms/export.forms.php forms/networking.forms.php
 #: forms/object_history.forms.php forms/oom_reports.forms.php
 #: forms/outage.forms.php forms/users.forms.php forms/vps.forms.php
-#: pages/page_backup.php pages/page_cluster.php pages/page_dataset.php
-#: pages/page_incidents.php pages/page_lifetimes.php pages/page_monitoring.php
+#: lib/dataset_snapshot_removal.lib.php pages/page_backup.php
+#: pages/page_cluster.php pages/page_dataset.php pages/page_incidents.php
+#: pages/page_lifetimes.php pages/page_monitoring.php
 msgid "Back"
 msgstr ""
 
@@ -5949,6 +5954,121 @@ msgstr ""
 msgid "Unsupported current value"
 msgstr ""
 
+#: lib/dataset_snapshot_removal.lib.php
+msgid ""
+"The snapshot list is incomplete or uses an unsupported format. Request a new "
+"preview."
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php pages/page_ip_release.php
+msgid "Invalid form value."
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Snapshot removal is unavailable"
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "The review has changed. Request a new preview and confirm it again."
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid ""
+"The submission outcome is unknown. Check the existing tasks and remaining "
+"snapshots before trying again."
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Snapshot and backup removal has been queued."
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Confirm the snapshot list before continuing."
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Cannot remove snapshots"
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid ""
+"The review is no longer current. Request a new preview and confirm it again."
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Remove snapshots and backups"
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid ""
+"Permanently remove the listed snapshots and their backups. Datasets and "
+"their files are preserved."
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Remove selected datasets from backup plans"
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Preview snapshot removal"
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Snapshots"
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Permanently remove these snapshots?"
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Review snapshot removal"
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "This dataset and its subdatasets"
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "This dataset only"
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Snapshots to remove"
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Backup plan assignments to remove"
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid ""
+"Backup plans remain enabled. They may create new snapshots and backups; the "
+"next backup may take longer."
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid ""
+"Removing snapshots cannot be undone. If the task fails, some snapshots may "
+"already be gone."
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "I have reviewed the snapshot list."
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Change options"
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Back to review"
+msgstr ""
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Continue to final confirmation"
+msgstr ""
+
 #: lib/functions.lib.php
 msgid "(IMPORTANT: This template is currently disabled, it cannot be used)"
 msgstr ""
@@ -8845,10 +8965,6 @@ msgstr ""
 
 #: pages/page_ip_release.php
 msgid "This action is available only to administrators."
-msgstr ""
-
-#: pages/page_ip_release.php
-msgid "Invalid form value."
 msgstr ""
 
 #: pages/page_ip_release.php
