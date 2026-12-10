@@ -208,7 +208,7 @@ function ip_address_list($page)
 
         // 		$xtpl->table_td('<a href="?page=cluster&action=ipaddr_delete&ip_id='.$ip->id.'"><img src="template/icons/m_delete.png"  title="'. _("Delete from cluster") .'" /></a>');
 
-        $xtpl->table_tr($enabled === false ? '#A6A6A6' : false);
+        $xtpl->table_tr($enabled === false ? 'var(--vpsadmin-disabled-bg, #A6A6A6)' : false);
     }
 
     $xtpl->table_pagination($pagination);
@@ -385,7 +385,7 @@ function host_ip_address_list($page)
         }
 
         if ($netif) {
-            $xtpl->table_td($host_addr->assigned ? $netif->name : ('<span style="color: #A6A6A6">' . $netif->name . '</span>'));
+            $xtpl->table_td($host_addr->assigned ? $netif->name : ('<span style="color: var(--vpsadmin-muted, #A6A6A6)">' . $netif->name . '</span>'));
         } else {
             $xtpl->table_td('---');
         }
@@ -533,7 +533,7 @@ function route_edit_form($id)
         }
 
         if ($netif) {
-            $xtpl->table_td($host_addr->assigned ? $netif->name : ('<span style="color: #A6A6A6">' . $netif->name . '</span>'));
+            $xtpl->table_td($host_addr->assigned ? $netif->name : ('<span style="color: var(--vpsadmin-muted, #A6A6A6)">' . $netif->name . '</span>'));
         } else {
             $xtpl->table_td('---');
         }

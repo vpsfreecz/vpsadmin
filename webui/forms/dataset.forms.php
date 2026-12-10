@@ -695,9 +695,9 @@ function mount_list($vps)
         $color = false;
 
         if (!$m->enabled || !$m->master_enabled) {
-            $color = '#A6A6A6';
+            $color = 'var(--vpsadmin-disabled-bg, #A6A6A6)';
         } elseif ($m->current_state != 'created' && $m->current_state != 'mounted') {
-            $color = '#FFCCCC';
+            $color = 'var(--vpsadmin-danger-bg, #FFCCCC)';
         }
 
         $xtpl->table_tr($color);

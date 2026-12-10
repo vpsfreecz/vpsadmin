@@ -242,9 +242,9 @@ function list_user_sessions($user_id)
         $color = false;
 
         if (!$s->closed_at && str_starts_with(getAuthenticationToken(), $s->token_fragment)) {
-            $color = '#33CC00';
+            $color = 'var(--vpsadmin-activity-4-bg, #33CC00)';
         } elseif (!$s->closed_at) {
-            $color = '#66FF33';
+            $color = 'var(--vpsadmin-activity-3-bg, #66FF33)';
         }
 
         $xtpl->table_td('<a href="?page=transactions&user_session=' . $s->id . '">Log</a>');
@@ -964,16 +964,16 @@ function user_payment_info($u)
         if ($paid) {
             if (($t - time()) >= 604800) {
                 $td .= _("->") . ' ' . $paid_until;
-                $color = '#66FF66';
+                $color = 'var(--vpsadmin-success-bg, #66FF66)';
 
             } else {
                 $td .= _("->") . ' ' . $paid_until;
-                $color = '#FFA500';
+                $color = 'var(--vpsadmin-warning-bg, #FFA500)';
             }
 
         } else {
             $td .= '<strong>' . _("not paid!") . '</strong>';
-            $color = '#B22222';
+            $color = 'var(--vpsadmin-danger-bg, #B22222)';
 
             if ($u->paid_until) {
                 $td .= ' (' . ceil(($t - time()) / 86400) . 'd)';
@@ -988,14 +988,14 @@ function user_payment_info($u)
 
     if ($paid) {
         if (($t - time()) >= 604800) {
-            $xtpl->table_td(_("->") . ' ' . $paid_until, '#66FF66');
+            $xtpl->table_td(_("->") . ' ' . $paid_until, 'var(--vpsadmin-success-bg, #66FF66)');
 
         } else {
-            $xtpl->table_td(_("->") . ' ' . $paid_until, '#FFA500');
+            $xtpl->table_td(_("->") . ' ' . $paid_until, 'var(--vpsadmin-warning-bg, #FFA500)');
         }
 
     } else {
-        $xtpl->table_td('<b>' . _("not paid!") . '</b>', '#B22222');
+        $xtpl->table_td('<b>' . _("not paid!") . '</b>', 'var(--vpsadmin-danger-bg, #B22222)');
     }
 }
 
@@ -1482,7 +1482,7 @@ function list_user_resource_packages($user_id)
             [$pkg, $count] = $v;
             $xtpl->table_td($pkg->label);
             $xtpl->table_td($count . "&times;");
-            $xtpl->table_tr('#fff', '#fff', 'nohover');
+            $xtpl->table_tr('var(--vpsadmin-surface, #fff)', '#fff', 'nohover');
         }
     }
 

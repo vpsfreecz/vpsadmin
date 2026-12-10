@@ -690,23 +690,23 @@ if (isLoggedIn()) {
 
         $monitors = $api->network_interface_monitor->list($params);
 
-        $xtpl->table_td(_('VPS'), '#5EAFFF; color:#FFF; font-weight:bold;', false, '1', '2');
-        $xtpl->table_td(_('Node'), '#5EAFFF; color:#FFF; font-weight:bold;', false, '1', '2');
-        $xtpl->table_td(_('Interface'), '#5EAFFF; color:#FFF; font-weight:bold;', false, '1', '2');
+        $xtpl->table_td(_('VPS'), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;', false, '1', '2');
+        $xtpl->table_td(_('Node'), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;', false, '1', '2');
+        $xtpl->table_td(_('Interface'), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;', false, '1', '2');
 
-        $xtpl->table_td(_('Receiving'), '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;', false, '2');
-        $xtpl->table_td(_('Transmitting'), '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;', false, '2');
-        $xtpl->table_td(_('Total'), '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;', false, '2');
+        $xtpl->table_td(_('Receiving'), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;', false, '2');
+        $xtpl->table_td(_('Transmitting'), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;', false, '2');
+        $xtpl->table_td(_('Total'), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;', false, '2');
         $xtpl->table_tr();
 
-        $xtpl->table_td(_('bps'), '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
-        $xtpl->table_td(_('Packets/s'), '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
+        $xtpl->table_td(_('bps'), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
+        $xtpl->table_td(_('Packets/s'), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
 
-        $xtpl->table_td(_('bps'), '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
-        $xtpl->table_td(_('Packets/s'), '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
+        $xtpl->table_td(_('bps'), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
+        $xtpl->table_td(_('Packets/s'), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
 
-        $xtpl->table_td(_('bps'), '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
-        $xtpl->table_td(_('Packets/s'), '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
+        $xtpl->table_td(_('bps'), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
+        $xtpl->table_td(_('Packets/s'), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
 
         $xtpl->table_tr();
 

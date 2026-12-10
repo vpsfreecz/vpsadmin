@@ -1582,15 +1582,15 @@ function getVersionLink()
 function node_sysctl_result($available, $configured_value, $effective_value)
 {
     if (!$available) {
-        return [_('not supported by this kernel'), '#F2DEDE'];
+        return [_('not supported by this kernel'), 'var(--vpsadmin-danger-bg, #F2DEDE)'];
     }
 
     if ($effective_value === null) {
-        return [_('effective value could not be read'), '#FFE27A'];
+        return [_('effective value could not be read'), 'var(--vpsadmin-warning-bg, #FFE27A)'];
     }
 
     if ($configured_value !== null && $configured_value !== $effective_value) {
-        return [_('configured and effective values differ'), '#FFE27A'];
+        return [_('configured and effective values differ'), 'var(--vpsadmin-warning-bg, #FFE27A)'];
     }
 
     return [_('effective'), false];

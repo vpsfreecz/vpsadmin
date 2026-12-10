@@ -299,21 +299,21 @@ function oom_reports_show($id)
         $xtpl->table_td(data_size_to_humanreadable_b($stat->pgtables_bytes), false, true);
         $xtpl->table_td(data_size_to_humanreadable_kb($stat->swapents * 4), false, true);
         $xtpl->table_td($stat->oom_score_adj, false, true);
-        $xtpl->table_tr($stat->host_pid == $r->killed_pid ? '#FFCCCC' : false);
+        $xtpl->table_tr($stat->host_pid == $r->killed_pid ? 'var(--vpsadmin-danger-bg, #FFCCCC)' : false);
     }
 
-    $xtpl->table_td('PID', '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
-    $xtpl->table_td('Name', '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
-    $xtpl->table_td('UID', '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
-    $xtpl->table_td('TGID', '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
-    $xtpl->table_td('VM', '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
-    $xtpl->table_td('RSS', '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
-    $xtpl->table_td('anon', '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
-    $xtpl->table_td('file', '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
-    $xtpl->table_td('shmem', '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
-    $xtpl->table_td('pgtables', '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
-    $xtpl->table_td('swapents', '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
-    $xtpl->table_td('oom_score_adj', '#5EAFFF; color:#FFF; font-weight:bold; text-align:center;');
+    $xtpl->table_td('PID', 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
+    $xtpl->table_td('Name', 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
+    $xtpl->table_td('UID', 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
+    $xtpl->table_td('TGID', 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
+    $xtpl->table_td('VM', 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
+    $xtpl->table_td('RSS', 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
+    $xtpl->table_td('anon', 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
+    $xtpl->table_td('file', 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
+    $xtpl->table_td('shmem', 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
+    $xtpl->table_td('pgtables', 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
+    $xtpl->table_td('swapents', 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
+    $xtpl->table_td('oom_score_adj', 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;');
     $xtpl->table_tr();
 
     $xtpl->table_td(_('Sum') . ':', false, false, '2');

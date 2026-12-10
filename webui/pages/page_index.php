@@ -116,22 +116,22 @@ if ($goresheatUrl) {
     );
 }
 
-$xtpl->table_td('', '#5EAFFF; color:#FFF; font-weight:bold;');
-$xtpl->table_td(_("Node"), '#5EAFFF; color:#FFF; font-weight:bold;');
-$xtpl->table_td(_("Storage"), '#5EAFFF; color:#FFF; font-weight:bold;');
-$xtpl->table_td(_("VPS"), '#5EAFFF; color:#FFF; font-weight:bold;');
-$xtpl->table_td(_("CPU"), '#5EAFFF; color:#FFF; font-weight:bold;');
-$xtpl->table_td(_("Kernel"), '#5EAFFF; color:#FFF; font-weight:bold;');
+$xtpl->table_td('', 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;');
+$xtpl->table_td(_("Node"), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;');
+$xtpl->table_td(_("Storage"), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;');
+$xtpl->table_td(_("VPS"), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;');
+$xtpl->table_td(_("CPU"), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;');
+$xtpl->table_td(_("Kernel"), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;');
 
 $cgroupsHeader = _("cgroups")
-    . ' [<a style="color: #ffffff;" href="'
+    . ' [<a style="color: var(--vpsadmin-table-heading-text, #ffffff);" href="'
     . h(_('https://kb.vpsfree.org/manuals/vps/cgroups'))
     . '" target="_blank" title="' . _('Read more about cgroups in KB')
     . '">?</a>]';
-$xtpl->table_td($cgroupsHeader, '#5EAFFF; color:#FFF; font-weight:bold;');
+$xtpl->table_td($cgroupsHeader, 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;');
 
 if ($goresheatUrl) {
-    $xtpl->table_td('', '#5EAFFF; color:#FFF; font-weight:bold;');
+    $xtpl->table_td('', 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;');
 }
 
 $xtpl->table_tr();
@@ -142,16 +142,16 @@ $munin = new Munin($config);
 foreach ($nodes as $node) {
     if ($last_location != 0 && $last_location != $node->location_id) {
         $xtpl->table_tr(true);
-        $xtpl->table_td('', '#5EAFFF; color:#FFF; font-weight:bold;');
-        $xtpl->table_td(_("Node"), '#5EAFFF; color:#FFF; font-weight:bold;');
-        $xtpl->table_td(_("Storage"), '#5EAFFF; color:#FFF; font-weight:bold;');
-        $xtpl->table_td(_("VPS"), '#5EAFFF; color:#FFF; font-weight:bold;');
-        $xtpl->table_td(_("CPU"), '#5EAFFF; color:#FFF; font-weight:bold;');
-        $xtpl->table_td(_("Kernel"), '#5EAFFF; color:#FFF; font-weight:bold;');
-        $xtpl->table_td($cgroupsHeader, '#5EAFFF; color:#FFF; font-weight:bold;');
+        $xtpl->table_td('', 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;');
+        $xtpl->table_td(_("Node"), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;');
+        $xtpl->table_td(_("Storage"), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;');
+        $xtpl->table_td(_("VPS"), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;');
+        $xtpl->table_td(_("CPU"), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;');
+        $xtpl->table_td(_("Kernel"), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;');
+        $xtpl->table_td($cgroupsHeader, 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;');
 
         if ($goresheatUrl) {
-            $xtpl->table_td('', '#5EAFFF; color:#FFF; font-weight:bold;');
+            $xtpl->table_td('', 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;');
         }
 
         $xtpl->table_tr(true);

@@ -1092,7 +1092,7 @@ function dns_ptr_list()
         }
 
         if ($netif) {
-            $xtpl->table_td($host_addr->assigned ? $netif->name : ('<span style="color: #A6A6A6">' . $netif->name . '</span>'));
+            $xtpl->table_td($host_addr->assigned ? $netif->name : ('<span style="color: var(--vpsadmin-muted, #A6A6A6)">' . $netif->name . '</span>'));
         } else {
             $xtpl->table_td('---');
         }

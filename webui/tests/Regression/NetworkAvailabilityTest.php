@@ -242,7 +242,7 @@ final class NetworkAvailabilityTest extends TestCase
             $xpath = $this->xpath($xtpl->text('main.table'));
             $row = $xpath->query('//tr[td[1]="192.0.2.0/24"]')->item(0);
             self::assertNotNull($row);
-            self::assertSame($enabled === false ? 'background:#A6A6A6' : '', $row->getAttribute('style'));
+            self::assertSame($enabled === false ? 'background:var(--vpsadmin-disabled-bg, #A6A6A6)' : '', $row->getAttribute('style'));
             self::assertSame(0, $xpath->query('//th[normalize-space(.)="' . _('Enabled') . '"]')->length);
             $tooltip = $xpath->query('./td[1]/span/@title', $row);
             self::assertSame($enabled === false ? 1 : 0, $tooltip->length);

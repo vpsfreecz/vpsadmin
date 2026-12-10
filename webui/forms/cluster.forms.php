@@ -48,7 +48,7 @@ function cluster_header()
     $stats = $api->cluster->full_stats();
 
     $xtpl->table_td(_("Nodes") . ':');
-    $xtpl->table_td($stats["nodes_online"] . ' ' . _("online") . ' / ' . $stats["node_count"] . ' ' . _("total"), $stats["nodes_online"] < $stats["node_count"] ? '#FFA500' : '#66FF66');
+    $xtpl->table_td($stats["nodes_online"] . ' ' . _("online") . ' / ' . $stats["node_count"] . ' ' . _("total"), $stats["nodes_online"] < $stats["node_count"] ? 'var(--vpsadmin-warning-bg, #FFA500)' : 'var(--vpsadmin-success-bg, #66FF66)');
     $xtpl->table_tr();
 
     $xtpl->table_td(_("VPS") . ':');
@@ -603,7 +603,7 @@ function system_config_list()
 
     foreach ($api->system_config->index() as $option) {
         if ($lastCategory !== $option->category) {
-            $xtpl->table_td(h($option->category), '#5EAFFF; color:#FFF; font-weight:bold;', false, 3);
+            $xtpl->table_td(h($option->category), 'var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold;', false, 3);
             $xtpl->table_tr();
             $lastCategory = $option->category;
         }

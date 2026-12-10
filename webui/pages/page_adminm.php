@@ -864,22 +864,22 @@ function list_members()
             if ($last_activity) {
                 if (($last_activity + 2592000) < time()) {
                     // Month
-                    $xtpl->table_td(date('Y-m-d H:i:s', $last_activity), '#FFF');
+                    $xtpl->table_td(date('Y-m-d H:i:s', $last_activity), 'var(--vpsadmin-surface, #FFF)');
 
                 } elseif (($last_activity + 604800) < time()) {
                     // Week
-                    $xtpl->table_td(date('Y-m-d H:i:s', $last_activity), '#99FF66');
+                    $xtpl->table_td(date('Y-m-d H:i:s', $last_activity), 'var(--vpsadmin-activity-2-bg, #99FF66)');
 
                 } elseif (($last_activity + 86400) < time()) {
                     // Day
-                    $xtpl->table_td(date('Y-m-d H:i:s', $last_activity), '#66FF33');
+                    $xtpl->table_td(date('Y-m-d H:i:s', $last_activity), 'var(--vpsadmin-activity-3-bg, #66FF33)');
                 } else {
                     // Less
-                    $xtpl->table_td(date('Y-m-d H:i:s', $last_activity), '#33CC00');
+                    $xtpl->table_td(date('Y-m-d H:i:s', $last_activity), 'var(--vpsadmin-activity-4-bg, #33CC00)');
                 }
 
             } else {
-                $xtpl->table_td("---", '#FFF');
+                $xtpl->table_td("---", 'var(--vpsadmin-surface, #FFF)');
             }
 
             if (payments_enabled()) {
@@ -900,13 +900,13 @@ function list_members()
             }
 
             if ($u->level >= PRIV_SUPERADMIN) {
-                $xtpl->table_tr('#22FF22');
+                $xtpl->table_tr('var(--vpsadmin-activity-4-bg, #22FF22)');
             } elseif ($u->level >= PRIV_ADMIN) {
-                $xtpl->table_tr('#66FF66');
+                $xtpl->table_tr('var(--vpsadmin-activity-2-bg, #66FF66)');
             } elseif ($u->level >= PRIV_POWERUSER) {
-                $xtpl->table_tr('#BBFFBB');
+                $xtpl->table_tr('var(--vpsadmin-activity-1-bg, #BBFFBB)');
             } elseif ($u->object_state != "active") {
-                $xtpl->table_tr('#A6A6A6');
+                $xtpl->table_tr('var(--vpsadmin-disabled-bg, #A6A6A6)');
             } else {
                 $xtpl->table_tr();
             }
