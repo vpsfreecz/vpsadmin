@@ -71,6 +71,17 @@ class CiTestSelectionTest < Minitest::Test
     assert_equal ['webui#auth'], selected('tests/playwright/webui/specs/auth.spec.cjs').fetch('required_ids')
   end
 
+  def test_theme_spec_and_scenario_select_only_the_focused_browser_script
+    %w[specs/theme.spec.cjs lib/mock/scenarios/theme.cjs].each do |relative|
+      result = selected("tests/playwright/webui/#{relative}")
+      assert_equal ['webui#theme'], result.fetch('required_ids')
+      assert_equal 'tag=ci-case-webui..theme', result.fetch('filter')
+      assert_empty result.fetch('required_by_layer').fetch('backend')
+    end
+    assert_equal selector.inventory.ids_for_layers(['mock']),
+                 selected('webui/public/js/theme.js', 'webui/public/template/css/theme.css').fetch('required_ids')
+  end
+
   def test_shared_mock_fixture_and_private_scenario_keep_their_actual_layers
     assert_equal ['webui#security-advisories'],
                  selected('tests/playwright/webui/lib/mock/scenarios/security-advisories.cjs').fetch('required_ids')
@@ -129,7 +140,7 @@ class CiTestSelectionTest < Minitest::Test
       'vps-lifecycle' => %w[vps-admin-core vps-admin-ops vps-lifecycle vps-user-core vps-user-ops],
       'support-pages' => %w[admin-cluster incident-escalation misc-pages security-advisories support-pages],
       'navigation-readonly' => %w[admin-cluster incident-escalation misc-pages navigation-readonly
-                                  security-advisories support-pages transactions]
+                                  security-advisories support-pages theme transactions]
     }.each do |name, consumers|
       assert_equal consumers.map { |consumer| "webui##{consumer}" },
                    selected("tests/playwright/webui/lib/mock/scenarios/#{name}.cjs").fetch('required_ids')

@@ -94,7 +94,7 @@ and database state stay in temporary builder storage. No API or database service
 is added to the browser VM.
 
 Changing a declared API/plugin/config/seed, dependency, renderer/locale, scenario
-or generator input changes the preparation derivation. All 19 browser scripts
+or generator input changes the preparation derivation. All browser scripts
 share its realized output; ordinary Nix caching applies, with no promise of one
 build across independent hosts. There is no fixture refresh/commit step. Missing
 consumed actions, render assertions, profile mismatches, incomplete manifests or

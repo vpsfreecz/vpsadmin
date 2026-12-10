@@ -4,7 +4,7 @@ const { ok, resourceRow } = require('../http.cjs');
 
 const stamp = '2026-11-01T12:00:00Z';
 
-// Reused only by the seven support/admin/read journeys. These are specific
+// Reused by support/admin/read journeys. These are specific
 // overview/status rows, not a resource dispatcher or a successful fallback.
 function readonlyOverview() {
   const identity = accounts();

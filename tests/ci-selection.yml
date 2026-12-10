@@ -355,6 +355,11 @@ select:
   - tests/playwright/webui/specs/support-pages.spec.cjs
   cases:
   - webui#support-pages
+- id: ui-spec-theme
+  paths:
+  - tests/playwright/webui/specs/theme.spec.cjs
+  cases:
+  - webui#theme
 - id: ui-spec-transactions
   paths:
   - tests/playwright/webui/specs/transactions.spec.cjs
@@ -414,6 +419,7 @@ select:
   - webui#security-advisories
   - webui#storage-backup-export
   - webui#support-pages
+  - webui#theme
   - webui#transactions
   - webui#userns
   - webui#users-admin
@@ -1390,6 +1396,12 @@ select:
   - webui#incident-escalation
   - webui#misc-pages
   - webui#admin-cluster
+  - webui#theme
+- id: mock-scenario-theme
+  paths:
+  - tests/playwright/webui/lib/mock/scenarios/theme.cjs
+  cases:
+  - webui#theme
 - id: mock-scenario-transactions
   paths:
   - tests/playwright/webui/lib/mock/scenarios/transactions.cjs

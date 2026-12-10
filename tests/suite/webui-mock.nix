@@ -10,6 +10,7 @@ import ../make-test.nix (
     scripts = {
       incident-escalation = [ "incident-escalation" ];
       auth = [ "auth" ];
+      theme = [ "theme" ];
       userns = [ "userns" ];
       vps-lifecycle = [ "vps-lifecycle" ];
       vps-user-core = [ "vps-user-core" ];
@@ -149,6 +150,39 @@ import ../make-test.nix (
             raise original_failure if original_failure
             raise artifact_failure if artifact_failure
             raise 'Private fixture capture incomplete' unless capture_complete
+            ${pkgs.lib.optionalString (name == "theme") ''
+              require 'digest'
+              require 'fileutils'
+              # Only the ten deliberate visual captures leave the guest. Keep
+              # ordinary failure traces and private fixture diagnostics separate.
+              _, visual_output = fixture.succeeds("find /tmp/webui-mock-theme -type f -name 'theme-visual-*.png'")
+              visuals = visual_output.lines.map(&:strip).reject(&:empty?)
+              expected_visuals = %w[
+                guest-en-light-os-dark guest-en-dark-os-dark
+                guest-cs-light-os-dark guest-cs-dark-os-dark
+                member-overview-en-light-os-light member-overview-en-dark-os-light
+                member-form-en-light-os-light member-form-en-dark-os-light
+                admin-header-en-light-os-light admin-header-en-dark-os-light
+              ].map { |name| "theme-visual-#{name}.png" }
+              raise 'Theme visual capture incomplete' unless visuals.map { |path| File.basename(path) }.sort == expected_visuals.sort
+              visuals.sort.each do |path|
+                transferred = fixture.pull_file(path, preserve: false)
+                pull_dir = File.dirname(transferred)
+                shared_dir = File.dirname(pull_dir)
+                unless File.absolute_path(transferred) == transferred && File.basename(pull_dir) == 'pull' && File.basename(shared_dir) == 'shared-dir'
+                  raise 'Unexpected theme visual transfer path'
+                end
+                # SharedDir is removed by native teardown; its sibling survives.
+                retained_dir = File.join(File.dirname(shared_dir), 'theme-visuals')
+                FileUtils.mkdir_p(retained_dir)
+                retained = File.join(retained_dir, File.basename(path))
+                source_sha256 = Digest::SHA256.file(transferred).hexdigest
+                FileUtils.copy_file(transferred, retained)
+                copy_sha256 = Digest::SHA256.file(retained).hexdigest
+                raise 'Theme visual copy differs' unless source_sha256 == copy_sha256
+                puts "Theme visual PNG #{File.basename(path)}=#{retained} source_sha256=#{source_sha256} copy_sha256=#{copy_sha256}"
+              end
+            ''}
           end
         end
       '';
