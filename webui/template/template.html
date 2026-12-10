@@ -27,15 +27,28 @@
 
 	This website template was downloaded from http://www.nuviotemplates.com - visit us for more templates -->
 
+    <script type="text/javascript">
+    // Apply an explicit browser preference before loading the screen styles.
+    (function () {
+        try {
+            var theme = localStorage.getItem('vpsadmin.webui.theme');
+            if (theme === 'light' || theme === 'dark') {
+                document.documentElement.setAttribute('data-theme', theme);
+            }
+        } catch (e) {}
+    }());
+    </script>
     <link rel="stylesheet" media="screen,projection" type="text/css" href="template/css/main.css" />
     <!--[if lte IE 6]><link rel="stylesheet" type="text/css" href="template/css/main-msie.css" /><![endif]-->
     <link rel="stylesheet" media="screen,projection" type="text/css" href="template/css/scheme.css" />
+    <link rel="stylesheet" media="screen,projection" type="text/css" href="template/css/theme.css" />
     <link rel="stylesheet" media="print" type="text/css" href="template/css/print.css" />
     <link rel="icon" type="image/png" href="template/favicon.png" />
     <meta name="viewport" content="{VIEWPORT}" />
 
     <title>{PAGE_TITLE} vpsAdmin</title>
     {SCRIPT}
+    <script type="text/javascript" src="js/theme.js" defer="defer"></script>
     <script type="text/javascript" src="js/jquery-1.11.3.min.js"></script>
     <script type="text/javascript" src="js/jquery.tablednd.js"></script>
     <script type="text/javascript" src="js/jquery.longclick.js"></script>
@@ -61,6 +74,20 @@
 	    <div id="version">
             <p id="slogan">{L_VERSION}: {VERSION}</p>
 	    </div>
+	    <fieldset id="theme-controls" aria-label="{L_THEME}" hidden="hidden">
+            <label class="theme-option" title="{L_THEME_AUTO}">
+                <input type="radio" name="webui-theme" id="webui-theme-auto" value="auto" aria-label="{L_THEME_AUTO}" checked="checked" />
+                <span class="theme-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="14" rx="2" /><path d="M8 21h8M12 17v4" /></svg></span>
+            </label>
+            <label class="theme-option" title="{L_THEME_LIGHT}">
+                <input type="radio" name="webui-theme" id="webui-theme-light" value="light" aria-label="{L_THEME_LIGHT}" />
+                <span class="theme-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></svg></span>
+            </label>
+            <label class="theme-option" title="{L_THEME_DARK}">
+                <input type="radio" name="webui-theme" id="webui-theme-dark" value="dark" aria-label="{L_THEME_DARK}" />
+                <span class="theme-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" /></svg></span>
+            </label>
+        </fieldset>
 	    <div id="langbox">
 	    <ul>
       <!-- BEGIN: langitem -->
