@@ -100,6 +100,10 @@ $xtpl->assign("L_LOGO", _("Logo"));
 $xtpl->assign("L_NAVIGATION", _("Navigation"));
 $xtpl->assign("L_LEGAL_INFO", _("legal info"));
 $xtpl->assign("L_VPSADMIN_TEAM", _("vpsAdmin team"));
+$xtpl->assign("L_THEME", h(_("Theme")));
+$xtpl->assign("L_THEME_AUTO", h(_("Automatic theme")));
+$xtpl->assign("L_THEME_LIGHT", h(_("Light theme")));
+$xtpl->assign("L_THEME_DARK", h(_("Dark theme")));
 $xtpl->assign('YEAR', date('Y'));
 
 $api_cluster = null;

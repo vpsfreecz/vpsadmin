@@ -9747,6 +9747,22 @@ msgid "vpsAdmin team"
 msgstr "vpsAdmin tým"
 
 #: public/index.php
+msgid "Theme"
+msgstr "Vzhled"
+
+#: public/index.php
+msgid "Automatic theme"
+msgstr "Automatický vzhled"
+
+#: public/index.php
+msgid "Light theme"
+msgstr "Světlý vzhled"
+
+#: public/index.php
+msgid "Dark theme"
+msgstr "Tmavý vzhled"
+
+#: public/index.php
 msgid "Maintenance mode"
 msgstr "Režim údržby"
 
