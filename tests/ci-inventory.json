@@ -411,6 +411,17 @@
       ],
       "core": false
     },
+    "storage/dataset-snapshot-removal": {
+      "test_name": "storage-dataset-snapshot-removal",
+      "layer": "backend",
+      "operations": [
+        "snapshot-removal",
+        "storage-destroy",
+        "backup",
+        "history"
+      ],
+      "core": false
+    },
     "storage/group-snapshot": {
       "test_name": "storage-group-snapshot",
       "layer": "backend",

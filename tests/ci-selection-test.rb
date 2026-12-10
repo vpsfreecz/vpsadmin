@@ -16,6 +16,24 @@ class CiTestSelectionTest < Minitest::Test
     selector.select(paths).to_h
   end
 
+  def test_snapshot_removal_keeps_its_physical_case_and_private_browser_consumer
+    physical = 'storage/dataset-snapshot-removal'
+    assert_equal [physical], selected('tests/suite/storage/dataset-snapshot-removal.nix').fetch('required_ids')
+    assert_equal [physical], selected('tests/suite/storage/dataset-snapshot-removal-common.nix').fetch('required_ids')
+    assert_includes selected('tests/suite/storage/remote-common.nix').fetch('required_ids'), physical
+    %w[api/lib/vpsadmin/api/operations/dataset/remove_snapshots.rb
+       api/lib/vpsadmin/api/operations/dataset/snapshot_removal_manifest.rb
+       api/lib/vpsadmin/api/operations/dataset/snapshot_removal_order.rb
+       api/models/transaction_chains/dataset/remove_snapshots.rb
+       api/models/transaction_chains/snapshot_in_pool/destroy.rb].each do |path|
+      result = selected(path)
+      assert_equal 'selected', result.fetch('mode'), path
+      assert_includes result.fetch('required_ids'), physical
+    end
+    assert_equal ['webui#storage-backup-export'],
+                 selected('webui/lib/dataset_snapshot_removal.lib.php').fetch('required_ids')
+  end
+
   def test_private_helper_selects_its_only_consumer
     result = selected('tests/playwright/webui/lib/pages/security-advisory.cjs')
     assert_equal ['webui#security-advisories'], result.fetch('required_ids')
