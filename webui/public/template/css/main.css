@@ -157,13 +157,13 @@ dl.password-change-client-details {
         #jumpto table{margin:0;border:none;}
         #jumpto td{border:none;}
 
-    #nav {min-width:1150px; clear:both; background:url("../design/nav.gif") 0 0 repeat-x;}
+    #nav {min-width:1150px; clear:both; background:var(--vpsadmin-nav-image, url("../design/nav.gif")) 0 0 repeat-x;}
     #nav ul {margin:0; padding:0; list-style:none;}
     #nav li {display:inline; margin:0; padding:0;}
     #nav li a {display:block; float:left; padding:10px 20px; text-decoration:underline; font-weight:bold;}
     #nav li#nav-active a {font-weight:bold; text-decoration:none;}
 
-    #cols .main {padding-bottom:15px; background:url("../design/aside.gif") 100% 0 repeat-y;}
+    #cols .main {padding-bottom:15px; background:var(--vpsadmin-aside-image, url("../design/aside.gif")) 100% 0 repeat-y;}
 
     	#content {float:left; width:820px;}
     	#content p {text-align:justify;}
@@ -181,7 +181,7 @@ dl.password-change-client-details {
     	   #aside ul li {margin:0; padding:4px 10px 4px 0;}
 	   #aside table {width: 100%; }
 
-       .webui-tip {position:relative; margin:0 10px 15px 0; padding:10px; border:1px solid #B2DAFF; background:#E1EEFA;}
+       .webui-tip {position:relative; margin:0 10px 15px 0; padding:10px; border:1px solid var(--vpsadmin-border, #B2DAFF); background:var(--vpsadmin-info-bg, #E1EEFA);}
        .webui-tip-hidden {display:none;}
        .webui-tip h3 {margin:0 20px 8px 0; padding:0; background:none !important;}
        .webui-tip p {margin:8px 0;}
@@ -190,7 +190,7 @@ dl.password-change-client-details {
        .webui-tip-close {position:absolute; top:6px; right:6px; margin:0 !important; padding:0 5px !important; font-weight:bold;}
        .webui-tip-actions {margin-bottom:4px !important;}
        .webui-tip-profile {font-size:90%;}
-       .webui-tip-error {display:none; color:#B00020; font-weight:bold;}
+       .webui-tip-error {display:none; color:var(--vpsadmin-danger-text, #B00020); font-weight:bold;}
        .webui-tip-error-visible {display:block;}
 	#footer {clear:both; padding:15px 0;}
     #footer p {margin:0;}
@@ -259,19 +259,19 @@ dl.password-change-client-details {
 
 .section {float:left; width:225px; overflow:hidden;}
 .section.margin {margin:0 5px;}
-.section h3 {margin:0; padding:5px 15px; border:0 !important; background:url("../design/section.gif") 0 0 repeat-x; font-size:120%;}
+.section h3 {margin:0; padding:5px 15px; border:0 !important; background:var(--vpsadmin-section-image, url("../design/section.gif")) 0 0 repeat-x; font-size:120%;}
 
 #transactions table {border-collapse:collapse; border-spacing:0; font-size:100%;}
 #transactions th {text-align:center; font-weight:bold;}
 #transactions th, td {padding:3px 7px;}
-#transactions  th {background:#5EAFFF; color:#FFF;}
-#transactions  th, td {border:1px solid #B2DAFF;}
-#transactions  tr:hover {background:#A1C9AA;}
-#transactions  tr.bg td {background:#A1C9AA;}
-#transactions  tr.ok, tr.ok, tr.done {background:#AAFFAA;}
-#transactions  tr.pending, tr.pending, tr.staged, tr.queued {background:#FFF8DC;}
-#transactions  tr.error, tr.error, tr.failed {background:#FF5555;}
-#transactions  tr.warning, tr.warning {background:#FFBE30;}
+#transactions  th {background:var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF);}
+#transactions  th, td {border:1px solid var(--vpsadmin-border, #B2DAFF);}
+#transactions  tr:hover {background:var(--vpsadmin-row-hover, #A1C9AA);}
+#transactions  tr.bg td {background:var(--vpsadmin-row-hover, #A1C9AA);}
+#transactions  tr.ok, tr.ok, tr.done {background:var(--vpsadmin-success-bg, #AAFFAA);}
+#transactions  tr.pending, tr.pending, tr.staged, tr.queued {background:var(--vpsadmin-warning-bg, #FFF8DC);}
+#transactions  tr.error, tr.error, tr.failed {background:var(--vpsadmin-danger-bg, #FF5555);}
+#transactions  tr.warning, tr.warning {background:var(--vpsadmin-warning-bg, #FFBE30);}
 
 div#l_form {float: right; padding-bottom: 5px;}
 
@@ -284,12 +284,12 @@ div.page_listing {text-align: center;}
 #langbox ul { margin: 0; padding: 0; list-style: none; }
 #langbox li { margin: 0; padding: 0 10px 0 0; float: left;}
 #langbox li a { text-decoration: none; }
-#langbox img.chosen { border: 3px solid #0682C7;}
-#langbox img { border: 3px solid #1F1F1F;}
+#langbox img.chosen { border: 3px solid var(--vpsadmin-focus, #0682C7);}
+#langbox img { border: 3px solid var(--vpsadmin-header-bg, #1F1F1F);}
 
 #l_form a {text-decoration: none;}
 #l_form img {padding-right: 10px;}
-.oddrow {background: #EAEAFF;}
+.oddrow {background: var(--vpsadmin-row-alt, #EAEAFF);}
 
 #notice_board, #live_monitor, #cluster_node_list {width: 100%;}
 #vps_swap_preview td {vertical-align: top;}
@@ -357,7 +357,7 @@ form[name="security_advisory_nodes"] {
   gap: 2px 10px;
 }
 
-a.user-unpaid {color: #fff;}
+a.user-unpaid {color: var(--vpsadmin-text, #fff);}
 
 /* Dropdown menu */
 .dropdown {
@@ -368,14 +368,14 @@ a.user-unpaid {color: #fff;}
 .dropdown-content {
   display: none;
   position: absolute;
-  background-color: #f9f9f9;
+  background-color: var(--vpsadmin-raised, #f9f9f9);
   min-width: 140px;
   box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
   z-index: 10;
   padding: 10px;
 }
 
-.dropdown-content a:hover {background-color: #f1f1f1}
+.dropdown-content a:hover {background-color: var(--vpsadmin-row-hover, #f1f1f1)}
 
 .dropdown:hover .dropdown-content {
   display: block;
@@ -391,14 +391,14 @@ a.user-unpaid {color: #fff;}
 
 .account-menu li {
   padding: 5px;
-  border-bottom: 1px solid #969678;
+  border-bottom: 1px solid var(--vpsadmin-border, #969678);
 }
 
 .pagination-row td {
   padding: 10px;
   text-align: center;
-  background-color: #f9f9f9;
-  border-top: 1px solid #ddd;
+  background-color: var(--vpsadmin-raised, #f9f9f9);
+  border-top: 1px solid var(--vpsadmin-border, #ddd);
 }
 
 .pagination-controls {
@@ -412,14 +412,14 @@ a.user-unpaid {color: #fff;}
 }
 
 .pagination-ellipsis {
-  color: #666;
+  color: var(--vpsadmin-muted, #666);
   font-size: 14px;
   padding: 6px 8px;
 }
 
 .pagination-link {
   text-decoration: none;
-  color: #007bff;
+  color: var(--vpsadmin-link, #007bff);
   padding: 6px 8px;
   font-weight: bold;
   border-radius: 4px;
@@ -427,12 +427,12 @@ a.user-unpaid {color: #fff;}
 }
 
 .pagination-link:hover {
-  background-color: #007bff;
-  color: white;
+  background-color: var(--vpsadmin-row-hover, #007bff);
+  color: var(--vpsadmin-text, white);
 }
 
 .pagination-current {
-  color: #666;
+  color: var(--vpsadmin-muted, #666);
   font-weight: bold;
   padding: 6px 8px;
   border-radius: 4px;
@@ -450,11 +450,12 @@ a.user-unpaid {color: #fff;}
   transform: translate(-50%, 0);
   width: 80%;
   height: 80%;
-  background-color: white;
-  border: 1px solid black;
+  background-color: var(--vpsadmin-surface, white);
+  border: 1px solid var(--vpsadmin-border, black);
   box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
   z-index: 1000;
 }
+/* The external heatmap keeps its own palette inside this themed window. */
 .goresheat-window iframe {
   width: 100%;
   height: 100%;
@@ -465,8 +466,8 @@ a.user-unpaid {color: #fff;}
   justify-content: space-between;
   align-items: center;
   padding: 10px;
-  background-color: #f2f2f2;
-  border-bottom: 1px solid black;
+  background-color: var(--vpsadmin-raised, #f2f2f2);
+  border-bottom: 1px solid var(--vpsadmin-border, black);
 }
 .goresheat-window .header .window-title {
   margin: 0;
@@ -493,7 +494,7 @@ td:has(.node-time-detail) {
 }
 
 .node-time-detail:focus {
-	outline: 2px solid #337ab7;
+	outline: 2px solid var(--vpsadmin-focus, #337ab7);
 	outline-offset: 2px;
 }
 
@@ -507,8 +508,8 @@ td:has(.node-time-detail) {
 	padding: 0.4em 0.6em;
 	visibility: hidden;
 	opacity: 0;
-	background: #222;
-	color: #fff;
+	background: var(--vpsadmin-page, #222);
+	color: var(--vpsadmin-text, #fff);
 	box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
 	white-space: normal;
 	pointer-events: none;
