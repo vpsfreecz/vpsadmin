@@ -241,6 +241,6 @@ final class NodeEvidencePagesTest extends TestCase
         [$result, $color] = node_sysctl_result(true, null, null);
 
         self::assertSame('effective value could not be read', $result);
-        self::assertSame('#FFE27A', $color);
+        self::assertSame('var(--vpsadmin-warning-bg, #FFE27A)', $color);
     }
 }

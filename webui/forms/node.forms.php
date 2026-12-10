@@ -111,7 +111,7 @@ function node_details_table($node_id)
         $xtpl->table_td($perf);
 
         if ($pool->state != 'online' || $pool->scan != 'none') {
-            $color = '#FFE27A';
+            $color = 'var(--vpsadmin-warning-bg, #FFE27A)';
         } else {
             $color = false;
         }
@@ -194,7 +194,7 @@ function node_kernel_history_table($node_id)
         $xtpl->table_td(h(kernel_version($event->reported_release)));
         $xtpl->table_td(h(node_kernel_event_origin_label($event->source)));
         $xtpl->table_td(h(node_kernel_event_confidence_label($event->confidence)));
-        $xtpl->table_tr($event->current ? '#DFF0D8' : false);
+        $xtpl->table_tr($event->current ? 'var(--vpsadmin-success-bg, #DFF0D8)' : false);
     }
 
     if ($events->count() == 0) {
@@ -357,7 +357,7 @@ function node_system_history_table($node_id)
                 : h(data_size_to_humanreadable($state->total_swap))
         );
         $xtpl->table_td(h(node_system_cgroup_version($state->cgroup_version)));
-        $xtpl->table_tr($state->current ? '#DFF0D8' : false);
+        $xtpl->table_tr($state->current ? 'var(--vpsadmin-success-bg, #DFF0D8)' : false);
     }
 
     if ($states->count() === 0) {
@@ -495,7 +495,7 @@ function node_sysctl_history_table($node_id, $name)
         $xtpl->table_td(node_evidence_observed_interval($change));
         $xtpl->table_td(node_sysctl_state($change, 'before'));
         $xtpl->table_td(node_sysctl_state($change, 'after'));
-        $xtpl->table_tr($change->after_available === false ? '#F2DEDE' : false);
+        $xtpl->table_tr($change->after_available === false ? 'var(--vpsadmin-danger-bg, #F2DEDE)' : false);
     }
 
     if ($changes->count() === 0) {
