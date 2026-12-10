@@ -35,6 +35,19 @@ function returnToBackup() {
   return encodeURIComponent('/?page=backup');
 }
 
+async function expectRemovalActionRow(form, count) {
+  const controls = form.locator('button[type="submit"], input[type="submit"]');
+  await expect(controls).toHaveCount(count);
+  const layout = await controls.evaluateAll(elements => elements.map(element => ({
+    row: element.closest('tr').rowIndex,
+    top: element.getBoundingClientRect().top,
+    styled: element.classList.contains('button'),
+  })));
+  expect(new Set(layout.map(element => element.row)).size).toBe(1);
+  expect(Math.max(...layout.map(element => element.top)) - Math.min(...layout.map(element => element.top))).toBeLessThan(4);
+  expect(layout.every(element => element.styled)).toBe(true);
+}
+
 async function switchLanguage(page, locale) {
   await Promise.all([
     page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
@@ -337,6 +350,7 @@ test.describe.serial('storage, backup, dataset, and export browser coverage', ()
     );
     await expect(page.locator('a[href*="action=disable_backups"]')).toHaveCount(0);
     await expect(formByAction(page, 'action=disable_backups')).toHaveCount(0);
+    await expect(formByAction(page, 'action=remove_snapshots')).toHaveCount(0);
     await expect(formByAction(page, 'action=plan_add')).toContainText('Existing snapshots remain on primary and backup pools.');
     await expect(userEditForm.locator('input[name="admin_override"]')).toHaveCount(0);
     await expect(userEditForm.locator('input[name="inherit_atime"]')).toHaveCount(1);
@@ -345,6 +359,9 @@ test.describe.serial('storage, backup, dataset, and export browser coverage', ()
     await page.goto(`/?page=dataset&action=disable_backups&id=${s.datasets.user_edit.id}`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#content')).toContainText('Disabling backups is unavailable');
     await expect(formByAction(page, 'action=disable_backups')).toHaveCount(0);
+    await page.goto(`/?page=dataset&action=remove_snapshots&id=${s.datasets.user_edit.id}`, { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#content')).toContainText('Snapshot removal is unavailable');
+    await expect(formByAction(page, 'action=remove_snapshots')).toHaveCount(0);
     expect(await currentMutationCounts(page)).toEqual(beforeForbidden);
 
     await editMount(page, s.mounts.user_edit, 'skip');
@@ -467,4 +484,90 @@ test.describe.serial('storage, backup, dataset, and export browser coverage', ()
     }
   });
 
+  test('administrator snapshot removal reviews inventory before a distinct final confirmation', async ({ page }, testInfo) => {
+    const s = requireStorageFixtures();
+    await login(page, fixtures.admin);
+    const beforeRemoval = await currentMutationCounts(page);
+    let bodyError;
+    try {
+      const variants = [
+        ['en_US.utf8', 'Preview snapshot removal', 'Continue to final confirmation', 'Permanently remove these snapshots?', 'Back to review'],
+        ['cs_CZ.utf8', 'Zobrazit náhled odstranění snapshotů', 'Pokračovat k závěrečnému potvrzení', 'Trvale odstranit tyto snapshoty?', 'Zpět na kontrolu'],
+      ];
+      const viewports = [{ width: 1280, height: 720 }, { width: 390, height: 844 }];
+      const cases = viewports.flatMap((viewport) => variants.map((variant) => [viewport, ...variant]));
+      for (const [viewport, locale, previewLabel, continueLabel, finalTitle, backLabel] of cases) {
+        await page.setViewportSize(viewport);
+        await openDatasetEdit(page, s.datasets.snapshot_create.id, 'primary');
+        await Promise.all([
+          page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+          page.locator(`#langbox a[href*="newlang=${encodeURIComponent(locale)}"]`).click(),
+        ]);
+        const options = formByAction(page, 'action=remove_snapshots');
+        await expect(options).toBeVisible();
+        await expect(options.locator('input[type="checkbox"][name="recursive"]')).not.toBeChecked();
+        await expect(options.locator('input[type="checkbox"][name="disable_plans"]')).toBeChecked();
+        const imagePrefix = `snapshot-removal-${locale}-${viewport.width}x${viewport.height}`;
+        await page.screenshot({ path: testInfo.outputPath(`${imagePrefix}-options.png`), fullPage: true });
+        const recursive = viewport.width === 390;
+        await options.locator('input[type="checkbox"][name="recursive"]').setChecked(recursive);
+        await submitForm(options, previewLabel);
+        const review = page.locator('form').filter({ has: page.locator('input[name="phase"][value="continue"]') });
+        await expect(review).toBeVisible();
+        const snapshotTable = page.locator('#content-in table').filter({ has: page.getByRole('columnheader', { name: 'Snapshot', exact: true }) });
+        await expect(snapshotTable).toHaveCount(1);
+        await expect(snapshotTable.getByRole('columnheader')).toHaveCount(3);
+        await expect(snapshotTable.getByRole('columnheader').first()).toHaveText('Dataset');
+        await expect(snapshotTable.locator('[title="Dataset #102"]')).toHaveText('fixture-snapshot-create');
+        await expect(snapshotTable.locator('[title="Snapshot #307"]')).toHaveText('2026-11-01 12:00');
+        await expect(snapshotTable).toContainText('Webui user snapshot create');
+        await expect(snapshotTable.locator('tr')).toHaveCount(recursive ? 3 : 2);
+        await expect(page.locator('#content-in')).not.toContainText(/\(#\d+\)|fixture-snapshot-307|; (Datasets|Datasety):/);
+        if (recursive) {
+          await expect(snapshotTable.locator('[title="Dataset #110"]')).toHaveText('fixture-snapshot-create/child');
+          await expect(snapshotTable.locator('[title="Snapshot #308"]')).toHaveText('2026-11-01 12:00');
+          await expect(review.locator('[title="Dataset #111"]')).toHaveCount(0);
+        }
+        await expect(page.locator('#content-in')).not.toContainText(/fixture-pool|fixture-tree|fixture-branch|Snapshot locations|Branch membership/);
+        await expect(review.locator('input[name="acknowledge"]')).not.toBeChecked();
+        await expect(page.locator('input[name="confirm"]')).toHaveCount(0);
+        const digest = await review.locator('input[name="manifest_digest"]').inputValue();
+        expect(digest).toMatch(/^v3:[a-f0-9]{64}$/);
+        await expect(review.locator('[title="Dataset #102"]')).toHaveText(locale === 'cs_CZ.utf8'
+          ? (recursive ? 'Tento dataset a jeho vnořené datasety' : 'Pouze tento dataset')
+          : (recursive ? 'This dataset and its subdatasets' : 'This dataset only'));
+        await expect(review).toContainText(`${locale === 'cs_CZ.utf8' ? 'Snapshoty k odstranění' : 'Snapshots to remove'}: ${recursive ? 2 : 1}`);
+        await expectRemovalActionRow(review, 2);
+        await page.screenshot({ path: testInfo.outputPath(`${imagePrefix}-review.png`), fullPage: true });
+        await review.locator('input[name="acknowledge"]').check();
+        await submitForm(review, continueLabel);
+        await expect(page.locator('#content')).toContainText(finalTitle);
+        const final = page.locator('form').filter({ has: page.locator('input[name="phase"][value="remove"]') });
+        await expect(final.locator('input[type="checkbox"][name="confirm"]')).toHaveCount(0);
+        await expect(final.locator('button[type="submit"][name="confirm"]')).toHaveAttribute('value', '1');
+        await expect(final.locator('input[name="acknowledge"]')).toHaveCount(0);
+        await expect(final.locator('input[name="manifest_digest"]')).toHaveValue(digest);
+        await expectRemovalActionRow(final, 3);
+        await page.screenshot({ path: testInfo.outputPath(`${imagePrefix}-final.png`), fullPage: true });
+        await final.getByRole('button', { name: backLabel, exact: true }).click();
+        await expect(review).toBeVisible();
+        await expect(review.locator('input[name="acknowledge"]')).not.toBeChecked();
+        await expect(review.locator('input[name="manifest_digest"]')).toHaveValue(digest);
+        // Leave shared destructive fixtures intact; real-client and storage tests
+        // cover final submission and actual history deletion/live-file preservation.
+      }
+      expect(await currentMutationCounts(page)).toEqual(beforeRemoval);
+    } catch (error) {
+      bodyError = error;
+      throw error;
+    } finally {
+      try {
+        await switchLanguage(page, 'en_US.utf8');
+        await logout(page, fixtures.admin.username);
+      } catch (restoreError) {
+        if (bodyError) throw new AggregateError([bodyError, restoreError], 'Snapshot removal assertions and language restoration failed', { cause: bodyError });
+        throw restoreError;
+      }
+    }
+  });
 });

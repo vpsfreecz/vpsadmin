@@ -74,7 +74,7 @@ msgstr "Nevyřízené akce"
 msgid "Reached thresholds and actions"
 msgstr "Dosažené limity a akce"
 
-#: forms/admin_incidents.forms.php
+#: forms/admin_incidents.forms.php lib/dataset_snapshot_removal.lib.php
 msgid "Scope"
 msgstr "Rozsah"
 
@@ -314,7 +314,7 @@ msgstr "Odeslání e-mailu je potlačeno"
 msgid "Completed"
 msgstr "dokončeno"
 
-#: forms/admin_incidents.forms.php
+#: forms/admin_incidents.forms.php lib/dataset_snapshot_removal.lib.php
 msgid "None"
 msgstr "žádné"
 
@@ -585,6 +585,7 @@ msgid "Member ID"
 msgstr "ID člena"
 
 #: forms/backup.forms.php forms/dataset.forms.php
+#: lib/dataset_snapshot_removal.lib.php
 msgid "Include subdatasets"
 msgstr "Zahrnout vnořené datasety"
 
@@ -593,11 +594,13 @@ msgid "Ignore datasets without snapshots"
 msgstr "Ignorovat datasety bez snapshotů"
 
 #: forms/backup.forms.php forms/dataset.forms.php forms/export.forms.php
-#: pages/page_backup.php pages/page_dataset.php pages/page_nas.php
+#: lib/dataset_snapshot_removal.lib.php pages/page_backup.php
+#: pages/page_dataset.php pages/page_nas.php
 msgid "Dataset"
 msgstr "Dataset"
 
-#: forms/backup.forms.php forms/export.forms.php pages/page_backup.php
+#: forms/backup.forms.php forms/export.forms.php
+#: lib/dataset_snapshot_removal.lib.php pages/page_backup.php
 msgid "Snapshot"
 msgstr "Snapshot"
 
@@ -1029,7 +1032,8 @@ msgstr "Přidat lokaci"
 
 #: forms/cluster.forms.php forms/dataset.forms.php forms/monitoring.forms.php
 #: forms/userdata.forms.php forms/userns.forms.php forms/users.forms.php
-#: pages/page_adminm.php pages/page_backup.php pages/page_cluster.php
+#: lib/dataset_snapshot_removal.lib.php pages/page_adminm.php
+#: pages/page_backup.php pages/page_cluster.php
 msgid "Label"
 msgstr "Označení"
 
@@ -1114,8 +1118,9 @@ msgstr "Přidat IP adresy"
 #: forms/export.forms.php forms/networking.forms.php
 #: forms/object_history.forms.php forms/oom_reports.forms.php
 #: forms/outage.forms.php forms/users.forms.php forms/vps.forms.php
-#: pages/page_backup.php pages/page_cluster.php pages/page_dataset.php
-#: pages/page_incidents.php pages/page_lifetimes.php pages/page_monitoring.php
+#: lib/dataset_snapshot_removal.lib.php pages/page_backup.php
+#: pages/page_cluster.php pages/page_dataset.php pages/page_incidents.php
+#: pages/page_lifetimes.php pages/page_monitoring.php
 msgid "Back"
 msgstr "Zpět"
 
@@ -6061,6 +6066,130 @@ msgstr "Nenastaveno"
 msgid "Unsupported current value"
 msgstr "Nepodporovaná aktuální hodnota"
 
+#: lib/dataset_snapshot_removal.lib.php
+msgid ""
+"The snapshot list is incomplete or uses an unsupported format. Request a new "
+"preview."
+msgstr ""
+"Seznam snapshotů je neúplný nebo má nepodporovaný formát. Načti nový náhled."
+
+#: lib/dataset_snapshot_removal.lib.php pages/page_ip_release.php
+msgid "Invalid form value."
+msgstr "Neplatná hodnota ve formuláři."
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Snapshot removal is unavailable"
+msgstr "Odstranění snapshotů není dostupné"
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "The review has changed. Request a new preview and confirm it again."
+msgstr "Kontrolované údaje se změnily. Načti nový náhled a znovu jej potvrď."
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid ""
+"The submission outcome is unknown. Check the existing tasks and remaining "
+"snapshots before trying again."
+msgstr ""
+"Výsledek požadavku není známý. Před dalším pokusem zkontroluj úlohy a "
+"zbývající snapshoty."
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Snapshot and backup removal has been queued."
+msgstr "Odstranění snapshotů a záloh bylo zařazeno do fronty."
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Confirm the snapshot list before continuing."
+msgstr "Před pokračováním potvrď seznam snapshotů."
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Cannot remove snapshots"
+msgstr "Snapshoty nelze odstranit"
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid ""
+"The review is no longer current. Request a new preview and confirm it again."
+msgstr "Náhled už není aktuální. Načti nový náhled a znovu ho potvrď."
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Remove snapshots and backups"
+msgstr "Odstranit snapshoty a zálohy"
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid ""
+"Permanently remove the listed snapshots and their backups. Datasets and "
+"their files are preserved."
+msgstr ""
+"Trvale odstranit uvedené snapshoty a jejich zálohy. Datasety a jejich "
+"soubory zůstanou zachované."
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Remove selected datasets from backup plans"
+msgstr "Odebrat vybrané datasety ze zálohovacích plánů"
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Preview snapshot removal"
+msgstr "Zobrazit náhled odstranění snapshotů"
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Snapshots"
+msgstr "Snapshoty"
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Permanently remove these snapshots?"
+msgstr "Trvale odstranit tyto snapshoty?"
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Review snapshot removal"
+msgstr "Kontrola odstranění snapshotů"
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "This dataset and its subdatasets"
+msgstr "Tento dataset a jeho vnořené datasety"
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "This dataset only"
+msgstr "Pouze tento dataset"
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Snapshots to remove"
+msgstr "Snapshoty k odstranění"
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Backup plan assignments to remove"
+msgstr "Odebíraná přiřazení k zálohovacím plánům"
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid ""
+"Backup plans remain enabled. They may create new snapshots and backups; the "
+"next backup may take longer."
+msgstr ""
+"Zálohovací plány zůstanou zapnuté. Mohou vytvářet nové snapshoty a zálohy; "
+"příští záloha může trvat déle."
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid ""
+"Removing snapshots cannot be undone. If the task fails, some snapshots may "
+"already be gone."
+msgstr ""
+"Odstranění snapshotů nelze vrátit. Pokud úloha selže, některé snapshoty už "
+"mohou být odstraněné."
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "I have reviewed the snapshot list."
+msgstr "Potvrzuji kontrolu seznamu snapshotů."
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Change options"
+msgstr "Změnit volby"
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Back to review"
+msgstr "Zpět na kontrolu"
+
+#: lib/dataset_snapshot_removal.lib.php
+msgid "Continue to final confirmation"
+msgstr "Pokračovat k závěrečnému potvrzení"
+
 #: lib/functions.lib.php
 msgid "(IMPORTANT: This template is currently disabled, it cannot be used)"
 msgstr "(DŮLEŽITÉ: Tato šablona je aktuálně zakázána, nelze ji použít)"
@@ -9040,10 +9169,6 @@ msgid "This action is available only to administrators."
 msgstr "Tato akce je dostupná pouze administrátorům."
 
 #: pages/page_ip_release.php
-msgid "Invalid form value."
-msgstr "Neplatná hodnota ve formuláři."
-
-#: pages/page_ip_release.php
 msgid "The address selection was incomplete. Reload the form and try again."
 msgstr "Výběr adres nebyl úplný. Načti formulář znovu a zkus to ještě jednou."
 
@@ -9681,6 +9806,106 @@ msgstr "Upravit pole nápovědy"
 #: public/index.php
 msgid "Help"
 msgstr "Pomoc"
+
+#~ msgid "Selected datasets"
+#~ msgstr "Vybrané datasety"
+
+#~ msgid "The history has changed. Request a new preview and confirm it again."
+#~ msgstr "Historie se změnila. Načti nový náhled a znovu jej potvrď."
+
+#~ msgid ""
+#~ "Preview all source and backup snapshots, branches and trees that will be "
+#~ "removed. The live dataset and its files are preserved."
+#~ msgstr ""
+#~ "Zobraz náhled všech zdrojových i záložních snapshotů, větví a stromů, "
+#~ "které budou odstraněny. Živý dataset a jeho soubory zůstanou zachované."
+
+#~ msgid "Item"
+#~ msgstr "Položka"
+
+#~ msgid "Removal summary"
+#~ msgstr "Souhrn odstranění"
+
+#~ msgid "Pool copies"
+#~ msgstr "Kopie na poolech"
+
+#~ msgid "Snapshot locations"
+#~ msgstr "Umístění snapshotů"
+
+#~ msgid "Dataset branches"
+#~ msgstr "Větve datasetu"
+
+#~ msgid "Dataset trees"
+#~ msgstr "Stromy datasetu"
+
+#~ msgid "Backup plans to disable"
+#~ msgstr "Přiřazení k plánům k odebrání"
+
+#~ msgid "Branch membership"
+#~ msgstr "Záznam ve větvi"
+
+#~ msgid "Dataset branch"
+#~ msgstr "Větev datasetu"
+
+#~ msgid "Origin membership"
+#~ msgstr "Zdrojový záznam ve větvi"
+
+#~ msgid "Snapshot copy"
+#~ msgstr "Kopie snapshotu"
+
+#~ msgid "Dataset trees to remove"
+#~ msgstr "Stromy datasetu k odstranění"
+
+#~ msgid "Head"
+#~ msgstr "Aktuální"
+
+#~ msgid "Dataset branches to remove"
+#~ msgstr "Větve datasetu k odstranění"
+
+#~ msgid "Dataset tree"
+#~ msgstr "Strom datasetu"
+
+#~ msgid "Retain"
+#~ msgstr "Ponechat"
+
+#~ msgid "Backup plan effects"
+#~ msgstr "Změny zálohovacích plánů"
+
+#~ msgid "Environment plan"
+#~ msgstr "Plán prostředí"
+
+#~ msgid "Membership"
+#~ msgstr "Přiřazení"
+
+#~ msgid "Plan"
+#~ msgstr "Plán"
+
+#~ msgid "Final confirmation of snapshot removal"
+#~ msgstr "Závěrečné potvrzení odstranění snapshotů"
+
+#~ msgid "Scope: dataset and subdatasets"
+#~ msgstr "Rozsah: dataset a vnořené datasety"
+
+#~ msgid "Scope: this dataset only"
+#~ msgstr "Rozsah: pouze tento dataset"
+
+#~ msgid "Backup plans remain enabled and can recreate history."
+#~ msgstr "Zálohovací plány zůstanou zapnuté a mohou historii znovu vytvořit."
+
+#~ msgid "The selected datasets will be removed from backup plans."
+#~ msgstr "Vybrané datasety budou odebrány z plánů záloh."
+
+#~ msgid ""
+#~ "All listed snapshots, branches and trees will be permanently deleted. The "
+#~ "live dataset and its files are preserved. Deletion cannot be undone. If "
+#~ "the task fails, some history may already be deleted."
+#~ msgstr ""
+#~ "Všechny uvedené snapshoty, větve a stromy budou trvale smazány. Živý "
+#~ "dataset a jeho soubory zůstanou zachovány. Smazání nelze vrátit zpět. "
+#~ "Pokud úloha selže, část historie už může být smazaná."
+
+#~ msgid "Confirm permanent removal"
+#~ msgstr "Potvrdit trvalé odstranění"
 
 #~ msgid "Some changes were saved"
 #~ msgstr "Některé změny byly uloženy"
