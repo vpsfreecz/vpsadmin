@@ -168,6 +168,8 @@ test('dashboard transaction updater uses localized concern labels', async ({ pag
   try {
     await switchLanguage(page, 'cs_CZ.utf8');
     await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.locator('#theme-controls input[value="dark"]').check();
+    await page.mouse.move(0, 0);
 
     const rows = page.locator('#transactions table tr:has(td)');
     await expect(rows.first()).toBeVisible();
@@ -188,6 +190,15 @@ test('dashboard transaction updater uses localized concern labels', async ({ pag
     }).first();
     await expect(localizedRow).toBeVisible({ timeout: 10000 });
     await expect(localizedRow).toContainText('Uživatel');
+    // The updater must insert a real state row that inherits the current theme.
+    await expect(localizedRow).toHaveClass('done');
+    await expect(localizedRow).toHaveCSS('background-color', 'rgb(22, 59, 43)');
+    await expect(localizedRow).toHaveCSS('color', 'rgb(230, 237, 243)');
+    await expect(localizedRow.locator('a').first()).toHaveCSS('color', 'rgb(240, 184, 121)');
+    await page.locator('#theme-controls input[value="light"]').check();
+    await page.mouse.move(0, 0);
+    await expect(localizedRow).toHaveCSS('background-color', 'rgb(170, 255, 170)');
+    await expect(localizedRow).toHaveCSS('color', 'rgb(0, 0, 0)');
   } finally {
     await switchLanguage(page, 'en_US.utf8');
     await logout(page, fixtures.user.username);

@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const { withSession } = require('../session.cjs');
 const factories = {
   auth: require('./auth.cjs').auth,
+  theme: require('./theme.cjs').theme,
   'users-self-service': require('./users-self-service.cjs').usersSelfService,
   'users-admin': require('./users-admin.cjs').usersAdmin,
   jumpto: require('./jumpto.cjs').jumpto,

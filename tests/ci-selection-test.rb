@@ -92,7 +92,8 @@ class CiTestSelectionTest < Minitest::Test
     assert_equal 'selected', result.fetch('mode')
     assert_equal expected.fetch('required_ids'), result.fetch('required_ids')
     assert_equal expected.fetch('deferred_ids'), result.fetch('deferred_ids')
-    assert_equal({ 'backend' => 4, 'mock' => 19, 'wire' => 1 },
+    assert_includes result.fetch('required_ids'), 'webui#theme'
+    assert_equal({ 'backend' => 4, 'mock' => 20, 'wire' => 1 },
                  result.fetch('required_by_layer').transform_values(&:length))
     assert_equal %w[http-log-protection inventory], result.fetch('local_checks')
     assert_empty result.fetch('unknown_paths')
@@ -129,6 +130,17 @@ class CiTestSelectionTest < Minitest::Test
 
   def test_browser_spec_does_not_select_backend_domain
     assert_equal ['webui#auth'], selected('tests/playwright/webui/specs/auth.spec.cjs').fetch('required_ids')
+  end
+
+  def test_theme_spec_and_scenario_select_only_the_focused_browser_script
+    %w[specs/theme.spec.cjs lib/mock/scenarios/theme.cjs].each do |relative|
+      result = selected("tests/playwright/webui/#{relative}")
+      assert_equal ['webui#theme'], result.fetch('required_ids')
+      assert_equal 'tag=ci-case-webui..theme', result.fetch('filter')
+      assert_empty result.fetch('required_by_layer').fetch('backend')
+    end
+    assert_equal selector.inventory.ids_for_layers(['mock']),
+                 selected('webui/public/js/theme.js', 'webui/public/template/css/theme.css').fetch('required_ids')
   end
 
   def test_shared_mock_fixture_and_private_scenario_keep_their_actual_layers
@@ -189,7 +201,7 @@ class CiTestSelectionTest < Minitest::Test
       'vps-lifecycle' => %w[vps-admin-core vps-admin-ops vps-lifecycle vps-user-core vps-user-ops],
       'support-pages' => %w[admin-cluster incident-escalation misc-pages security-advisories support-pages],
       'navigation-readonly' => %w[admin-cluster incident-escalation misc-pages navigation-readonly
-                                  security-advisories support-pages transactions]
+                                  security-advisories support-pages theme transactions]
     }.each do |name, consumers|
       assert_equal consumers.map { |consumer| "webui##{consumer}" },
                    selected("tests/playwright/webui/lib/mock/scenarios/#{name}.cjs").fetch('required_ids')

@@ -138,6 +138,7 @@ let
       "admin"
       "webui-jumpto"
     ];
+    theme = [ "webui-theme" ];
     transactions = [
       "tx"
       "webui-transactions"
