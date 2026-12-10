@@ -257,6 +257,7 @@ jobs:
             ${{ steps.prepare-tests.outputs.state-directory }}/**/*.log
             ${{ steps.prepare-tests.outputs.state-directory }}/**/*.txt
             ${{ steps.prepare-tests.outputs.state-directory }}/**/config.json
+            ${{ steps.prepare-tests.outputs.state-directory }}/**/theme-visuals/theme-visual-*.png
 
       - name: Cleanup test state
         if: always()

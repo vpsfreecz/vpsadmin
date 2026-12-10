@@ -1094,6 +1094,14 @@
       ],
       "core": false
     },
+    "webui#theme": {
+      "test_name": "vpsadmin-webui-mock",
+      "layer": "mock",
+      "operations": [
+        "ui-theme"
+      ],
+      "core": false
+    },
     "webui#transactions": {
       "test_name": "vpsadmin-webui-mock",
       "layer": "mock",
