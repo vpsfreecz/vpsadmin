@@ -1112,7 +1112,7 @@ function security_advisory_node_table_cell_html($content, $style = '')
 
 function security_advisory_node_header_html($langs)
 {
-    $style = 'background:#5EAFFF; color:#FFF; font-weight:bold; text-align:center;';
+    $style = 'background:var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF); font-weight:bold; text-align:center;';
     $html = '<tr>';
 
     foreach ([_('Node'), _('State'), _('Vulnerable until'), _('Mitigated since')] as $label) {

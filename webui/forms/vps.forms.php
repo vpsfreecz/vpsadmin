@@ -907,11 +907,11 @@ function vps_list_form()
             }
 
             if (!$vps->is_running) {
-                $color = '#FFCCCC';
+                $color = 'var(--vpsadmin-danger-bg, #FFCCCC)';
             } elseif ($diskWarning) {
-                $color = '#FFE27A';
+                $color = 'var(--vpsadmin-warning-bg, #FFE27A)';
             } elseif ($vps->in_rescue_mode) {
-                $color = '#FFE27A';
+                $color = 'var(--vpsadmin-warning-bg, #FFE27A)';
             } else {
                 $color = false;
             }
@@ -1776,7 +1776,7 @@ function format_swap_preview($vps, $hostname, $resources_vps, $ips, $node, $expi
 
     $s_hostname = h($hostname);
 
-    $changed_style = 'color: #20c220; font-weight: bold;';
+    $changed_style = 'color: var(--vpsadmin-success-text, #20c220); font-weight: bold;';
 
     $node_style = '';
     if ($vps->node->id != $node->id) {
@@ -1984,7 +1984,7 @@ function vps_swap_preview_form($primary, $secondary, $opts)
     $xtpl->table_td(
         sprintf(
             _('Changed attributes are marked in %s.'),
-            '<strong style="color: #20c220;">' . _('green') . '</strong>'
+            '<strong style="color: var(--vpsadmin-success-text, #20c220);">' . _('green') . '</strong>'
         ),
         false,
         false,
