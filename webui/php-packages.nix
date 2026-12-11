@@ -182,10 +182,10 @@ let
     "whichbrowser/parser" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "whichbrowser-parser-581d614d686bfbec3529ad60562a5213ac5d8d72";
+        name = "whichbrowser-parser-bd5e538391b1fb12949d765208d76992f29b9b4a";
         src = fetchurl {
-          url = "https://api.github.com/repos/WhichBrowser/Parser-PHP/zipball/581d614d686bfbec3529ad60562a5213ac5d8d72";
-          sha256 = "010z1ys1hz8hnw0yaj1yv9g0d3krral7k3xk2j3rwwmmic20vwgs";
+          url = "https://api.github.com/repos/WhichBrowser/Parser-PHP/zipball/bd5e538391b1fb12949d765208d76992f29b9b4a";
+          sha256 = "0z99fjyk0yi5xbpm3x6f57bij9wbs8zjs3qfb536fg6600n11y7z";
         };
       };
     };
