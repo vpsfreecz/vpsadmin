@@ -122,8 +122,13 @@ RSpec.describe 'Dataset snapshot removal' do # rubocop:disable RSpec/DescribeCla
   end
 
   it 'keeps global metadata on an empty list with nonzero plan effects', :no_transaction do
-    _, plan = create_daily_backup_env_plan!(environment: source.pool.node.location.environment)
-    source.add_plan(plan)
+    environment = source.pool.node.location.environment
+    existing_plan = EnvironmentDatasetPlan.joins(:dataset_plan).find_by(
+      environment: environment, dataset_plans: { name: 'daily_backup' }
+    )
+    original_flags = existing_plan&.slice(:user_add, :user_remove)
+    _, plan = create_daily_backup_env_plan!(environment: environment)
+    assignment = source.add_plan(plan)
     as(SpecSeed.admin) { submit('preview_snapshot_removal') }
     expect(json['status']).to be(true), last_response.body
     expect(json.dig('response', 'snapshots')).to eq([])
@@ -136,6 +141,13 @@ RSpec.describe 'Dataset snapshot removal' do # rubocop:disable RSpec/DescribeCla
     as(SpecSeed.admin) { submit('preview_snapshot_removal', disable_plans: false) }
     expect(json.dig('response', 'snapshots')).to eq([])
     expect(json.dig('response', '_meta', 'plans_to_disable')).to eq(0)
+  ensure
+    source.del_plan(assignment) if assignment
+    if existing_plan
+      existing_plan.reload.update!(original_flags)
+    else
+      plan&.destroy!
+    end
   end
 
   it 'serializes null dates and labels for snapshots that exist only in old backup history', :no_transaction do
