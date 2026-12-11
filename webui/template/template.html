@@ -151,7 +151,8 @@
 					<span id="session-countdown"></span>
                     <div id="logout" class="dropdown">
                         <input type="hidden" name="csrf_token" value="{V_CSRF_TOKEN}">
-                        <input type="submit" value="{L_LOGOUT} ({USER_NAME}) ⯆" id="logbox-submit" />
+                        <input type="submit" value="{L_LOGOUT} ({USER_NAME})" id="logbox-submit" />
+                        <svg class="logout-chevron" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m6 9 6 6 6-6" /></svg>
                         <ul class="dropdown-content account-menu">
                             <li><a href="?page=login&action=switch_user&t={V_CSRF_TOKEN}">{L_LOGOUT_SWITCH}</a></li>
                             <!-- BEGIN: switch_to_user -->
@@ -191,7 +192,7 @@
 <div id="cols">
     <div class="main box">
 
-        <div id="content">
+        <div id="content" class="{CONTENT_CLASS}">
 
             <!-- BEGIN: perex -->
             <div id="perex" class="box">
@@ -202,8 +203,12 @@
             </div>
 	    <!-- END: perex -->
 
+            <!-- BEGIN: content_open -->
             <div id="content-in" class="box">
+            <!-- END: content_open -->
+            <!-- BEGIN: content_title -->
 		  <h1>{TITLE}</h1>
+            <!-- END: content_title -->
       <!-- BEGIN: s_title -->
         <h2>{S_TITLE}</h2>
       <!-- END: s_title -->
@@ -235,12 +240,16 @@
 			{TABLE_FORM_END}
 	      <!-- END: table -->
 
+            <!-- BEGIN: content_close -->
             </div> <!-- /content-in -->
+            <!-- END: content_close -->
 
         </div> <!-- /content -->
 
         <hr class="noscreen" />
+        <!-- BEGIN: aside_open -->
         <div id="aside">
+        <!-- END: aside_open -->
 		<!-- BEGIN: sidebar -->
 
             <h3>{SB_TITLE}</h3>
@@ -290,7 +299,9 @@
 <!-- BEGIN: adminbox -->
 {ADMINBOX_CONTENT}
 <!-- END: adminbox -->
+        <!-- BEGIN: aside_close -->
         </div> <!-- /aside -->
+        <!-- END: aside_close -->
 
     </div> <!-- /main -->
 </div> <!-- /cols -->

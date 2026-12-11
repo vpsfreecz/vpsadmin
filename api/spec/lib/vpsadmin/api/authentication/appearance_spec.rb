@@ -21,6 +21,8 @@ RSpec.describe VpsAdmin::API::Authentication::Appearance do
   end
 
   it 'accepts only scalar preferences and the exact independent return capability' do
+    expect(described_class.controls.scan(/name="appearance-selection" value="([^"]+)"/).flatten)
+      .to eq(%w[auto light dark])
     %w[light dark auto].each do |theme|
       expect(described_class.preference('theme' => theme)).to eq(theme)
     end

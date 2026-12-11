@@ -193,8 +193,8 @@ test('dashboard transaction updater uses localized concern labels', async ({ pag
     // The updater must insert a real state row that inherits the current theme.
     await expect(localizedRow).toHaveClass('done');
     await expect(localizedRow).toHaveCSS('background-color', 'rgb(22, 59, 43)');
-    await expect(localizedRow).toHaveCSS('color', 'rgb(230, 237, 243)');
-    await expect(localizedRow.locator('a').first()).toHaveCSS('color', 'rgb(240, 184, 121)');
+    await expect(localizedRow).toHaveCSS('color', 'rgb(248, 250, 252)');
+    await expect(localizedRow.locator('a').first()).toHaveCSS('color', 'rgb(138, 180, 248)');
     await page.locator('#theme-controls input[value="light"]').check();
     await page.mouse.move(0, 0);
     await expect(localizedRow).toHaveCSS('background-color', 'rgb(170, 255, 170)');

@@ -10,7 +10,7 @@ const storageKey = 'vpsadmin.webui.theme';
 const radio = (page, mode) => page.locator(`#theme-controls input[value="${mode}"]`);
 const palette = {
   light: { page: 'rgb(205, 205, 190)', text: 'rgb(0, 0, 0)', surface: 'rgb(255, 255, 255)' },
-  dark: { page: 'rgb(16, 20, 25)', text: 'rgb(230, 237, 243)', surface: 'rgb(27, 34, 43)' },
+  dark: { page: 'rgb(17, 31, 51)', text: 'rgb(248, 250, 252)', surface: 'rgb(31, 57, 89)' },
 };
 
 async function expectTheme(page, mode, system = 'light') {
@@ -22,8 +22,8 @@ async function expectTheme(page, mode, system = 'light') {
   const colors = palette[resolved];
   await expect(page.locator('body')).toHaveCSS('background-color', colors.page);
   await expect(page.locator('body')).toHaveCSS('color', colors.text);
-  await expect(page.locator(resolved === 'dark' ? '#content' : '#cols .main')).toHaveCSS('background-color', colors.surface);
-  if (resolved === 'dark') await expect(page.locator('#cols .main')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(page.locator('#content')).toHaveCSS('background-color', colors.surface);
+  await expect(page.locator('#cols .main')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 }
 
 async function choose(page, mode) {
@@ -60,14 +60,146 @@ async function expectHeaderFit(page, role) {
       return { width: r.width, height: r.height, reachable: !!hit && controls.contains(hit) };
     });
     return { contained: box.left >= main.left && box.right <= main.right && box.top >= header.top && box.bottom <= header.bottom,
-      obstructions, targets };
+      obstructions, targets,
+      flagCenters: Array.from(document.querySelectorAll('#langbox ul > li img')).map((image) => {
+        const r = image.getBoundingClientRect();
+        return Math.abs(r.top + r.height / 2 - (box.top + box.height / 2));
+      }) };
   });
   expect(result.contained).toBe(true);
   expect(result.obstructions).toEqual([]);
+  expect(result.flagCenters).toHaveLength(2);
+  for (const offset of result.flagCenters) expect(offset).toBeLessThanOrEqual(1);
   for (const target of result.targets) {
     expect(target.reachable).toBe(true);
-    expect(target.width).toBeGreaterThanOrEqual(28);
-    expect(target.height).toBeGreaterThanOrEqual(28);
+    expect(target.width).toBeGreaterThanOrEqual(32);
+    expect(target.height).toBeGreaterThanOrEqual(32);
+  }
+}
+
+async function expectChrome(page, dark) {
+  const nav = page.locator('#nav'), footer = page.locator('#footer');
+  await expect(footer).toHaveCSS('padding-top', '15px');
+  await expect(footer).toHaveCSS('padding-bottom', '15px');
+  await expect(nav).toHaveCSS('background-color', dark ? palette.dark.page : 'rgb(0, 76, 142)');
+  await expect(footer).toHaveCSS('background-color', dark ? 'rgb(13, 25, 43)' : 'rgb(79, 79, 79)');
+  if (!dark) return;
+  await expect(page.locator('#logo')).toHaveCSS('border-bottom-color', 'rgba(0, 0, 0, 0)');
+  await expect(page.locator('#logo')).toHaveCSS('border-bottom-width', '1px');
+  const band = await nav.evaluate((element) => getComputedStyle(element).boxShadow);
+  expect(band.match(/inset/g)).toHaveLength(2);
+  expect(band).toContain('rgb(113, 134, 162)');
+  const link = page.locator('#nav li:not(#nav-active) a').first();
+  await expect(link).toHaveCSS('border-left-color', 'rgba(0, 0, 0, 0)');
+  await expect(link).toHaveCSS('text-decoration-line', 'none');
+  await expect(link).toHaveCSS('color', 'rgb(195, 206, 222)');
+  await link.hover();
+  await expect(link).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(nav).toHaveCSS('box-shadow', band);
+  await expect(link).toHaveCSS('color', palette.dark.text);
+  await page.mouse.move(0, 0);
+  await expect(footer.locator('a').first()).toHaveCSS('color', 'rgb(195, 206, 222)');
+}
+
+async function expectPerexOnly(page) {
+  await expect(page.locator('#content')).toHaveClass('perex-only');
+  await expect(page.locator('#content-in, #aside')).toHaveCount(0);
+  await expect(page.locator('#perex > h1')).toBeVisible();
+  await expect(page.locator('#perex > p')).toContainText('vpsAdminOS');
+  await expect(page.locator('#perex')).toHaveCSS('margin-bottom', '0px');
+  await expect(page.locator('#perex')).toHaveCSS('border-bottom-width', '0px');
+  for (const corner of ['top-left', 'top-right', 'bottom-left', 'bottom-right']) {
+    await expect(page.locator('#perex')).toHaveCSS(`border-${corner}-radius`, '7px');
+  }
+  const layout = await page.locator('#content').evaluate((element) => {
+    const content = element.getBoundingClientRect();
+    const perex = element.querySelector('#perex').getBoundingClientRect();
+    return { width: content.width, closure: content.bottom - perex.bottom };
+  });
+  expect(Math.abs(layout.width - 838)).toBeLessThanOrEqual(1);
+  expect(Math.abs(layout.closure)).toBeLessThanOrEqual(1);
+}
+
+// Exercise the actual logged-in PHP menu without activating any account action.
+async function expectAccountMenu(page, username, code = 'en') {
+  const submit = logoutButton(page), menu = page.locator('#logout .account-menu');
+  await expect(submit).toHaveValue(`${code === 'cs' ? 'Odhlásit' : 'Logout'} (${username})`);
+  await expect(page.locator('#logout > input[name="csrf_token"]')).toHaveAttribute('type', 'hidden');
+  const icon = page.locator('#logout > svg.logout-chevron');
+  await expect(icon).toBeVisible();
+  await expect(icon).toHaveAttribute('aria-hidden', 'true');
+  await expect(icon).toHaveAttribute('focusable', 'false');
+  await expect(icon).toHaveCSS('pointer-events', 'none');
+  await page.mouse.move(0, 0);
+  await submit.focus();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(menu.locator('a').first()).toBeFocused();
+  await menu.locator('a').first().blur();
+  await expect(menu).toBeHidden();
+  await openAccountMenu(page);
+  await expect(menu).toHaveCSS('list-style-type', 'none');
+  await expect(menu.locator('li').last()).toHaveCSS('border-bottom-width', '0px');
+  const geometry = await page.locator('#logout').evaluate((element) => {
+    const input = element.querySelector('input[type="submit"]'), button = input.getBoundingClientRect();
+    const menuBox = element.querySelector('.account-menu').getBoundingClientRect();
+    const svg = element.querySelector('svg').getBoundingClientRect();
+    return { width: menuBox.width, height: menuBox.height, inputWidth: button.width, inputHeight: button.height,
+      iconWidth: svg.width, iconHeight: svg.height,
+      iconContained: svg.left >= button.left && svg.right <= button.right && svg.top >= button.top && svg.bottom <= button.bottom,
+      submitReachable: document.elementFromPoint(button.x + button.width / 2, button.y + button.height / 2) === input,
+      links: [...element.querySelectorAll('.account-menu > li > a')].map((link) => {
+        const r = link.getBoundingClientRect(), style = getComputedStyle(link);
+        return { display: style.display, contained: r.left >= menuBox.left && r.right <= menuBox.right,
+          reachable: link.contains(document.elementFromPoint(r.right - 2, r.top + r.height / 2)) };
+      }) };
+  });
+  expect(geometry.iconWidth).toBe(12);
+  expect(geometry.iconHeight).toBe(12);
+  expect(geometry.iconContained).toBe(true);
+  expect(geometry.submitReachable).toBe(true);
+  expect(geometry.links.length).toBeGreaterThan(0);
+  for (const link of geometry.links) expect(link).toEqual({ display: 'block', contained: true, reachable: true });
+  await page.mouse.move(0, 0);
+  await expect(menu).toBeHidden();
+  return [geometry.width, geometry.height, geometry.inputWidth, geometry.inputHeight];
+}
+
+// Compare the same live content through each theme; color changes must not
+// move the menu or enlarge its ordinary table/form geometry.
+async function expectGeometryParity(page, cellSelector) {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  let baseline;
+  for (const mode of ['light', 'dark', 'auto']) {
+    await choose(page, mode);
+    await expectTheme(page, mode, 'dark');
+    await expectChrome(page, mode !== 'light');
+    const metrics = await page.evaluate((selector) => {
+      const box = (query) => document.querySelector(query).getBoundingClientRect();
+      const header = box('#header'), nav = box('#nav'), anchor = box('#nav a');
+      const content = box('#content'), aside = box('#aside');
+      const result = { headerBottom: header.bottom, navTop: nav.top,
+        anchorTop: anchor.top, anchorHeight: anchor.height,
+        wrapperWidth: box('#cols .main').width, contentWidth: content.width,
+        asideWidth: aside.width, gap: aside.left - content.right };
+      if (selector) {
+        const cell = document.querySelector(selector), style = getComputedStyle(cell);
+        Object.assign(result, { font: style.fontFamily, fontSize: parseFloat(style.fontSize),
+          paddingTop: parseFloat(style.paddingTop), paddingBottom: parseFloat(style.paddingBottom),
+          paddingLeft: parseFloat(style.paddingLeft), paddingRight: parseFloat(style.paddingRight),
+          cellHeight: cell.getBoundingClientRect().height });
+      }
+      return result;
+    }, cellSelector);
+    for (const [key, value] of Object.entries({ wrapperWidth: 1150, contentWidth: 838, asideWidth: 300, gap: 12 })) {
+      expect(Math.abs(metrics[key] - value), `${mode}: ${key}`).toBeLessThanOrEqual(1);
+    }
+    if (baseline) {
+      for (const [key, value] of Object.entries(baseline)) {
+        if (typeof value === 'number') expect(Math.abs(metrics[key] - value), `${mode}: ${key}`).toBeLessThanOrEqual(1);
+        else expect(metrics[key]).toBe(value);
+      }
+    } else baseline = metrics;
   }
 }
 
@@ -161,12 +293,20 @@ test('invalid and inaccessible storage fall back to Auto without disabling curre
     try {
       await page.goto('/?page=about');
       await expectTheme(page, 'auto', 'dark');
+      await expectPerexOnly(page);
+      await expectChrome(page, true);
       await choose(page, 'light');
       await expectTheme(page, 'light');
+      await expectPerexOnly(page);
+      await expectChrome(page, false);
       await choose(page, 'dark');
       await expectTheme(page, 'dark');
+      await expectPerexOnly(page);
+      await expectChrome(page, true);
       await choose(page, 'auto');
       await expectTheme(page, 'auto', 'dark');
+      await expectPerexOnly(page);
+      await expectChrome(page, true);
       expect(errors).toEqual([]);
     } finally { await context.close(); }
   }
@@ -218,6 +358,7 @@ test('guest English and Czech controls fit in both themes', async ({ page }, tes
     await expect(page.locator('#content-in')).toContainText(fixtures.node.name);
     await expect(page.getByRole('group', { name: label, exact: true })).toBeVisible();
     await expect(page.getByRole('radio', { name: code === 'cs' ? 'Automatický vzhled' : 'Automatic theme', exact: true })).toHaveCount(1);
+    if (code === 'en') await expectGeometryParity(page, '#content-in table td');
     for (const mode of ['light', 'dark']) {
       await choose(page, mode);
       await expectTheme(page, mode);
@@ -250,8 +391,18 @@ test('preference survives PHP OAuth, member language and logout; real surfaces r
   for (const [locale, code] of [['cs_CZ.utf8', 'cs'], ['en_US.utf8', 'en']]) {
     await switchLanguage(page, locale);
     await expect(page.locator('html')).toHaveAttribute('lang', code);
-    await expectTheme(page, 'dark');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    let menuBaseline;
+    for (const mode of ['light', 'dark', 'auto']) {
+      await choose(page, mode);
+      await expectTheme(page, mode, 'dark');
+      await expectHeaderFit(page, 'member');
+      const geometry = await expectAccountMenu(page, fixtures.user.username, code);
+      if (menuBaseline) expect(geometry).toEqual(menuBaseline);
+      else menuBaseline = geometry;
+    }
   }
+  await page.emulateMedia({ colorScheme: 'light' });
   for (const mode of ['light', 'dark']) {
     await choose(page, mode);
     await page.goto('/');
@@ -277,6 +428,8 @@ test('preference survives PHP OAuth, member language and logout; real surfaces r
     }
     await capture(page, testInfo, `member-form-en-${mode}-os-light`);
   }
+  await expectGeometryParity(page, 'form[name="user-session-filter"] td');
+  await choose(page, 'dark');
   await logout(page, fixtures.user.username);
   await expectTheme(page, 'dark');
   for (const mode of ['light', 'dark']) {
@@ -293,26 +446,34 @@ test('admin header search, session countdown and account menu fit both themes', 
   await login(page, fixtures.admin);
   await page.goto('/');
   await expect(page.locator('#content-in')).toContainText(fixtures.node.name);
-  for (const mode of ['light', 'dark']) {
+  await expectGeometryParity(page, '#content-in table td');
+  let menuBaseline;
+  for (const mode of ['light', 'dark', 'auto']) {
     await choose(page, mode);
-    await expectTheme(page, mode);
+    await expectTheme(page, mode, 'dark');
     await expectHeaderFit(page, 'admin');
+    const geometry = await expectAccountMenu(page, fixtures.admin.username);
+    if (menuBaseline) expect(geometry).toEqual(menuBaseline);
+    else menuBaseline = geometry;
     await openAccountMenu(page);
-    if (mode === 'dark') await expectReadable(page.locator('#logout .account-menu a'));
+    if (mode !== 'light') await expectReadable(page.locator('#logout .account-menu a'));
     await page.mouse.move(0, 0);
     await expect(page.locator('#logout .account-menu')).toBeHidden();
-    await capture(page, testInfo, `admin-header-en-${mode}-os-light`);
+    if (mode !== 'auto') await capture(page, testInfo, `admin-header-en-${mode}-os-dark`);
   }
   await page.mouse.move(0, 0);
   await logout(page, fixtures.admin.username);
 });
 
 test('no-JS Auto uses dark OS while print of explicit Dark remains light', async ({ browser, page }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, colorScheme: 'dark', baseURL: process.env.WEBUI_BASE_URL || 'http://webui.vpsadmin.test' });
+  const context = await browser.newContext({ javaScriptEnabled: false, colorScheme: 'dark', locale: 'cs-CZ', baseURL: process.env.WEBUI_BASE_URL || 'http://webui.vpsadmin.test' });
   try {
     const noJs = await context.newPage();
     await noJs.goto('/?page=about');
     await expect(noJs.locator('body')).toHaveCSS('background-color', palette.dark.page);
+    await expect(noJs.locator('html')).toHaveAttribute('lang', 'cs');
+    await expectPerexOnly(noJs);
+    await expectChrome(noJs, true);
     await expect(noJs.locator('#theme-controls')).toBeHidden();
     await expect(noJs.locator('#login-theme')).toHaveValue('auto');
     await expect(loginButton(noJs)).toBeVisible();
@@ -320,7 +481,11 @@ test('no-JS Auto uses dark OS while print of explicit Dark remains light', async
   } finally { await context.close(); }
   await page.goto('/?page=about');
   await choose(page, 'dark');
+  await expectPerexOnly(page);
   await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('#content-in, #aside')).toHaveCount(0);
+  await expect(page.locator('#perex > h1')).toBeVisible();
+  await expect(page.locator('#perex > p')).toContainText('vpsAdminOS');
   await expect(page.locator('#theme-controls')).toBeHidden();
   await expect(page.locator('body')).toHaveCSS('color', 'rgb(0, 0, 0)');
   expect(await page.locator('html').evaluate((element) => getComputedStyle(element).getPropertyValue('--vpsadmin-surface'))).toBe('');

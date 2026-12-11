@@ -23,7 +23,7 @@ class CiTestSelectionTest < Minitest::Test
       assert_equal 'selected', result.fetch('mode')
       assert_empty result.fetch('unknown_paths')
       assert_equal expected, result.fetch('required_ids')
-      assert_equal ['shared-environment'], result.fetch('matched_rules').map { |rule| rule.fetch('rule') }
+      assert_equal(['shared-environment'], result.fetch('matched_rules').map { |rule| rule.fetch('rule') })
     end
   end
 

@@ -450,6 +450,39 @@ class XTemplate
     }
     /* XTemplate extensions for vpsAdmin for lazy programmers */
     /**
+     * Prepare wrappers after all producers have rendered. Keep their existing
+     * main.table/sidebar/etc. paths and inspect complete HTML, including mounts.
+     */
+    public function prepare_layout()
+    {
+        $hasTitle = trim((string) ($this->vars['TITLE'] ?? '')) !== '';
+        $hasBody = $hasTitle;
+        foreach (['main.s_title', 'main.s_s_title', 'main.table'] as $block) {
+            $hasBody = $hasBody || trim($this->parsed_blocks[$block] ?? '') !== '';
+        }
+
+        $hasAside = false;
+        foreach (['main.sidebar', 'main.sidebar_fragment', 'main.helpbox', 'main.transaction_chains', 'main.adminbox'] as $block) {
+            $hasAside = $hasAside || trim($this->parsed_blocks[$block] ?? '') !== '';
+        }
+
+        foreach (['main.content_open', 'main.content_title', 'main.content_close', 'main.aside_open', 'main.aside_close'] as $block) {
+            $this->reset($block);
+        }
+        $this->assign('CONTENT_CLASS', !$hasBody && trim($this->parsed_blocks['main.perex'] ?? '') !== '' ? 'perex-only' : '');
+        if ($hasBody) {
+            $this->parse('main.content_open');
+            if ($hasTitle) {
+                $this->parse('main.content_title');
+            }
+            $this->parse('main.content_close');
+        }
+        if ($hasAside) {
+            $this->parse('main.aside_open');
+            $this->parse('main.aside_close');
+        }
+    }
+    /**
       * Set title of the page
       * @param $title - title of page
     */

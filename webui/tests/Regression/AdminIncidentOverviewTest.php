@@ -254,6 +254,7 @@ final class AdminIncidentOverviewTest extends TestCase
         self::assertArrayNotHasKey('to', $api->requests[0]['params']['incident_policy_evaluation']);
         $xpath = $this->xpath($xtpl->text('main.table'));
         self::assertSame(2, $xpath->query('//form//input[(@name="from" or @name="to") and @disabled]')->length);
+        $xtpl->prepare_layout();
         $xtpl->parse('main');
         $page = $xtpl->text('main');
         self::assertStringContainsString('form[name="admin-incident-filter"] select[name="scope"]', $page);
@@ -408,6 +409,7 @@ final class AdminIncidentOverviewTest extends TestCase
                 $xtpl->assign('SCRIPT', '<script>window.retained = true;</script>');
                 $_SESSION['is_admin'] = $admin;
                 admin_incidents_layout($action);
+                $xtpl->prepare_layout();
                 $xtpl->parse('main');
                 $xpath = $this->xpath($xtpl->text('main'));
                 $responsive = $admin && in_array($action, ['overview', 'history'], true);
@@ -436,6 +438,7 @@ final class AdminIncidentOverviewTest extends TestCase
         $xtpl->menu_add('Members', '?page=adminm');
         admin_incidents_menu();
         require dirname(__DIR__, 2) . '/pages/page_incidents.php';
+        $xtpl->prepare_layout();
         $xtpl->parse('main');
         $xpath = $this->xpath($xtpl->text('main'));
         self::assertSame('true', $xpath->evaluate('string(//body/@data-admin-incidents)'));

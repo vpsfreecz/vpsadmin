@@ -162,7 +162,7 @@ import ../make-test.nix (
                 guest-cs-light-os-dark guest-cs-dark-os-dark
                 member-overview-en-light-os-light member-overview-en-dark-os-light
                 member-form-en-light-os-light member-form-en-dark-os-light
-                admin-header-en-light-os-light admin-header-en-dark-os-light
+                admin-header-en-light-os-dark admin-header-en-dark-os-dark
               ].map { |name| "theme-visual-#{name}.png" }
               raise 'Theme visual capture incomplete' unless visuals.map { |path| File.basename(path) }.sort == expected_visuals.sort
               visuals.sort.each do |path|

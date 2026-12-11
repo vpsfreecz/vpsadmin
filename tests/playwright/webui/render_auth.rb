@@ -95,6 +95,16 @@ RSpec.describe 'PHP browser auth view fixtures' do
       File.write(File.join(destination, "recovery-password.#{language}.html"), password_page)
       sent_page = renderer.send(:render, :sent, oauth2_client: client)
       File.write(File.join(destination, "recovery-sent.#{language}.html"), sent_page)
+
+      Dir.glob(File.join(destination, "*.#{language}.html")).each do |file|
+        html = File.read(file, encoding: 'UTF-8')
+        expect(html.scan(/name="appearance-selection" value="([^"]+)"/).flatten).to eq(%w[auto light dark])
+        content = html.match(%r{<(?:article class="card-body"|main)>\s*(.*?)</(?:article|main)>}m)[1]
+        expect(content).to start_with('<div class="authentication-brand">')
+        controls = content.index('<fieldset class="appearance-controls"')
+        expect(controls).to be > (content.rindex('</form>') || 0)
+        expect(content[controls..]).to match(%r{</fieldset>\s*\z})
+      end
     end
   end
 end
