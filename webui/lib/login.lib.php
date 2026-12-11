@@ -51,12 +51,35 @@ function post_login_redirect_target($accessUrl)
     return $target;
 }
 
-function loginUser($access_url)
+function webui_theme_preference($value)
+{
+    return is_string($value) && in_array($value, ['light', 'dark', 'auto'], true) ? $value : null;
+}
+
+function consume_login_theme()
+{
+    $handoff = $_SESSION['login_theme'] ?? null;
+    unset($_SESSION['login_theme']);
+
+    if (
+        !isLoggedIn()
+        || !is_array($handoff)
+        || !is_int($handoff['expires_at'] ?? null)
+        || $handoff['expires_at'] <= time()
+    ) {
+        return null;
+    }
+
+    return webui_theme_preference($handoff['theme'] ?? null);
+}
+
+function loginUser($access_url, $theme = null)
 {
     global $xtpl, $api;
 
     session_destroy();
     session_start();
+    unset($_SESSION['login_theme']);
 
     $m = $api->user->current();
     $languageCode = user_language_code($m);
@@ -85,6 +108,10 @@ function loginUser($access_url)
     csrf_init();
 
     $api->user->touch($m->id);
+    $theme = webui_theme_preference($theme);
+    if ($theme !== null) {
+        $_SESSION['login_theme'] = ['theme' => $theme, 'expires_at' => time() + 120];
+    }
     $redirectTarget = post_login_redirect_target($access_url);
 
     if ($redirectTarget) {

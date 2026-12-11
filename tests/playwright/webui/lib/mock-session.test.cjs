@@ -429,7 +429,7 @@ test('declared favicon allowances stay finite across all real scenario factories
   const allowances = {
     'admin-cluster': 13, auth: 31, 'incident-escalation': 2, jumpto: 4, 'misc-pages': 5,
     'navigation-readonly': 6, 'networking-dns-networking': 11, 'networking-dns-dns': 4,
-    'security-advisories': 18, storage: 4, 'support-pages': 8, theme: 20, transactions: 5, userns: 3,
+    'security-advisories': 18, storage: 4, 'support-pages': 8, theme: 21, transactions: 5, userns: 3,
     'users-admin': 6, 'users-self-service': 13, 'vps-admin-core': 4, 'vps-admin-ops': 6,
     'vps-lifecycle': 3, 'vps-user-core': 4, 'vps-user-ops': 2,
   };

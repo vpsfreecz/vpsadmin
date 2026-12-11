@@ -167,6 +167,9 @@ final class OAuthCallbackErrorHandlingTest extends TestCase
                     throw new Exception($detail);
                 }
             }
+            // These cases retain the original callback/error contract. Theme
+            // validation and real login initialization have separate coverage.
+            function webui_theme_preference($value) { return null; }
             function loginUser($target) {
                 global $case, $events, $detail;
                 $events[] = 'login';

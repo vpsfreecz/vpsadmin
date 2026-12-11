@@ -24,10 +24,15 @@
 
 // Redirect to OAuth2 authorization server
 if ($_GET["action"] == 'login') {
+    unset($_SESSION['login_theme']);
+    $theme = webui_theme_preference($_POST['theme'] ?? $_GET['theme'] ?? null) ?? 'auto';
+    $_SESSION['oauth_theme'] = $theme;
     setupOAuth2ForLogin();
 
     $queryParams = [
         'ui_locales' => webui_current_api_language($langs),
+        'theme' => $theme,
+        'theme_return' => '1',
     ];
 
     if (isset($_GET['user']) && $_GET['user']) {
@@ -40,13 +45,17 @@ if ($_GET["action"] == 'login') {
 
 // Callback from the OAuth2 authorization server
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && $_GET["action"] == 'callback') {
+    $pendingTheme = webui_theme_preference($_SESSION['oauth_theme'] ?? null);
+    unset($_SESSION['oauth_theme'], $_SESSION['login_theme']);
     if (isset($_GET['code'])) {
         try {
             setupOAuth2ForLogin();
             $provider = $api->getAuthenticationProvider();
             $provider->requestAccessToken();
-            loginUser($_SESSION['access_url'] ?? null);
+            $theme = $pendingTheme === null ? null : (webui_theme_preference($_GET['theme'] ?? null) ?? $pendingTheme);
+            loginUser($_SESSION['access_url'] ?? null, $theme);
         } catch (\Throwable $e) {
+            unset($_SESSION['login_theme']);
             error_log('vpsAdmin OAuth callback failed');
             $xtpl->perex(
                 _('Authentication error'),
