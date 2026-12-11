@@ -14,7 +14,7 @@ still works and automatic appearance follows the system through CSS.
 
 ## OAuth clients
 
-Clients that implement the [HaveAPI theme extension](https://github.com/vpsfreecz/haveapi/blob/master/doc/en/oauth-theme.md)
+Clients that implement the [HaveAPI theme extension](https://github.com/vpsfreecz/haveapi/blob/439beea801df3139b7154283a171f53c68295939/doc/en/oauth-theme.md)
 send `theme_return=1` separately from the initial `theme`. Successful authorization
 then returns the current preference as `theme`. The separate opt-in preserves
 clients that reject unknown callback fields. Changing appearance on the provider
@@ -32,6 +32,23 @@ retain appearance, but returning to a service uses the registered
 `authorization_start_uri` unchanged and begins a fresh login. Recovery emails and
 tokens do not carry theme values. A link opened in another browser uses that
 browser's saved choice or automatic appearance.
+
+### PHP WebUI
+
+The PHP WebUI stores its browser preference under `vpsadmin.webui.theme`.
+It stores only `light` or `dark`; automatic mode removes the key and follows
+the system. First-time guests use automatic mode. The normal login form sends
+the current preference and requests theme return. A direct login URL without
+a preference, or the form without JavaScript, starts in automatic mode.
+
+After the native OAuth checks and PHP login initialization succeed, a valid
+returned theme takes precedence over the initiating preference. A missing or
+invalid value preserves that preference, including with older providers.
+A one-use PHP session handoff expires after 120 seconds and applies before
+the stylesheets on the next authenticated page. The page updates browser
+storage where allowed and applies the selection even when storage is denied.
+Failed authentication and arbitrary page query parameters do not change the
+browser preference. The flow does not write an account setting.
 
 ## Deployment branding
 

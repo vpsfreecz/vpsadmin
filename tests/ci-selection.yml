@@ -552,6 +552,7 @@ select:
   - webui/lib/security.lib.php
   cases:
   - webui#auth
+  - webui#theme
 - id: php-userns
   paths:
   - webui/pages/page_userns.php

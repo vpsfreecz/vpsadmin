@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { readFixtures } = require('../lib/fixtures.cjs');
 const { mockJourney } = require('../lib/mock-journey.cjs');
-const { login, logout, loginButton, logoutButton, openAccountMenu } = require('../lib/pages/auth.cjs');
+const { login, logout, loginButton, logoutButton, openAccountMenu, submitCredentials } = require('../lib/pages/auth.cjs');
 
 const fixtures = readFixtures();
 test.describe.configure({ mode: 'serial' });
@@ -231,7 +231,17 @@ test('preference survives PHP OAuth, member language and logout; real surfaces r
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/?page=about');
   await choose(page, 'dark');
-  await login(page, fixtures.user);
+  await expect(page.locator('#login-theme')).toHaveValue('dark');
+  await loginButton(page).click({ noWaitAfter: true });
+  await expect(page).toHaveURL(/auth\.vpsadmin\.test/);
+  const authorization = new URL(page.url());
+  expect(authorization.searchParams.get('theme')).toBe('dark');
+  expect(authorization.searchParams.get('theme_return')).toBe('1');
+  await submitCredentials(page, fixtures.user.username, fixtures.user.password);
+  await expect(logoutButton(page)).toBeVisible();
+  // This fixture omits the extension response, as a released older provider can.
+  await expectTheme(page, 'dark');
+  await page.reload();
   await expectTheme(page, 'dark');
   await expectHeaderFit(page, 'member');
   await openAccountMenu(page);
@@ -271,8 +281,9 @@ test('preference survives PHP OAuth, member language and logout; real surfaces r
   await expectTheme(page, 'dark');
   for (const mode of ['light', 'dark']) {
     await choose(page, mode);
-    await page.goto('/?page=login&action=callback&error=access_denied&error_description=Theme+fixture+denied');
+    await page.goto('/?page=login&action=callback&error=access_denied&error_description=Theme+fixture+denied&theme=auto');
     await expect(page.locator('#perex')).toContainText('Theme fixture denied');
+    await expectTheme(page, mode);
     if (mode === 'dark') await expectReadable(page.locator('#perex h1, #perex p'));
   }
 });
@@ -303,6 +314,7 @@ test('no-JS Auto uses dark OS while print of explicit Dark remains light', async
     await noJs.goto('/?page=about');
     await expect(noJs.locator('body')).toHaveCSS('background-color', palette.dark.page);
     await expect(noJs.locator('#theme-controls')).toBeHidden();
+    await expect(noJs.locator('#login-theme')).toHaveValue('auto');
     await expect(loginButton(noJs)).toBeVisible();
     await expect(noJs.locator('#langbox a')).toHaveCount(2);
   } finally { await context.close(); }

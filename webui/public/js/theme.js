@@ -21,13 +21,12 @@
         for (var i = 0; i < radios.length; i++) {
             radios[i].checked = radios[i].value === theme;
         }
+        var loginTheme = document.getElementById('login-theme');
+        if (loginTheme) loginTheme.value = theme;
     }
 
-    var storedTheme = null;
-    try {
-        storedTheme = localStorage.getItem(storageKey);
-    } catch (e) {}
-    applyTheme(storedTheme);
+    // The early reader already applied the handoff, even if storage denied it.
+    applyTheme(document.documentElement.getAttribute('data-theme'));
 
     controls.addEventListener('change', function (event) {
         var radio = event.target;

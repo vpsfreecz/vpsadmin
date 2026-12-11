@@ -82,6 +82,15 @@ class CiTestSelectionTest < Minitest::Test
                  selected('webui/public/js/theme.js', 'webui/public/template/css/theme.css').fetch('required_ids')
   end
 
+  def test_php_login_changes_keep_auth_theme_and_wire_consumers
+    %w[webui/pages/page_login.php webui/lib/login.lib.php].each do |path|
+      result = selected(path)
+      assert_includes result.fetch('required_ids'), 'webui#auth'
+      assert_includes result.fetch('required_ids'), 'webui#theme'
+      assert_includes result.fetch('required_ids'), 'webui-protocol'
+    end
+  end
+
   def test_shared_mock_fixture_and_private_scenario_keep_their_actual_layers
     assert_equal ['webui#security-advisories'],
                  selected('tests/playwright/webui/lib/mock/scenarios/security-advisories.cjs').fetch('required_ids')

@@ -28,14 +28,21 @@
 	This website template was downloaded from http://www.nuviotemplates.com - visit us for more templates -->
 
     <script type="text/javascript">
-    // Apply an explicit browser preference before loading the screen styles.
+    // Apply a successful login handoff or browser preference before screen CSS.
     (function () {
+        var theme = {V_LOGIN_THEME};
         try {
-            var theme = localStorage.getItem('vpsadmin.webui.theme');
-            if (theme === 'light' || theme === 'dark') {
-                document.documentElement.setAttribute('data-theme', theme);
+            if (theme === null) {
+                theme = localStorage.getItem('vpsadmin.webui.theme');
+            } else if (theme === 'auto') {
+                localStorage.removeItem('vpsadmin.webui.theme');
+            } else {
+                localStorage.setItem('vpsadmin.webui.theme', theme);
             }
         } catch (e) {}
+        if (theme === 'light' || theme === 'dark') {
+            document.documentElement.setAttribute('data-theme', theme);
+        }
     }());
     </script>
     <link rel="stylesheet" media="screen,projection" type="text/css" href="template/css/main.css" />
@@ -106,6 +113,7 @@
 	<!-- BEGIN: logbox -->
             <form action="?page=login&action=login" method="post" onsubmit="onLoginFormSubmit();">
             	<div id="l_form">
+		                <input type="hidden" name="theme" id="login-theme" value="auto" />
 		                <input type="submit" value="{L_LOGIN}" id="logbox-submit" />
             	</div>
             </form>

@@ -38,7 +38,7 @@ function theme() {
   return {
     fixtures, state, routes,
     session: {
-      faviconMax: 20, identities: [fixtures.user, fixtures.admin], userRows,
+      faviconMax: 21, identities: [fixtures.user, fixtures.admin], userRows,
       actionsByRole: { anonymous: publicActions, user: actions, admin: actions },
     },
   };
