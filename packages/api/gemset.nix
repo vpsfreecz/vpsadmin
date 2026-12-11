@@ -239,10 +239,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "105m4y6iwannk0vmn43px6rh8mlczp1bispq6hsxksr49rf99b0q";
+      sha256 = "1l6bg3xdf4dmn63rglci7rk0bb5pydcka4npjf7lr31hckqz2xl6";
       type = "gem";
     };
-    version = "3.6.0";
+    version = "3.7.0";
   };
   diff-lcs = {
     groups = [
@@ -496,10 +496,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1m8lcj26n7qchw21iaafk96mzsqj8b6kjnr455k430269jzrppc3";
+      sha256 = "1hdrwkqiw0ajligk4fkc5p9xsyy7rkcmmbm5s1n6ddiacbhsxx0x";
       type = "gem";
     };
-    version = "0.9.5";
+    version = "0.9.6";
   };
   ipaddress = {
     groups = [ "default" ];
@@ -728,10 +728,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "09vwk1kab811q2qyk9yh9imc6naz22zzfarzqirljwh5gbizcbqs";
+      sha256 = "1gyc03nfzrf1h60mkw12a7xvicjgv1ak6xwvshipknf1aa7qyb45";
       type = "gem";
     };
-    version = "0.10.0";
+    version = "0.11.0";
   };
   net-imap = {
     dependencies = [
@@ -873,10 +873,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1hfifkv74qzzrq1m2baqhdk3wpblhs2dpcr19v918zi49npbzs1l";
+      sha256 = "1lrsipri53dqk0p6lnfxmanjnxa74fqd6nb70c9sw9w6ziyg04hs";
       type = "gem";
     };
-    version = "2.2.0";
+    version = "2.3.0";
   };
   prometheus-client = {
     dependencies = [ "base64" ];
@@ -1476,10 +1476,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1yv9n69g99wldlx04q3my61jy5cf75z5xvd0n1465vxvxac2wac9";
+      sha256 = "1g7irr0anbz730fjwycnkbraj8lzck408ri8rbkhw2307a96z63v";
       type = "gem";
     };
-    version = "1.1.2";
+    version = "1.1.3";
   };
   user_agent_parser = {
     groups = [ "default" ];
