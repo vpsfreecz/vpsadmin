@@ -40,7 +40,9 @@ function transactions() {
         name: Object.values(fixtures.transactions.states).map((chain) => chain.name), class_name: 'User', row_id: 2, user: 2, user_session: session.id }, ['user']),
       response: (req) => {
         const name = req.query['transaction_chain[name]'];
-        const selected = name ? Object.values(rows).filter((row) => row.name === name) : [rows[811]];
+        const selected = name ? Object.values(rows).filter((row) => row.name === name) : (
+          req.query['transaction_chain[limit]'] === '10' ? [rows[813], rows[811], rows[810]] : [rows[811]]
+        );
         return { json: ok({ transaction_chains: selected.map((row) => localize(row, req)) }, { total_count: selected.length }) };
       } },
   ];

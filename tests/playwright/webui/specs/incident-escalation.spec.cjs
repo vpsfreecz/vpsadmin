@@ -255,7 +255,7 @@ test('VPS incident navigation, saved policies, scoped drafts and shared shutdown
   await expect(page.locator('#content-in a[href*="#incident-policy-fixture_alpha"]')).toBeVisible();
   await page.goto(`/?page=incidents&action=show&id=${saved.reports.foreign}`);
   await expect(page.locator('#perex')).toBeVisible();
-  await expect(page.locator('#content-in')).not.toContainText('Policy fixture foreign');
+  await expect(page.locator('#content')).not.toContainText('Policy fixture foreign');
   await expect(page.locator('[data-vpsadmin-doc-id="incident-report.policy"]')).toHaveCount(0);
 
   await gotoVpsDetail(page, vpsId);

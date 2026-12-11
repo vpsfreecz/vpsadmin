@@ -103,7 +103,7 @@ async function mutationCalls(page) {
 
 async function expectAdminOnlyActionHidden(page, url, forbiddenText, selector = null) {
   await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('#content-in')).not.toContainText(forbiddenText);
+  await expect(page.locator('#content')).not.toContainText(forbiddenText);
 
   if (selector) {
     await expect(page.locator(selector)).toHaveCount(0);

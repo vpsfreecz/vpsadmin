@@ -612,6 +612,24 @@ function resource_list_to_options($list, $id = 'id', $label = 'label', $empty = 
     return $ret;
 }
 
+function theme_image(string $src, ?string $darkSrc = null, ?string $alt = null, ?string $title = null): string
+{
+    $attributes = $alt === null ? '' : ' alt="' . h($alt) . '"';
+    if ($title !== null) {
+        $attributes .= ' title="' . h($title) . '"';
+    }
+
+    $original = '<img src="' . h($src) . '"' . $attributes;
+    if ($darkSrc === null) {
+        return $original . '>';
+    }
+
+    return '<span class="theme-image">'
+        . $original . ' class="theme-image-light">'
+        . '<img src="' . h($darkSrc) . '"' . $attributes . ' class="theme-image-dark noprint">'
+        . '</span>';
+}
+
 function boolean_icon($val)
 {
     if ($val) {

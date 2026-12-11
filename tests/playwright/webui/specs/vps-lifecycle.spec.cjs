@@ -3,8 +3,9 @@ const { test, expect } = require('@playwright/test');
 const { readFixtures } = require('../lib/fixtures.cjs');
 const { mockJourney } = require('../lib/mock-journey.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
-const { gotoVpsDetail } = require('../lib/pages/webui.cjs');
+const { formByAction, gotoVpsDetail } = require('../lib/pages/webui.cjs');
 const {
+  chooseRadio,
   createVps,
   deployPublicKey,
   reinstallVps,
@@ -40,6 +41,38 @@ test.describe.serial('VPS browser lifecycle', () => {
     hostname = `${hostname}-renamed`;
     await setHostname(page, vpsId, hostname);
 
+    const reinstall = formByAction(page, 'action=reinstall');
+    const savedRow = reinstall.locator('tr.user-data.saved');
+    const customRows = reinstall.locator('tr.user-data.custom:visible');
+    await expect(reinstall.locator('select[name="os_template"]')).toHaveCSS('padding', '2px 4px');
+    for (const mode of ['none', 'saved', 'custom']) {
+      await chooseRadio(reinstall.locator(`input[name="user_data_type"][value="${mode}"]`));
+      if (mode === 'saved') await expect(savedRow).toBeVisible();
+      else await expect(savedRow).toBeHidden();
+      await expect(customRows).toHaveCount(mode === 'custom' ? 2 : 0);
+      const rows = reinstall.locator('table.table-style01 tr:visible:has(> td)');
+      const gaps = await rows.evaluateAll((visibleRows) => visibleRows.map((row) => {
+        const lastCell = row.cells[row.cells.length - 1];
+        const cell = lastCell.getBoundingClientRect();
+        const tableRight = row.closest('table').getBoundingClientRect().right;
+        return {
+          columns: Array.from(row.cells).reduce((sum, td) => sum + td.colSpan, 0),
+          edgeGap: Math.abs(tableRight - cell.right),
+          rightBorder: getComputedStyle(lastCell).borderRightWidth,
+          controlsFit: Array.from(lastCell.querySelectorAll('input, select, textarea, a')).every((control) => {
+            const box = control.getBoundingClientRect();
+            return box.left >= cell.left - 1 && box.right <= cell.right + 1;
+          }),
+        };
+      }));
+      expect(gaps.length).toBeGreaterThan(0);
+      for (const row of gaps) {
+        expect(row.columns).toBe(2);
+        expect(row.edgeGap).toBeLessThanOrEqual(1);
+        expect(row.rightBorder).toBe('1px');
+        expect(row.controlsFit).toBe(true);
+      }
+    }
     await reinstallVps(page, vpsId, fixtures);
     await logout(page, fixtures.user.username);
   });

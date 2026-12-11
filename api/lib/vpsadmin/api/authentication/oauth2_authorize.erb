@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.0.8/css/all.css">
     <title><%= html_t.call(:title) %></title>
     <style>
-      body { margin-top: 40px; }
+      body { margin-top: 24px; }
       .input-group-prepend span { min-width: 42px; }
     </style>
     <%= Authentication::Appearance.head(appearance) %>
@@ -159,12 +159,11 @@
   <body>
     <div class="container">
       <div class="row align-items-center">
-        <div class="col-sm-6 col-lg-4 mx-auto">
+        <div class="col-12 mx-auto authentication-column">
           <div class="card">
             <article class="card-body">
-              <%= Authentication::Appearance.controls %>
               <%= Authentication::Appearance.brand %>
-              <h4 class="card-title text-center mb-4 mt-1"><%= html_t.call(:heading) %></h4>
+              <h4 class="card-title text-center mb-2 mt-1"><%= html_t.call(:heading) %></h4>
               <h5 class="card-subtitle text-center text-muted mb-2"><%= client.name %></h5>
               <hr>
               <div id="alert-area">
@@ -302,7 +301,7 @@
               </form>
               <% if step == :credentials || (step == :mfa && mfa_methods.include?(:totp)) -%>
                 <hr>
-                <p class="text-muted text-center">
+                <p class="text-muted text-center authentication-help">
                   <small>
                     <% if step == :credentials -%>
                       <% if password_recovery_enabled -%>
@@ -316,6 +315,7 @@
                   </small>
                 </p>
               <% end -%>
+              <%= Authentication::Appearance.controls %>
             </article>
           </div>
         </div>

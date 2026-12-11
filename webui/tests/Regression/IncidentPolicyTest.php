@@ -476,6 +476,7 @@ final class IncidentPolicyTest extends TestCase
         self::assertSame('incidents', $xpath->evaluate('string(//form[@name="incident-list"]//input[@name="page"]/@value)'));
         self::assertSame('17', $xpath->evaluate('string(//form[@name="incident-list"]//input[@name="vps"]/@value)'));
         self::assertSame('fixture_abuse', $xpath->evaluate('string(//form[@name="incident-list"]//input[@name="codename"]/@value)'));
+        $xtpl->prepare_layout();
         $xtpl->parse('main');
         $page = $xtpl->text('main');
         self::assertStringContainsString('window.existingRouteScript = true', $page);

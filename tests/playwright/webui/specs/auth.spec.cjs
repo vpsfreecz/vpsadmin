@@ -29,6 +29,83 @@ async function expectNavLinks(page, hrefs) {
   }
 }
 
+async function expectAppearanceFooter(page) {
+  const controls = page.locator('.appearance-controls');
+  await expect(controls).toBeVisible();
+  expect(await controls.locator('input').evaluateAll((inputs) => inputs.map((input) => input.value)))
+    .toEqual(['auto', 'light', 'dark']);
+  const placement = await controls.evaluate((element) => {
+    const container = element.parentElement, brand = container.querySelector('.authentication-brand');
+    return { outsideForm: !element.closest('form'), last: container.lastElementChild === element,
+      brandFirst: container.firstElementChild === brand,
+      afterForms: [...container.querySelectorAll('form, .authentication-help, .back-to-sign-in')]
+        .every((other) => !!(other.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)) };
+  });
+  expect(placement).toEqual({ outsideForm: true, last: true, brandFirst: true, afterForms: true });
+  // The checked native radio is one tab stop after the ordinary form/help.
+  await controls.locator('input[value="auto"]').check();
+  const selected = controls.locator('input:checked');
+  await selected.focus();
+  await page.keyboard.press('Shift+Tab');
+  expect(await controls.evaluate((element) => !element.contains(document.activeElement)
+    && !!(document.activeElement.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
+  await page.keyboard.press('Tab');
+  await expect(selected).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(controls.locator('input[value="light"]')).toBeChecked();
+  await page.keyboard.press('ArrowRight');
+  await expect(controls.locator('input[value="dark"]')).toBeChecked();
+  await expect(controls.locator('input[value="dark"] + .appearance-choice')).toHaveCSS('outline-style', 'solid');
+  await controls.locator('input[value="auto"]').check();
+}
+
+async function expectAuthLayoutParity(page) {
+  const viewport = page.viewportSize();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    let baseline;
+    for (const mode of ['light', 'dark', 'auto']) {
+      await page.locator(`.appearance-controls input[value="${mode}"]`).check();
+      await page.mouse.move(0, 0);
+      const metrics = await page.evaluate(() => {
+        const container = document.querySelector('.card-body, main');
+        const queries = ['.authentication-brand', 'form', '.appearance-controls'];
+        const column = document.querySelector('.authentication-column');
+        const columnBox = column && column.getBoundingClientRect();
+        const cardBox = document.querySelector('.card')?.getBoundingClientRect();
+        return { width: innerWidth, documentWidth: document.documentElement.scrollWidth,
+          column: column && { width: columnBox.width, cap: parseFloat(getComputedStyle(column).maxWidth),
+            cardContained: cardBox.left >= columnBox.left && cardBox.right <= columnBox.right },
+          boxes: [container, ...queries.map((query) => container.querySelector(query))].map((element) => {
+            const r = element.getBoundingClientRect();
+            return { left: r.left, right: r.right, top: r.top, width: r.width, height: r.height };
+          }) };
+      });
+      expect(metrics.documentWidth).toBeLessThanOrEqual(width);
+      if (metrics.column) {
+        expect(metrics.column.cap).toBe(448);
+        expect(metrics.column.width).toBeLessThanOrEqual(Math.min(448, width));
+        if (width === 1280) expect(metrics.column.width).toBe(448);
+        expect(metrics.column.cardContained).toBe(true);
+      }
+      for (const box of metrics.boxes) {
+        expect(box.left).toBeGreaterThanOrEqual(0);
+        expect(box.right).toBeLessThanOrEqual(width);
+      }
+      if (baseline) for (let i = 0; i < metrics.boxes.length; i += 1) {
+        for (const key of ['left', 'top', 'width', 'height']) {
+          expect(Math.abs(metrics.boxes[i][key] - baseline.boxes[i][key]), `${width}: ${i} ${key}`).toBeLessThanOrEqual(1);
+        }
+      }
+      else baseline = metrics;
+    }
+  }
+  await page.setViewportSize(viewport);
+  await page.emulateMedia({ colorScheme: null });
+  await page.locator('.appearance-controls input[value="auto"]').check();
+}
+
 test('password recovery completion opens the OAuth login form with a success alert', async ({ page }) => {
   await page.context().addCookies([{
     name: 'vpsadmin_password_recovery_completed',
@@ -42,6 +119,8 @@ test('password recovery completion opens the OAuth login form with a success ale
   await expect(page.locator('.alert-success')).toContainText('Password changed.');
   await expect(page.locator('input[name="user"]')).toBeVisible();
   await expect(page.locator('input[name="password"]')).toBeVisible();
+  await expectAppearanceFooter(page);
+  await expectAuthLayoutParity(page);
 
   const completionCookies = await page.context().cookies('http://auth.vpsadmin.test');
   const completionCookieNames = completionCookies.map((cookie) => cookie.name);
@@ -93,6 +172,9 @@ test('anonymous language flag persists selection', async ({ page }) => {
 
 test('anonymous about page renders', async ({ page }) => {
   await page.goto('/?page=about', { waitUntil: 'domcontentloaded' });
+
+  await expect(page.locator('#content')).toHaveClass('perex-only');
+  await expect(page.locator('#content-in, #aside')).toHaveCount(0);
 
   await expect(page.locator('#perex')).toContainText('vpsAdmin');
   await expect(page.locator('#perex')).toContainText('Web-admin interface for vpsAdminOS');
@@ -173,6 +255,8 @@ test('OAuth forgot-password link reaches the recovery form', async ({ page }) =>
     'text-align',
     'center',
   );
+  await expectAppearanceFooter(page);
+  await expectAuthLayoutParity(page);
 
   await page.getByRole('link', { name: 'Back to sign in' }).click();
 

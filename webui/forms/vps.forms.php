@@ -665,7 +665,7 @@ function vps_user_data_select_form($action, $user_id)
     $xtpl->table_tr();
 
     $xtpl->table_td($input->vps_user_data->label . ':');
-    $xtpl->form_add_select_pure(
+    $savedData = $xtpl->form_select_html(
         'vps_user_data',
         resource_list_to_options(
             $api->vps_user_data->list(['user' => $user_id]),
@@ -675,7 +675,7 @@ function vps_user_data_select_form($action, $user_id)
         ),
         post_val('vps_user_data')
     );
-    $xtpl->table_td('<a href="?page=userdata&action=list&user=' . $user_id . '">' . _('Manage user data') . '</a>');
+    $xtpl->table_td($savedData . ' <a href="?page=userdata&action=list&user=' . $user_id . '">' . _('Manage user data') . '</a>');
     $xtpl->table_tr(false, 'user-data saved', 'user-data saved');
 
     $xtpl->form_add_radio(_('Custom') . ':', 'user_data_type', 'custom', post_val_issetto('user_data_type', 'custom'));
@@ -2133,7 +2133,9 @@ function vps_netif_iproutes_form($vps, $netif)
             . ($ip->route_via_id ? ' ' . _('via') . ' ' . $ip->route_via->addr : '')
         );
 
-        $xtpl->table_td('<a href="?page=incidents&action=list&list=1&ip_addr=' . $ip->addr . '&return=' . $return_url . '"><img src="template/icons/bug.png" alt="' . _('List incident reports') . '" title="' . _('List incident reports') . '"></a>');
+        $xtpl->table_td('<a href="?page=incidents&action=list&list=1&ip_addr=' . $ip->addr . '&return=' . $return_url . '">'
+            . theme_image('template/icons/bug.png', 'template/icons/bug-dark.png', _('List incident reports'), _('List incident reports'))
+            . '</a>');
 
         if (isAdmin()) {
             $xtpl->table_td('<a href="?page=networking&action=assignments&ip_addr=' . $ip->addr . '&ip_prefix=' . $ip->prefix . '&list=1"><img src="template/icons/vps_ip_list.png" alt="' . _('List assignments') . '" title="' . _('List assignments') . '"></a>');

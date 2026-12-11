@@ -61,8 +61,8 @@ async function expectAdvisoryRow(page, advisory) {
 }
 
 async function expectAdvisoryAbsent(page, advisory) {
-  await expect(content(page)).not.toContainText(advisory.name);
-  await expect(content(page)).not.toContainText(advisory.summary);
+  await expect(page.locator('#content')).not.toContainText(advisory.name);
+  await expect(page.locator('#content')).not.toContainText(advisory.summary);
 }
 
 function expectedAdvisoryTime(value) {

@@ -253,6 +253,13 @@ final class NetworkAvailabilityTest extends TestCase
             self::assertSame($assigned ? 1 : 0, $xpath->query('.//a[contains(@href,"action=route_unassign")]', $row)->length);
             self::assertSame($assigned ? 1 : 0, $xpath->query('.//a[contains(@href,"page=adminvps")]', $row)->length);
             self::assertSame(1, $xpath->query('.//a[contains(@href,"action=route_edit")]', $row)->length);
+            $icons = $xpath->query('.//a[contains(@href,"page=incidents")]/span/img', $row);
+            self::assertSame(2, $icons->length);
+            foreach (['bug.png', 'bug-dark.png'] as $i => $asset) {
+                self::assertSame('template/icons/' . $asset, $icons[$i]->getAttribute('src'));
+                self::assertSame(_('List incident reports'), $icons[$i]->getAttribute('alt'));
+                self::assertSame(_('List incident reports'), $icons[$i]->getAttribute('title'));
+            }
         }
     }
 

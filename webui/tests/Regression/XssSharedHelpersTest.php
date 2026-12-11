@@ -83,6 +83,27 @@ final class XssSharedHelpersTest extends TestCase
         self::assertSame('https://proxy.example.test:8443', getSelfUri());
     }
 
+    public function testThemeImageRetainsFallbackAndEscapesBothVariants(): void
+    {
+        require_once dirname(__DIR__, 2) . '/lib/functions.lib.php';
+
+        $label = 'Report "bug" & details';
+        $original = 'template/icons/bug.png?v="1"&p=2';
+        $dark = 'template/icons/bug-dark.png?v="1"&p=2';
+        $fallback = theme_image($original, alt: $label, title: $label);
+        self::assertSame('<img src="' . h($original) . '" alt="' . h($label) . '" title="' . h($label) . '">', $fallback);
+
+        $document = new DOMDocument();
+        $document->loadHTML(theme_image($original, $dark, $label, $label));
+        $images = $document->getElementsByTagName('img');
+        self::assertSame(2, $images->length);
+        foreach ([$original, $dark] as $i => $src) {
+            self::assertSame($src, $images[$i]->getAttribute('src'));
+            self::assertSame($label, $images[$i]->getAttribute('alt'));
+            self::assertSame($label, $images[$i]->getAttribute('title'));
+        }
+    }
+
     public function testDocumentationIdsRejectInvalidAttributes(): void
     {
         require_once dirname(__DIR__, 2) . '/lib/functions.lib.php';

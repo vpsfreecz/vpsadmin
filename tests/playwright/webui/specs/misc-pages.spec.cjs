@@ -280,8 +280,8 @@ test.describe.serial('miscellaneous webui page coverage', () => {
     );
     await expect(page).toHaveURL(/page=redirect.*to=payset.*from=payment/);
     await expect(page).not.toHaveURL(/page=adminm.*action=payset/);
-    await expect(content(page)).not.toContainText('User payments');
-    await expect(content(page)).not.toContainText(managed.username);
+    await expect(page.locator('#content')).not.toContainText('User payments');
+    await expect(page.locator('#content')).not.toContainText(managed.username);
 
     await login(page, fixtures.admin);
     await page.goto(
@@ -308,9 +308,9 @@ test.describe.serial('miscellaneous webui page coverage', () => {
     });
     await expect(page).toHaveURL(/page=redirect.*to=unsupported.*from=direct/);
     await expect(page).not.toHaveURL(/page=adminm|page=networking|page=payset/);
-    await expect(content(page)).not.toContainText('User payments');
-    await expect(content(page)).not.toContainText(managed.username);
-    await expect(content(page)).not.toContainText(hostAddress.routedAddress);
+    await expect(page.locator('#content')).not.toContainText('User payments');
+    await expect(page.locator('#content')).not.toContainText(managed.username);
+    await expect(page.locator('#content')).not.toContainText(hostAddress.routedAddress);
     await expect(formByAction(page, `action=route_edit_user&id=${hostAddress.ipAddressId}`)).toHaveCount(0);
 
     await logout(page, fixtures.admin.username);

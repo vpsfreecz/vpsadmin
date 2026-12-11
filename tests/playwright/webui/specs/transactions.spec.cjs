@@ -171,6 +171,13 @@ test('dashboard transaction updater uses localized concern labels', async ({ pag
     await page.locator('#theme-controls input[value="dark"]').check();
     await page.mouse.move(0, 0);
 
+    const pending = page.locator(`#transactions tr[data-transaction-chain-id="${fixtures.transactions.states.queued.id}"]`);
+    const failed = page.locator(`#transactions tr[data-transaction-chain-id="${fixtures.transactions.states.failed.id}"] td:nth-child(5) img`);
+    await expect(pending.locator('img.theme-image-dark')).toBeVisible();
+    await expect(pending.locator('img.theme-image-light')).toBeHidden();
+    await expect(failed).toHaveAttribute('src', 'template/icons/transact_fail.png');
+    await expect(failed).toBeVisible();
+
     const rows = page.locator('#transactions table tr:has(td)');
     await expect(rows.first()).toBeVisible();
     await page.locator('#transactions table').evaluate((table) => {
@@ -185,20 +192,79 @@ test('dashboard transaction updater uses localized concern labels', async ({ pag
       row.querySelector('td:nth-child(3)').textContent = 'stale action';
     });
 
-    const localizedRow = page.locator('#transactions table tr:has(td)', {
-      hasText: 'Nové přihlášení',
-    }).first();
-    await expect(localizedRow).toBeVisible({ timeout: 10000 });
+    const doneId = fixtures.transactions.states.done.id;
+    const localizedRow = page.locator(`#transactions tr[data-transaction-chain-id="${doneId}"]`);
+    const iconCell = localizedRow.locator('td:nth-child(5)');
+    await expect(localizedRow).toContainText('Nové přihlášení', { timeout: 10000 });
     await expect(localizedRow).toContainText('Uživatel');
     // The updater must insert a real state row that inherits the current theme.
     await expect(localizedRow).toHaveClass('done');
     await expect(localizedRow).toHaveCSS('background-color', 'rgb(22, 59, 43)');
-    await expect(localizedRow).toHaveCSS('color', 'rgb(230, 237, 243)');
-    await expect(localizedRow.locator('a').first()).toHaveCSS('color', 'rgb(240, 184, 121)');
+    await expect(localizedRow).toHaveCSS('color', 'rgb(248, 250, 252)');
+    await expect(localizedRow.locator('a').first()).toHaveCSS('color', 'rgb(138, 180, 248)');
     await page.locator('#theme-controls input[value="light"]').check();
     await page.mouse.move(0, 0);
     await expect(localizedRow).toHaveCSS('background-color', 'rgb(170, 255, 170)');
     await expect(localizedRow).toHaveCSS('color', 'rgb(0, 0, 0)');
+    await expect(pending.locator('img.theme-image-light')).toBeVisible();
+    await expect(pending.locator('img.theme-image-dark')).toBeHidden();
+
+    // Forward every request through the strict scenario. Shape only the reply
+    // for the existing dashboard poll, so the same DOM cell sees each state.
+    let state = 'queued';
+    const dashboardPoll = (url) => url.pathname === '/v7.0/transaction_chains'
+      && url.searchParams.get('transaction_chain[limit]') === '10';
+    await page.route(dashboardPoll, async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      const response = await route.fetch();
+      const body = await response.json();
+      expect(response.ok()).toBe(true);
+      const chain = body.response.transaction_chains.find((row) => row.id === doneId);
+      expect(chain).toBeDefined();
+      Object.assign(chain, { state, progress: state === 'done' ? 1 : 0 });
+      await route.fulfill({ response, json: body });
+    });
+    for (const nextState of ['queued', 'done', 'queued']) {
+      state = nextState;
+      await expect(localizedRow).toHaveClass(nextState, { timeout: 10000 });
+      await expect(iconCell.locator('.theme-image')).toHaveCount(nextState === 'queued' ? 1 : 0);
+      await expect(iconCell.locator('img')).toHaveCount(nextState === 'queued' ? 2 : 1);
+      if (nextState === 'done') {
+        await expect(iconCell.locator('img')).toHaveAttribute('src', 'template/icons/transact_ok.png');
+      }
+    }
+    await page.unroute(dashboardPoll);
+
+    await page.locator('#theme-controls input[value="auto"]').check();
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
+    const darkIcon = pending.locator('img.theme-image-dark');
+    await expect(darkIcon).toBeVisible();
+    await expect(darkIcon).toHaveCSS('animation-duration', '1s');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect(darkIcon).toHaveCSS('animation-name', 'none');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(pending.locator('img.theme-image-light')).toBeVisible();
+    await expect(darkIcon).toBeHidden();
+
+    // Use this existing authenticated Chromium page so disabling JavaScript
+    // does not add another fixture context or require a second login.
+    const cdp = await page.context().newCDPSession(page);
+    try {
+      await cdp.send('Emulation.setScriptExecutionDisabled', { value: true });
+      await page.emulateMedia({ colorScheme: 'dark' });
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(page.locator('#theme-controls')).toBeHidden();
+      await expect(darkIcon).toBeVisible();
+      await expect(pending.locator('img.theme-image-light')).toBeHidden();
+      await page.emulateMedia({ media: 'print' });
+      await expect(page.locator('#aside')).toBeHidden();
+      await expect(darkIcon).toHaveCSS('display', 'none');
+      await expect(pending.locator('img.theme-image-light')).toHaveCSS('display', 'inline');
+    } finally {
+      await cdp.send('Emulation.setScriptExecutionDisabled', { value: false });
+      await cdp.detach();
+      await page.emulateMedia({ media: 'screen' });
+    }
   } finally {
     await switchLanguage(page, 'en_US.utf8');
     await logout(page, fixtures.user.username);

@@ -16,15 +16,23 @@ if (!defined('OAUTH2_CLIENT_SECRET')) {
     define('OAUTH2_CLIENT_SECRET', 'test-client-secret');
 }
 
-class CapturingLogoutTemplate
+require_once dirname(__DIR__, 2) . '/lib/xtemplate.lib.php';
+
+class CapturingLogoutTemplate extends XTemplate
 {
     public string $lastTitle = '';
     public string $lastMessage = '';
+
+    public function __construct()
+    {
+        parent::__construct(dirname(__DIR__, 2) . '/template/template.html');
+    }
 
     public function perex($title, $message = '')
     {
         $this->lastTitle = $title;
         $this->lastMessage = $message;
+        parent::perex($title, $message);
     }
 }
 
@@ -191,6 +199,19 @@ final class LogoutExpiredSessionTest extends TestCase
         self::assertTrue($logoutExpiredSessionCsrfCalled);
         self::assertTrue($api->provider->revoked);
         self::assertSame('Session ended', $xtpl->lastTitle);
+
+        $xtpl->prepare_layout();
+        $xtpl->parse('main');
+        $document = new DOMDocument();
+        @$document->loadHTML($xtpl->text('main'));
+        $page = new DOMXPath($document);
+        self::assertSame(1, $page->query('//*[@id="content" and @class="perex-only"]')->length);
+        self::assertSame(0, $page->query('//*[@id="content-in"] | //*[@id="aside"]')->length);
+        self::assertSame('Session ended', $page->evaluate('string(//*[@id="perex"]/h1)'));
+        self::assertSame(
+            'You have been logged out due to inactivity. Please sign in again to continue.',
+            $page->evaluate('string(//*[@id="perex"]/p)')
+        );
     }
 
     public function testIntentionalLogoutKeepsGoodbyeMessage(): void

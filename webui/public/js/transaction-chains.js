@@ -6,8 +6,10 @@
 		switch (state) {
 			case 'staged':
 			case 'queued':
-				src = "transact_pending.gif";
-				break;
+				return $('<span class="theme-image">').append(
+					img.attr({ src: 'template/icons/transact_pending.gif', alt: '', class: 'theme-image-light' }),
+					$('<img>').attr({ src: 'template/icons/transact_pending_dark.svg', alt: '', class: 'theme-image-dark noprint' })
+				);
 
 			case "done":
 				src = "transact_ok.png";
@@ -147,7 +149,7 @@
 				$(this).removeClass().addClass(chain.state);
 
 				$(this).find("td:nth-child(4)").text( Math.round((100.0 / chain.size) * chain.progress) + ' %' );
-				$(this).find("td:nth-child(5) img").replaceWith( chainIcon(chain.state) );
+				$(this).find("td:nth-child(5)").empty().append( chainIcon(chain.state) );
 			}
 
 			i += 1;

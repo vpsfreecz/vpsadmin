@@ -372,5 +372,6 @@ if (defined('TRACKING_CODE')) {
     $xtpl->assign('TRACKING_CODE', TRACKING_CODE);
 }
 $xtpl->assign('V_LOGIN_THEME', json_encode(consume_login_theme(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT));
+$xtpl->prepare_layout();
 $xtpl->parse('main');
 $xtpl->out('main');
