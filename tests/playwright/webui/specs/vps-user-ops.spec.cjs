@@ -123,6 +123,27 @@ test.describe.serial('VPS user side operations and console coverage', () => {
       await expect(control).toHaveCSS('padding-top', '2px');
       await expect(control).toHaveCSS('padding-left', '6px');
     }
+    const mountpoint = page.locator('#aside input[name="root_mountpoint"]');
+    const { input, cell, table, sidebar } = await mountpoint.evaluate((element) => {
+      const contentEdges = (container) => {
+        const { left, right } = container.getBoundingClientRect();
+        const style = getComputedStyle(container);
+        return {
+          left: left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft),
+          right: right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight),
+        };
+      };
+      return {
+        input: element.getBoundingClientRect().toJSON(),
+        cell: contentEdges(element.closest('td')),
+        table: element.closest('table').getBoundingClientRect().toJSON(),
+        sidebar: contentEdges(element.closest('#aside')),
+      };
+    });
+    expect(input.left, 'mountpoint left edge').toBeGreaterThanOrEqual(cell.left - 1);
+    expect(input.right, 'mountpoint right edge').toBeLessThanOrEqual(cell.right + 1);
+    expect(table.left, 'rescue table left edge').toBeGreaterThanOrEqual(sidebar.left - 1);
+    expect(table.right, 'rescue table right edge').toBeLessThanOrEqual(sidebar.right + 1);
     const mainKeyboard = child.locator('.simple-keyboard-main');
     const shift = mainKeyboard.locator('[data-skbtn="{shiftleft}"]');
     await shift.click();

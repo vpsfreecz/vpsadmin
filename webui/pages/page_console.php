@@ -221,7 +221,7 @@ function vps_boot(cmd) {
         . '<td>' . $xtpl->form_select_html('os_template', $os_templates, $vps->os_template_id) . '</td>'
         . '</tr><tr>'
         . '<td>' . _('Root dataset mountpoint') . ': </td>'
-        . '<td><input type="text" name="root_mountpoint" value="/mnt/vps"></td>'
+        . '<td><input type="text" name="root_mountpoint" value="/mnt/vps" size="12"></td>'
         . '</tr><tr>'
         . '<td></td><td><button id="boot-button" onclick="vps_boot();">' . _('Boot') . '</button></td>'
         . '</tr></table>'
