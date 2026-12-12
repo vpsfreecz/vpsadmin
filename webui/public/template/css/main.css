@@ -181,7 +181,7 @@ dl.password-change-client-details {
     	   #aside ul li {margin:0; padding:4px 10px 4px 0;}
 	   #aside table {width: 100%; }
 
-       .webui-tip {position:relative; margin:0 10px 15px 0; padding:10px; border:1px solid var(--vpsadmin-border, #B2DAFF); background:var(--vpsadmin-info-bg, #E1EEFA);}
+       .webui-tip {position:relative; margin:0 0 15px; padding:10px; border:1px solid var(--vpsadmin-border, #B2DAFF); background:var(--vpsadmin-info-bg, #E1EEFA);}
        .webui-tip-hidden {display:none;}
        .webui-tip h3 {margin:0 20px 8px 0; padding:0; background:none !important;}
        .webui-tip p {margin:8px 0;}

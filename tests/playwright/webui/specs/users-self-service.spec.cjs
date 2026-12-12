@@ -119,6 +119,20 @@ test.describe.serial('user members self-service browser coverage', () => {
 
       const tip = timeZoneTip(page);
       await expect(tip).toBeVisible();
+      const { leftGap, rightGap } = await tip.evaluate((element) => {
+        const sidebar = element.closest('#aside');
+        const sidebarBox = sidebar.getBoundingClientRect();
+        const style = getComputedStyle(sidebar);
+        const contentLeft = sidebarBox.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+        const contentRight = sidebarBox.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+        const tipBox = element.getBoundingClientRect();
+        return {
+          leftGap: tipBox.left - contentLeft,
+          rightGap: contentRight - tipBox.right,
+        };
+      });
+      expect(Math.abs(leftGap), 'time zone tip left gap').toBeLessThanOrEqual(1);
+      expect(Math.abs(rightGap), 'time zone tip right gap').toBeLessThanOrEqual(1);
       await expect(tip).toContainText('Europe/Prague');
 
       await Promise.all([
