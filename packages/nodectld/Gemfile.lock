@@ -11,7 +11,7 @@ GEM
     curses (1.7.0)
     date (3.7.0)
     drb (2.3.0)
-    fiddle (1.1.8)
+    fiddle (1.1.9)
     filelock (1.1.1)
     gli (2.22.2)
       ostruct
