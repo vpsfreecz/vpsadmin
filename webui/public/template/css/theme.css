@@ -100,8 +100,8 @@
     overflow: visible;
   }
   #content {width: 838px;}
-  #content-in {padding: 20px;}
-  #aside {padding: 16px;}
+  #content-in {padding: 14px;}
+  #aside {padding: 10px;}
   #aside > h3:first-child {margin-top: 0;}
   #perex {border-radius: 7px 7px 0 0;}
   #content.perex-only #perex {margin-bottom: 0; border-bottom: 0; border-radius: 7px;}
