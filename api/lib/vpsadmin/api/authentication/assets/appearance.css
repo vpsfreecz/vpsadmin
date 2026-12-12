@@ -107,6 +107,8 @@ input[type="password"]:focus, input[type="email"]:focus, select:focus {
 .authentication-brand { display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }
 .authentication-logo { display: block; max-width: 100%; max-height: 80px; width: auto; height: auto; }
 .authentication-logo svg { display: block; width: 322px; max-width: 100%; height: auto; max-height: 80px; }
+.authentication-column .authentication-brand:has(> img.authentication-logo) { width: min(100%, 234px); height: 80px; }
+.authentication-column .authentication-brand > img.authentication-logo { width: 100%; height: 100%; object-fit: contain; object-position: center; }
 .authentication-logo-dark { display: none; }
 :root[data-appearance="dark"] .authentication-logo-light { display: none; }
 :root[data-appearance="dark"] .authentication-logo-dark { display: block; }
