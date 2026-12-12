@@ -215,7 +215,7 @@ function vps_boot(cmd) {
 
     $xtpl->sbar_add_fragment(
         '<h3>' . _('Rescue mode') . '</h3>'
-        . '<table>'
+        . '<table class="console-rescue">'
         . '<tr>'
         . '<td>' . _('Distribution') . ': </td>'
         . '<td>' . $xtpl->form_select_html('os_template', $os_templates, $vps->os_template_id) . '</td>'

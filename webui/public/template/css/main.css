@@ -180,6 +180,10 @@ dl.password-change-client-details {
     	   #aside ul {margin:5px 0 15px 0; padding:0; list-style:none;}
     	   #aside ul li {margin:0; padding:4px 10px 4px 0;}
 	   #aside table {width: 100%; }
+       #aside .console-rescue {table-layout:fixed;}
+       #aside .console-rescue td:first-child {box-sizing:border-box; width:40%; overflow-wrap:anywhere;}
+       #aside .console-rescue select {box-sizing:border-box; width:100%; min-width:0;}
+       #aside .console-rescue input[name="root_mountpoint"] {box-sizing:border-box; max-width:100%;}
 
        .webui-tip {position:relative; margin:0 0 15px; padding:10px; border:1px solid var(--vpsadmin-border, #B2DAFF); background:var(--vpsadmin-info-bg, #E1EEFA);}
        .webui-tip-hidden {display:none;}
