@@ -130,8 +130,8 @@ final class ConsoleIframeCredentialsTest extends TestCase
         self::assertStringNotContainsString('auth_token=', $body);
         self::assertStringNotContainsString('auth_type=', $body);
 
-        self::assertMatchesRegularExpression('/<iframe src="([^"]+)"/', $body);
-        preg_match('/<iframe src="([^"]+)"/', $body, $match);
+        $matched = preg_match('/<iframe\b[^>]*\sdata-console-url="([^"]+)"/', $body, $match);
+        self::assertSame(1, $matched, 'The rendered iframe must carry a console URL.');
 
         $url = html_entity_decode($match[1], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $parts = parse_url($url);

@@ -1843,8 +1843,11 @@ test('0194 transaction sidebar fallback retains identity validation and actual e
     const reply = await scenario.dispatch(request('GET', url, undefined, headers));
     assert.equal(reply.status, 200);
     assert.equal(scenario.requests.at(-1).id, 'transaction.chains');
-    assert.equal(reply.json.response.transaction_chains.length, 1);
-    assert.equal(Object.hasOwn(reply.json.response.transaction_chains[0], 'user'), identity === 1);
+    const chains = reply.json.response.transaction_chains;
+    assert.deepEqual(chains.map((chain) => chain.id), [813, 811, 810]);
+    for (const chain of chains) {
+      assert.equal(Object.hasOwn(chain, 'user'), identity === 1);
+    }
   }
   assert.equal(owning.count, 80);
   assert.equal(sidebar.count, 0);
