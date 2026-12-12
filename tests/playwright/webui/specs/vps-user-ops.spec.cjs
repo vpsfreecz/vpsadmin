@@ -81,6 +81,7 @@ test.describe.serial('VPS user side operations and console coverage', () => {
   });
 
   test('user console sidebar controls use the API', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
     await login(page, fixtures.user);
 
     const vpsId = await createVps(
@@ -90,8 +91,56 @@ test.describe.serial('VPS user side operations and console coverage', () => {
       createOptions({ resources: fixtures.vps.resources }),
     );
 
-    const iframeRendered = await expectConsoleIframe(page, vpsId);
-    test.skip(!iframeRendered, 'Fixture location has no remote console server');
+    const themeRadio = (theme) => page.locator(`#theme-controls input[value="${theme}"]`);
+    await themeRadio('dark').check();
+    let iframeLoads = 0;
+    const countIframeLoads = (request) => {
+      if (request.isNavigationRequest() && new URL(request.url()).pathname === `/console/${vpsId}`) iframeLoads++;
+    };
+    page.on('request', countIframeLoads);
+    expect(await expectConsoleIframe(page, vpsId)).toBe(true);
+
+    const iframe = page.locator('#vpsadmin-console-frame');
+    const child = iframe.contentFrame();
+    const body = child.locator('body');
+    const key = child.locator('.simple-keyboard-main .hg-button').first();
+    const src = await iframe.getAttribute('src');
+    expect(new URL(src).searchParams.getAll('parent_origin')).toEqual([new URL(page.url()).origin]);
+    await expect(child.locator('html')).toHaveAttribute('data-theme', 'dark');
+    const term = await body.evaluateHandle(() => window.remoteConsole.term);
+    const expectTheme = async (theme) => {
+      const dark = theme === 'dark';
+      await expect(child.locator('html')).toHaveAttribute('data-theme', theme);
+      await expect(body).toHaveCSS('background-color', dark ? 'rgb(17, 31, 51)' : 'rgb(255, 255, 255)');
+      await expect(key).toHaveCSS('background-color', dark ? 'rgb(31, 57, 89)' : 'rgb(255, 255, 255)');
+      expect(await term.evaluate((terminal) => terminal.options.theme.background)).toBe(dark ? '#111f33' : '#ffffff');
+      expect(await body.evaluate((_, original) => window.remoteConsole.term === original, term)).toBe(true);
+      await expect(iframe).toHaveAttribute('src', src);
+    };
+
+    await expectTheme('dark');
+    for (const control of [page.locator('#boot-button'), page.locator('#aside').getByRole('button', { name: 'Generate password' })]) {
+      await expect(control).toHaveCSS('padding-top', '2px');
+      await expect(control).toHaveCSS('padding-left', '6px');
+    }
+    const mainKeyboard = child.locator('.simple-keyboard-main');
+    const shift = mainKeyboard.locator('[data-skbtn="{shiftleft}"]');
+    await shift.click();
+    await expect(mainKeyboard.locator('[data-skbtn="Q"]')).toBeVisible();
+    await themeRadio('light').check();
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expectTheme('light');
+    await themeRadio('auto').check();
+    await expectTheme('dark');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expectTheme('light');
+    await expect(mainKeyboard.locator('[data-skbtn="Q"]')).toBeVisible();
+    await shift.click();
+    await expect(mainKeyboard.locator('[data-skbtn="q"]')).toBeVisible();
+    await expect(child.locator('.xterm-rows')).toContainText('fixture login:');
+    expect(iframeLoads).toBe(1);
+    page.off('request', countIframeLoads);
+    await term.dispose();
 
     const password = await generateConsoleRootPassword(page, vpsId);
     await expectConsoleRootLogin(page, vpsId, password);

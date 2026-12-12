@@ -35,6 +35,8 @@ These pages describe vpsAdmin for developers and operators. Start with the
   and PHP defaults, TLS composition and deployment boundaries.
 - [OAuth appearance and branding](oauth-appearance.md): browser preferences,
   client theme exchange, declarative logos and recovery behavior.
+- [Remote console router](../console_router/README.md): embedding and theme
+  synchronization.
 - [Storage](storage/README.md): datasets, pools, snapshots, and operations.
   - [Disabling backups](storage/disable-backups.md)
   - [Removing all dataset snapshots](storage/remove-snapshots.md)

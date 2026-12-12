@@ -21,7 +21,7 @@ function consoleRoutes({ vpsId, password, required = false }) {
   };
   const reply = (output) => ({ json: { session: true, data: Buffer.from(output).toString('base64') } });
   return [
-    { id: `console.${vpsId}.page`, method: 'GET', path: `/console/${vpsId}`, query: { session }, min: required ? 1 : 0, max: 40,
+    { id: `console.${vpsId}.page`, method: 'GET', path: `/console/${vpsId}`, query: { session, parent_origin: 'http://webui.vpsadmin.test' }, min: required ? 1 : 0, max: 40,
       response: () => {
         assert.ok(directory, 'The actual rendered console assets are required');
         position = 0;

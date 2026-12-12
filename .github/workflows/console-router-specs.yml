@@ -5,11 +5,15 @@ on:
     paths:
       - ".github/workflows/console-router-specs.yml"
       - ".ruby-version"
+      - "flake.lock"
+      - "flake.nix"
       - "console_router/**"
   pull_request:
     paths:
       - ".github/workflows/console-router-specs.yml"
       - ".ruby-version"
+      - "flake.lock"
+      - "flake.nix"
       - "console_router/**"
   workflow_dispatch:
 
@@ -28,7 +32,7 @@ jobs:
 
     steps:
       - name: Checkout vpsadmin
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 1
 
@@ -50,3 +54,9 @@ jobs:
       - name: Run RSpec
         working-directory: console_router
         run: bundle exec rspec
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v32.1.0
+
+      - name: Test console theme messages
+        run: nix shell --no-write-lock-file --inputs-from . nixpkgs#nodejs -c node --test console_router/spec/theme.test.cjs

@@ -30,6 +30,49 @@ VpsAdminConsole.prototype.open = function () {
   }, 1);
 };
 
+VpsAdminConsole.prototype.followParentTheme = function () {
+  var origins = new URLSearchParams(window.location.search).getAll('parent_origin');
+  if (window.parent === window || origins.length !== 1) return;
+
+  var parentOrigin = origins[0];
+  try {
+    var url = new URL(parentOrigin);
+    if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.origin !== parentOrigin) return;
+  } catch (e) {
+    return;
+  }
+
+  var palettes = {
+    light: {
+      background: '#ffffff', foreground: '#000000', cursor: '#000000', cursorAccent: '#ffffff',
+      selectionBackground: 'rgba(0,76,142,0.25)'
+    },
+    dark: {
+      background: '#111f33', foreground: '#f8fafc', cursor: '#f8fafc', cursorAccent: '#111f33',
+      selectionBackground: 'rgba(138,180,248,0.35)'
+    }
+  };
+  var root = document.documentElement;
+  var term = this.term;
+  var activeTheme;
+
+  window.addEventListener('message', function (event) {
+    if (event.source !== window.parent || event.origin !== parentOrigin) return;
+
+    var message = event.data;
+    if (!message || typeof message !== 'object' || Array.isArray(message)) return;
+    if (Object.keys(message).length !== 2 ||
+        !Object.prototype.hasOwnProperty.call(message, 'type') ||
+        !Object.prototype.hasOwnProperty.call(message, 'theme')) return;
+    if (message.type !== 'vpsadmin-console-theme' ||
+        (message.theme !== 'light' && message.theme !== 'dark') || message.theme === activeTheme) return;
+
+    activeTheme = message.theme;
+    root.setAttribute('data-theme', activeTheme);
+    term.options.theme = palettes[activeTheme];
+  });
+};
+
 VpsAdminConsole.prototype.sendKey = function (key, code, keyCode, modifiers) {
   var opts = {
     key: key,

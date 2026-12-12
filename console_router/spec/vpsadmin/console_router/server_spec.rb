@@ -39,6 +39,7 @@ RSpec.describe VpsAdmin::ConsoleRouter::Server do
 
       get '/console/101',
           session: 'session-token',
+          parent_origin: 'https://webui.example.test',
           auth_type: 'token',
           auth_token: 'auth-token'
 
@@ -47,6 +48,8 @@ RSpec.describe VpsAdmin::ConsoleRouter::Server do
       expect(last_response.body).to include('new VpsAdminConsole')
       expect(last_response.body).to include('101')
       expect(last_response.body).to include("'session-token'")
+      expect(last_response.body).to include('remoteConsole.followParentTheme()')
+      expect(last_response.body).not_to include('https://webui.example.test')
     end
 
     it 'does not render legacy API credential query params' do

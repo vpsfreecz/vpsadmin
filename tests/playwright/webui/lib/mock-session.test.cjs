@@ -3479,7 +3479,8 @@ test('0281 misc console document assets and passive feed preserve strict public 
   for (const asset of assets) fs.writeFileSync(path.join(directory, asset), `sentinel:${asset}`);
   process.env.VPSADMIN_CONSOLE_FIXTURE_DIR = directory;
   const host = { host: 'console.vpsadmin.test' };
-  const page = '/console/101?session=fixture-console-101';
+  const parentOrigin = 'parent_origin=http%3A%2F%2Fwebui.vpsadmin.test';
+  const page = `/console/101?session=fixture-console-101&${parentOrigin}`;
   const assetUrl = (asset) => '/' + asset + (asset.startsWith('simple-keyboard.') ? '' : '?0');
   const incoming = (method, url, rawBody = '', headers = {}) => ({ method, url, rawBody, headers: { ...host, ...headers } });
   const feed = (fields = {}, headers = {}, url = '/console/feed/101') => incoming('POST', url,
@@ -3535,7 +3536,10 @@ test('0281 misc console document assets and passive feed preserve strict public 
     await reject(fresh(), incoming('GET', page));
     for (const req of [incoming('GET', assetUrl('xterm.js')), feed()]) await reject(await ready(false), req);
     for (const req of [
-      incoming('GET', '/console/101'), incoming('GET', '/console/101?session=wrong'),
+      incoming('GET', '/console/101'), incoming('GET', '/console/101?session=fixture-console-101'),
+      incoming('GET', `/console/101?session=wrong&${parentOrigin}`),
+      incoming('GET', page + `&${parentOrigin}`),
+      incoming('GET', '/console/101?session=fixture-console-101&parent_origin=http%3A%2F%2Fother.test'),
       incoming('GET', page + '&session=fixture-console-101'), incoming('GET', page + '&extra=1'),
       incoming('GET', page, '', { host: 'api.vpsadmin.test' }), incoming('GET', page, '{}'), incoming('GET', page, 'null'),
       incoming('POST', page), incoming('GET', '/console/102?session=fixture-console-101'), incoming('GET', '/console/101/?session=fixture-console-101'),
@@ -3572,7 +3576,7 @@ test('0281 misc console document assets and passive feed preserve strict public 
     await reject(exhausted, feed()); await reject(exhausted, request('POST', '/v7.0/vpses/101/console_token', {}, { authorization: 'Bearer fixture-access-1' }));
     for (const id of [402, 405]) {
       const scenario = new Scenario(`0281-unchanged-console-${id}`, { routes: consoleRoutes({ vpsId: id, required: true, ...(id === 405 ? { password: 'Abcd2345' } : {}) }) });
-      const doc = await accept(scenario, request('GET', `/console/${id}?session=fixture-console-${id}`));
+      const doc = await accept(scenario, request('GET', `/console/${id}?session=fixture-console-${id}&${parentOrigin}`));
       assert.equal(doc.body, `<div>${id} fixture-console-${id}</div>`);
       assert.equal(scenario.routes.find((route) => route.id === `console.${id}.page`).max, 40);
       assert.equal(scenario.routes.find((route) => route.id === `console.${id}.feed`).max, 1200);
@@ -3909,7 +3913,7 @@ test('0318 user-core navigation requires console document and token but permits 
     assert.equal(scenario.requests.at(-1).id, id);
     return reply;
   };
-  const page = () => request('GET', '/console/402?session=fixture-console-402');
+  const page = () => request('GET', '/console/402?session=fixture-console-402&parent_origin=http%3A%2F%2Fwebui.vpsadmin.test');
   const feed = (fields = {}) => ({ method: 'POST', url: '/console/feed/402',
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
     rawBody: new URLSearchParams({ width: '80', height: '24', keys: '', session: 'fixture-console-402', ...fields }).toString() });

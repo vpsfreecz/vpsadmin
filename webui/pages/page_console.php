@@ -38,10 +38,42 @@ function setup_console()
 
     $xtpl->perex(
         _('Remote Console for VPS') . ' <a href="?page=adminvps&action=info&veid=' . $vps->id . '">#' . $vps->id . '</a>',
-        '<iframe src="' . htmlspecialchars($console_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" width="100%" height="900px" border="1" id="vpsadmin-console-frame"></iframe>
+        '<iframe data-console-url="' . htmlspecialchars($console_url, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . '" width="100%" height="900px" border="1" id="vpsadmin-console-frame"></iframe>
 <script type="text/javascript">
-var _theframe = document.getElementById("vpsadmin-console-frame");
-_theframe.contentWindow.location.href = _theframe.src;
+(function () {
+    var frame = document.getElementById("vpsadmin-console-frame");
+    var url = new URL(frame.dataset.consoleUrl, document.baseURI);
+    frame.removeAttribute("data-console-url");
+
+    if (url.protocol === "http:" || url.protocol === "https:") {
+        url.searchParams.set("parent_origin", window.location.origin);
+        var root = document.documentElement;
+        var media = window.matchMedia("(prefers-color-scheme: dark)");
+
+        function sendTheme() {
+            var theme = root.getAttribute("data-theme");
+            if (theme !== "light" && theme !== "dark") {
+                theme = media.matches ? "dark" : "light";
+            }
+            frame.contentWindow.postMessage({type: "vpsadmin-console-theme", theme: theme}, url.origin);
+        }
+
+        var observer = new MutationObserver(sendTheme);
+        observer.observe(root, {attributeFilter: ["data-theme"]});
+        frame.addEventListener("load", sendTheme);
+        if (media.addEventListener) media.addEventListener("change", sendTheme);
+        else media.addListener(sendTheme);
+        window.addEventListener("pagehide", function (event) {
+            if (event.persisted) return;
+            observer.disconnect();
+            frame.removeEventListener("load", sendTheme);
+            if (media.removeEventListener) media.removeEventListener("change", sendTheme);
+            else media.removeListener(sendTheme);
+        });
+    }
+
+    frame.src = url.href;
+}());
 </script>
 '
     );
