@@ -20,6 +20,20 @@ RSpec.describe 'Dataset snapshot removal' do # rubocop:disable RSpec/DescribeCla
                                                        .inventory.fetch(:manifest_digest)
   end
 
+  def created_environment_plans
+    @created_environment_plans ||= []
+  end
+
+  # These committed fixtures must not reuse or delete a shared environment plan.
+  def create_environment_plan!
+    EnvironmentDatasetPlan.create!(
+      environment: source.pool.node.location.environment,
+      dataset_plan: DatasetPlan.find_by!(name: 'daily_backup'),
+      user_add: true,
+      user_remove: true
+    ).tap { |plan| created_environment_plans << plan }
+  end
+
   before do
     header 'Accept', 'application/json'
     target
@@ -31,6 +45,8 @@ RSpec.describe 'Dataset snapshot removal' do # rubocop:disable RSpec/DescribeCla
 
     target.pool.node.update!(active: target_node_active)
     DatasetAction.where(src_dataset_in_pool: [source, target]).or(DatasetAction.where(dst_dataset_in_pool: [source, target])).delete_all
+    DatasetInPoolPlan.where(dataset_in_pool: [source, target]).delete_all
+    EnvironmentDatasetPlan.where(id: created_environment_plans.map(&:id)).delete_all
     SnapshotInPoolInBranch.joins(:snapshot_in_pool).where(snapshot_in_pools: { dataset_in_pool_id: target.id }).delete_all
     SnapshotInPool.where(dataset_in_pool: [source, target]).delete_all
     Snapshot.where(dataset: dataset).delete_all
@@ -122,7 +138,7 @@ RSpec.describe 'Dataset snapshot removal' do # rubocop:disable RSpec/DescribeCla
   end
 
   it 'keeps global metadata on an empty list with nonzero plan effects', :no_transaction do
-    _, plan = create_daily_backup_env_plan!(environment: source.pool.node.location.environment)
+    plan = create_environment_plan!
     source.add_plan(plan)
     as(SpecSeed.admin) { submit('preview_snapshot_removal') }
     expect(json['status']).to be(true), last_response.body
@@ -179,7 +195,7 @@ RSpec.describe 'Dataset snapshot removal' do # rubocop:disable RSpec/DescribeCla
   %w[preview_snapshot_removal remove_snapshots].each do |action|
     it "redacts a missing internal plan model for #{action}", :no_transaction do
       reviewed = digest
-      _, plan = create_daily_backup_env_plan!(environment: source.pool.node.location.environment)
+      plan = create_environment_plan!
       membership = DatasetInPoolPlan.create!(dataset_in_pool: source, environment_dataset_plan: plan)
       plan.delete
       before = [TransactionChain.count, Transaction.count, ResourceLock.count]
