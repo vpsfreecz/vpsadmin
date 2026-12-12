@@ -72,12 +72,15 @@ No database migration or coordinated node update is required.
 
 ## Cache service on NixOS 26.11
 
-The `vpsadmin.varnish` options configure NixOS `services.vinyl-cache` with its
-default package. The public options and VCL policy are unchanged: non-metrics
-API requests pass through, public metrics responses have a 60-second TTL, and
-the native cache handles authorization and cookie exclusions. The module
-requires the NixOS 26.11 package set. The repository's retained 26.05 root input
-is not a supported evaluation context for it.
+The `vpsadmin.vinyl-cache` options configure NixOS `services.vinyl-cache` with
+its default package. Existing `vpsadmin.varnish` settings still work and emit
+rename warnings. Change the prefix to `vpsadmin.vinyl-cache` to clear the
+warnings.
+
+The cache passes non-metrics API requests through and caches public metrics
+responses for 60 seconds. The native cache handles authorization and cookie
+exclusions. The module requires the NixOS 26.11 package set. The repository's
+26.05 root input is outside the module's supported evaluation context.
 
 TCP listeners use the upstream service options. UNIX listeners use its supported
 `extraCommandLine` interface because the 26.11 listener type and assertions

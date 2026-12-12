@@ -17,8 +17,7 @@ let
     types
     ;
 
-  cfg = config.vpsadmin.varnish;
-  apiCfg = config.vpsadmin.varnish;
+  cfg = config.vpsadmin.vinyl-cache;
   unixSocket = hasPrefix "/" cfg.bind.address || hasPrefix "@" cfg.bind.address;
   unixListen = cfg.bind.address + optionalString (cfg.bind.mode != null) ",mode=${cfg.bind.mode}";
 
@@ -109,7 +108,7 @@ let
       '') (enabledVhosts vhosts)
     );
 
-  varnishConfig = ''
+  vcl = ''
     vcl 4.1;
 
     ${appBackendDefs "api" cfg.api}
@@ -124,8 +123,46 @@ let
   '';
 in
 {
+  # Keep priorities at the declared options so a partial group override affects only its values.
+  imports =
+    map
+      (
+        path:
+        lib.mkRenamedOptionModule
+          (
+            [
+              "vpsadmin"
+              "varnish"
+            ]
+            ++ path
+          )
+          (
+            [
+              "vpsadmin"
+              "vinyl-cache"
+            ]
+            ++ path
+          )
+      )
+      [
+        [ "enable" ]
+        [
+          "bind"
+          "address"
+        ]
+        [
+          "bind"
+          "port"
+        ]
+        [
+          "bind"
+          "mode"
+        ]
+        [ "api" ]
+      ];
+
   options = {
-    vpsadmin.varnish = {
+    vpsadmin.vinyl-cache = {
       enable = mkEnableOption "Vinyl Cache for vpsAdmin";
 
       bind = {
@@ -171,11 +208,11 @@ in
     assertions = [
       {
         assertion = unixSocket -> cfg.bind.port == null;
-        message = "vpsadmin.varnish.bind.port must be null for UNIX sockets";
+        message = "vpsadmin.vinyl-cache.bind.port must be null for UNIX sockets";
       }
       {
         assertion = hasPrefix "@" cfg.bind.address -> cfg.bind.mode == null;
-        message = "vpsadmin.varnish.bind.mode must be null for abstract UNIX sockets";
+        message = "vpsadmin.vinyl-cache.bind.mode must be null for abstract UNIX sockets";
       }
     ];
 
@@ -188,7 +225,7 @@ in
         "-a"
         unixListen
       ]);
-      config = varnishConfig;
+      config = vcl;
     };
   };
 }

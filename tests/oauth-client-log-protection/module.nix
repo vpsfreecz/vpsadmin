@@ -20,8 +20,26 @@ let
       "acmeRoot"
       "extraConfig"
     ] host;
+  cacheSettings = {
+    enable = true;
+    api.test = {
+      domain = "api.test";
+      backend = {
+        host = "127.0.0.1";
+        port = 18081;
+      };
+    };
+  };
+  cacheModule = {
+    vpsadmin.vinyl-cache = cacheSettings;
+  };
+  unixBind = {
+    address = "/run/varnish/vpsadmin-varnish.sock";
+    port = null;
+    mode = "0666";
+  };
   evaluate =
-    extra:
+    extraModules:
     (lib.nixosSystem {
       system = "x86_64-linux";
       modules = [
@@ -100,16 +118,6 @@ let
               ];
             };
           };
-          vpsadmin.varnish = {
-            enable = true;
-            api.test = {
-              domain = "api.test";
-              backend = {
-                host = "127.0.0.1";
-                port = 18081;
-              };
-            };
-          };
           services.nginx = {
             enableReload = true;
             validateConfigFile = false; # Read generated text, validated by native fixture.
@@ -125,13 +133,16 @@ let
             };
           };
         })
-        extra
-      ];
+      ]
+      ++ extraModules;
     }).config;
   summarize =
     extra:
     let
-      c = evaluate extra;
+      c = evaluate [
+        cacheModule
+        extra
+      ];
     in
     {
       hosts = lib.mapAttrs (_: selectHost) c.services.nginx.virtualHosts;
@@ -143,14 +154,16 @@ let
       vinylTest = "${c.services.vinyl-cache.package}/bin/vinyltest";
     };
   summarizeCache =
-    extra:
+    extraModules:
     let
-      c = evaluate extra;
+      c = evaluate extraModules;
     in
     {
       enable = c.services.vinyl-cache.enable;
       listen = c.services.vinyl-cache.listen;
       extraCommandLine = c.services.vinyl-cache.extraCommandLine;
+      vcl = if c.services.vinyl-cache.enable then c.services.vinyl-cache.config else null;
+      renameWarnings = lib.filter (lib.hasInfix "vpsadmin.varnish") c.warnings;
       failedAssertions =
         map
           (a: {
@@ -158,12 +171,30 @@ let
           })
           (
             # Passing NixOS assertion messages can reference absent failure details.
-            lib.filter (a: !a.assertion && lib.hasPrefix "vpsadmin.varnish.bind." a.message) c.assertions
+            lib.filter (a: !a.assertion && lib.hasPrefix "vpsadmin.vinyl-cache.bind." a.message) c.assertions
           );
       service =
         if c.services.vinyl-cache.enable then c.systemd.services.vinyl-cache.serviceConfig else null;
       enableConfigCheck = c.services.vinyl-cache.enableConfigCheck;
     };
+  cacheCase =
+    extra:
+    summarizeCache [
+      cacheModule
+      extra
+    ];
+  legacyOverrideCase =
+    extra:
+    summarizeCache [
+      {
+        vpsadmin.varnish = cacheSettings // {
+          bind = unixBind // {
+            mode = "0600";
+          };
+        };
+      }
+      extra
+    ];
   ssl = {
     sslCertificate = "/fixture/cert.pem";
     sslCertificateKey = "/fixture/key.pem";
@@ -208,29 +239,51 @@ in
 {
   inherit runtime;
   cacheCases = {
-    defaultTcp = summarizeCache { };
-    unix = summarizeCache {
-      vpsadmin.varnish.bind = {
-        address = "/run/varnish/vpsadmin-varnish.sock";
-        mode = "0666";
-      };
+    defaultTcp = cacheCase { };
+    unix = cacheCase {
+      vpsadmin.vinyl-cache.bind = unixBind;
     };
-    abstract = summarizeCache {
-      vpsadmin.varnish.bind.address = "@vpsadmin-cache";
+    legacyUnix = summarizeCache [
+      {
+        vpsadmin.varnish = cacheSettings // {
+          bind = unixBind;
+        };
+      }
+    ];
+    legacyUnixOverride = legacyOverrideCase {
+      vpsadmin.vinyl-cache.bind.mode = lib.mkForce unixBind.mode;
     };
-    disabled = summarizeCache (
+    legacyLeafOverride = legacyOverrideCase {
+      vpsadmin.varnish.bind.mode = lib.mkForce unixBind.mode;
+    };
+    legacyGroupOverride = legacyOverrideCase {
+      vpsadmin.varnish = lib.mkForce { bind.mode = unixBind.mode; };
+    };
+    legacyApiOverride = summarizeCache [
+      {
+        vpsadmin.varnish = cacheSettings // {
+          bind = unixBind;
+          api.replaced = cacheSettings.api.test;
+        };
+      }
+      { vpsadmin.varnish.api = lib.mkForce cacheSettings.api; }
+    ];
+    abstract = cacheCase {
+      vpsadmin.vinyl-cache.bind.address = "@vpsadmin-cache";
+    };
+    disabled = cacheCase (
       { lib, ... }: {
-        vpsadmin.varnish.enable = lib.mkForce false;
+        vpsadmin.vinyl-cache.enable = lib.mkForce false;
       }
     );
-    invalidUnixPort = summarizeCache {
-      vpsadmin.varnish.bind = {
+    invalidUnixPort = cacheCase {
+      vpsadmin.vinyl-cache.bind = {
         address = "/run/varnish/vpsadmin-varnish.sock";
         port = 8080;
       };
     };
-    invalidAbstractMode = summarizeCache {
-      vpsadmin.varnish.bind = {
+    invalidAbstractMode = cacheCase {
+      vpsadmin.vinyl-cache.bind = {
         address = "@vpsadmin-cache";
         mode = "0666";
       };
@@ -335,10 +388,13 @@ in
     mode:
     !(builtins.tryEval (
       builtins.deepSeq
-        (evaluate (hostCase {
-          forceSSL = true;
-          ${mode} = true;
-        })).services.nginx.virtualHosts."api.test"
+        (evaluate [
+          cacheModule
+          (hostCase {
+            forceSSL = true;
+            ${mode} = true;
+          })
+        ]).services.nginx.virtualHosts."api.test"
         true
     )).success
   );

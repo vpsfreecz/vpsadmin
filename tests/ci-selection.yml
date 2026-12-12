@@ -1539,7 +1539,9 @@ check_paths:
   - nixos/modules/vpsadmin/nixos.nix
   - nixos/modules/vpsadmin/webui.nix
   - nixos/modules/vpsadmin/haproxy.nix
+  # Retain the retired path for cumulative diffs spanning the rename.
   - nixos/modules/vpsadmin/varnish.nix
+  - nixos/modules/vpsadmin/vinyl-cache.nix
   mock-component:
   - api/lib/vpsadmin/api/authentication/oauth2_config.rb
   - api/lib/vpsadmin/api/authentication/oauth2_authorize.erb
