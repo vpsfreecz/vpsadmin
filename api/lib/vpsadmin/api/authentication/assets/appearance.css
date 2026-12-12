@@ -101,7 +101,7 @@ input[type="password"]:focus, input[type="email"]:focus, select:focus {
   :root:not([data-appearance="light"]):not([data-appearance="dark"]) .password-visibility:hover { background: transparent; color: var(--auth-link); }
   :root:not([data-appearance="light"]):not([data-appearance="dark"]) :focus-visible { outline: 2px solid var(--auth-link); outline-offset: 3px; }
 }
-.authentication-column { max-width: 28rem; }
+.authentication-column { max-width: 26rem; }
 .authentication-column hr { margin: 12px 0; }
 .authentication-help { margin-bottom: 0; }
 .authentication-brand { display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; }

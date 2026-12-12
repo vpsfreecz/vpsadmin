@@ -195,6 +195,7 @@
   :root[data-theme="dark"] #logbox input:is([type="submit"], [type="button"]):disabled {color: var(--vpsadmin-muted);}
   :root[data-theme="dark"] :focus-visible {outline: 2px solid var(--vpsadmin-focus); outline-offset: 2px;}
 
+  :root[data-theme="dark"] #header {background-color: #0d192b;}
   :root[data-theme="dark"] #nav {background-color: var(--vpsadmin-header-bg); box-shadow: inset 0 1px 0 var(--vpsadmin-border), inset 0 -1px 0 var(--vpsadmin-border);}
   :root[data-theme="dark"] #nav li a {border-left-color: transparent; border-right-color: transparent; color: var(--vpsadmin-muted); text-decoration: none;}
   :root[data-theme="dark"] #nav li a:hover {background: transparent; color: var(--vpsadmin-text);}
@@ -291,6 +292,7 @@
   :root:not([data-theme="light"]) #logbox input:is([type="submit"], [type="button"]):disabled {color: var(--vpsadmin-muted);}
   :root:not([data-theme="light"]) :focus-visible {outline: 2px solid var(--vpsadmin-focus); outline-offset: 2px;}
 
+  :root:not([data-theme="light"]) #header {background-color: #0d192b;}
   :root:not([data-theme="light"]) #nav {background-color: var(--vpsadmin-header-bg); box-shadow: inset 0 1px 0 var(--vpsadmin-border), inset 0 -1px 0 var(--vpsadmin-border);}
   :root:not([data-theme="light"]) #nav li a {border-left-color: transparent; border-right-color: transparent; color: var(--vpsadmin-muted); text-decoration: none;}
   :root:not([data-theme="light"]) #nav li a:hover {background: transparent; color: var(--vpsadmin-text);}

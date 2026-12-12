@@ -84,9 +84,9 @@ async function expectAuthLayoutParity(page) {
       });
       expect(metrics.documentWidth).toBeLessThanOrEqual(width);
       if (metrics.column) {
-        expect(metrics.column.cap).toBe(448);
-        expect(metrics.column.width).toBeLessThanOrEqual(Math.min(448, width));
-        if (width === 1280) expect(metrics.column.width).toBe(448);
+        expect(metrics.column.cap).toBe(416);
+        expect(metrics.column.width).toBeLessThanOrEqual(Math.min(416, width));
+        if (width === 1280) expect(metrics.column.width).toBe(416);
         expect(metrics.column.cardContained).toBe(true);
       }
       for (const box of metrics.boxes) {

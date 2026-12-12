@@ -81,6 +81,7 @@ async function expectChrome(page, dark) {
   const nav = page.locator('#nav'), footer = page.locator('#footer');
   await expect(footer).toHaveCSS('padding-top', '15px');
   await expect(footer).toHaveCSS('padding-bottom', '15px');
+  await expect(page.locator('#header')).toHaveCSS('background-color', dark ? 'rgb(13, 25, 43)' : 'rgb(31, 31, 31)');
   await expect(nav).toHaveCSS('background-color', dark ? palette.dark.page : 'rgb(0, 76, 142)');
   await expect(footer).toHaveCSS('background-color', dark ? 'rgb(13, 25, 43)' : 'rgb(79, 79, 79)');
   if (!dark) return;
