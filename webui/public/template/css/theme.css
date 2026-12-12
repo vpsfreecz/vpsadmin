@@ -114,7 +114,7 @@
   }
 
   .theme-image > .theme-image-dark {display: none;}
-  #transactions .theme-image-dark[src$="/transact_pending_dark.svg"] {
+  #transactions .theme-image-dark[src$="/dark/transact_pending.svg"] {
     animation: transaction-pending-spin 1s linear infinite;
   }
 
@@ -330,5 +330,5 @@
 }
 
 @media screen and (prefers-reduced-motion: reduce), projection and (prefers-reduced-motion: reduce) {
-  #transactions .theme-image-dark[src$="/transact_pending_dark.svg"] {animation: none;}
+  #transactions .theme-image-dark[src$="/dark/transact_pending.svg"] {animation: none;}
 }

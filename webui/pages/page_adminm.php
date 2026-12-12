@@ -403,7 +403,7 @@ function print_editm($u)
     }
 
     $xtpl->sbar_add(
-        theme_image('template/icons/bug.png', 'template/icons/bug-dark.png', title: _('Incident reports')) . _('Incident reports'),
+        theme_image('template/icons/light/bug.png', 'template/icons/dark/bug.png', title: _('Incident reports')) . _('Incident reports'),
         "?page=incidents&action=list&list=1&user={$u->id}&return=" . $return_url
     );
     $xtpl->sbar_add('<img src="template/icons/m_edit.png"  title="' . _("User data") . '" />' . _('User data'), "?page=userdata&action=list&user={$u->id}", 'userdata.menu');

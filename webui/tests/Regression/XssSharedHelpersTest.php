@@ -88,8 +88,8 @@ final class XssSharedHelpersTest extends TestCase
         require_once dirname(__DIR__, 2) . '/lib/functions.lib.php';
 
         $label = 'Report "bug" & details';
-        $original = 'template/icons/bug.png?v="1"&p=2';
-        $dark = 'template/icons/bug-dark.png?v="1"&p=2';
+        $original = 'template/icons/light/bug.png?v="1"&p=2';
+        $dark = 'template/icons/dark/bug.png?v="1"&p=2';
         $fallback = theme_image($original, alt: $label, title: $label);
         self::assertSame('<img src="' . h($original) . '" alt="' . h($label) . '" title="' . h($label) . '">', $fallback);
 

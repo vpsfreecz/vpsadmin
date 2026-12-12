@@ -7,8 +7,8 @@
 			case 'staged':
 			case 'queued':
 				return $('<span class="theme-image">').append(
-					img.attr({ src: 'template/icons/transact_pending.gif', alt: '', class: 'theme-image-light' }),
-					$('<img>').attr({ src: 'template/icons/transact_pending_dark.svg', alt: '', class: 'theme-image-dark noprint' })
+					img.attr({ src: 'template/icons/light/transact_pending.gif', alt: '', class: 'theme-image-light' }),
+					$('<img>').attr({ src: 'template/icons/dark/transact_pending.svg', alt: '', class: 'theme-image-dark noprint' })
 				);
 
 			case "done":

@@ -1215,8 +1215,8 @@ class XTemplate
             case 'staged':
             case 'queued':
                 $this->assign('T_ICO', theme_image(
-                    'template/icons/transact_pending.gif',
-                    'template/icons/transact_pending_dark.svg',
+                    'template/icons/light/transact_pending.gif',
+                    'template/icons/dark/transact_pending.svg',
                     alt: ''
                 ));
                 break;

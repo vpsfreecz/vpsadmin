@@ -180,7 +180,7 @@ function ip_address_list($page)
         }
 
         $xtpl->table_td('<a href="?page=incidents&action=list&list=1&ip_addr=' . $ip->addr . '&return=' . $return_url . '">'
-            . theme_image('template/icons/bug.png', 'template/icons/bug-dark.png', _('List incident reports'), _('List incident reports'))
+            . theme_image('template/icons/light/bug.png', 'template/icons/dark/bug.png', _('List incident reports'), _('List incident reports'))
             . '</a>');
 
         $xtpl->table_td('<a href="?page=networking&action=assignments&ip_addr=' . $ip->addr . '&ip_prefix=' . $ip->prefix . '&list=1"><img src="template/icons/vps_ip_list.png" alt="' . _('List assignments') . '" title="' . _('List assignments') . '"></a>');
@@ -1018,7 +1018,7 @@ function ip_address_assignment_list_form()
         $xtpl->table_td(tolocaltz($as->created_at));
         $xtpl->table_td(boolean_icon(!$as->reconstructed));
         $xtpl->table_td('<a href="?page=incidents&action=list&list=1&ip_address_assignment=' . $as->id . '&return=' . $return_url . '">'
-            . theme_image('template/icons/bug.png', 'template/icons/bug-dark.png', _('List incident reports'), _('List incident reports'))
+            . theme_image('template/icons/light/bug.png', 'template/icons/dark/bug.png', _('List incident reports'), _('List incident reports'))
             . '</a>');
         $xtpl->table_tr();
     }

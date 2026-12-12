@@ -140,8 +140,8 @@ final class TemplateLayoutTest extends TestCase
             $cell = '//*[@id="transactions"]//tr[@class="' . $state . '"]/td[5]';
             self::assertSame(1, $page->query($cell . '/span[@class="theme-image"]')->length);
             self::assertSame(2, $page->query($cell . '//img[@alt=""]')->length);
-            self::assertSame('template/icons/transact_pending.gif', $page->evaluate('string(' . $cell . '//img[1]/@src)'));
-            self::assertSame('template/icons/transact_pending_dark.svg', $page->evaluate('string(' . $cell . '//img[2]/@src)'));
+            self::assertSame('template/icons/light/transact_pending.gif', $page->evaluate('string(' . $cell . '//img[1]/@src)'));
+            self::assertSame('template/icons/dark/transact_pending.svg', $page->evaluate('string(' . $cell . '//img[2]/@src)'));
             self::assertSame('theme-image-dark noprint', $page->evaluate('string(' . $cell . '//img[2]/@class)'));
         }
         foreach (['done' => 'ok', 'failed' => 'fail'] as $state => $asset) {

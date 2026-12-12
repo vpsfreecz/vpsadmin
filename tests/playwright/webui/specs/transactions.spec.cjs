@@ -173,6 +173,21 @@ test('dashboard transaction updater uses localized concern labels', async ({ pag
 
     const pending = page.locator(`#transactions tr[data-transaction-chain-id="${fixtures.transactions.states.queued.id}"]`);
     const failed = page.locator(`#transactions tr[data-transaction-chain-id="${fixtures.transactions.states.failed.id}"] td:nth-child(5) img`);
+    const expectPendingIcons = async (container) => {
+      for (const [theme, src] of [
+        ['light', 'template/icons/light/transact_pending.gif'],
+        ['dark', 'template/icons/dark/transact_pending.svg'],
+      ]) {
+        const icon = container.locator(`img.theme-image-${theme}`);
+        await expect(icon).toHaveAttribute('src', src);
+        const width = await icon.evaluate(async (image) => {
+          await image.decode();
+          return image.naturalWidth;
+        });
+        expect(width).toBeGreaterThan(0);
+      }
+    };
+    await expectPendingIcons(pending);
     await expect(pending.locator('img.theme-image-dark')).toBeVisible();
     await expect(pending.locator('img.theme-image-light')).toBeHidden();
     await expect(failed).toHaveAttribute('src', 'template/icons/transact_fail.png');
@@ -229,7 +244,9 @@ test('dashboard transaction updater uses localized concern labels', async ({ pag
       await expect(localizedRow).toHaveClass(nextState, { timeout: 10000 });
       await expect(iconCell.locator('.theme-image')).toHaveCount(nextState === 'queued' ? 1 : 0);
       await expect(iconCell.locator('img')).toHaveCount(nextState === 'queued' ? 2 : 1);
-      if (nextState === 'done') {
+      if (nextState === 'queued') {
+        await expectPendingIcons(iconCell);
+      } else {
         await expect(iconCell.locator('img')).toHaveAttribute('src', 'template/icons/transact_ok.png');
       }
     }
