@@ -109,10 +109,11 @@ for same-origin token and revoke requests.
 The product nginx frontend replaces client-supplied forwarding metadata
 with its own scheme, host, port and remote address. Its API/auth access log omits
 queries and its API/auth error log is disabled because nginx error messages can
-include the original request. The test/development API virtual host routes
-through Varnish to HAProxy. Varnish retains the metrics endpoint's 60-second
-cache; HAProxy API request logging is disabled. Varnish's runtime shared-memory
-records remain available and are outside the persistent-log protection.
+include the original request. The API virtual host used for tests and
+development routes requests through Vinyl Cache to HAProxy. Vinyl Cache caches
+responses from the metrics endpoint for 60 seconds. HAProxy leaves API request
+logging disabled. Vinyl Cache still records requests in shared memory, outside
+the persistent-log protections.
 Retain the persistent-log protections when exposing documentation OAuth
 callbacks and on rollback. Persistent request logs must omit callback queries,
 credentials, cookies and tokens. See

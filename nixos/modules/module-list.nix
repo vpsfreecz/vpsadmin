@@ -8,7 +8,7 @@
     ./vpsadmin/download-mounter.nix
     ./vpsadmin/frontend.nix
     ./vpsadmin/nginx-privacy.nix
-    ./vpsadmin/varnish.nix
+    ./vpsadmin/vinyl-cache.nix
     ./vpsadmin/haproxy.nix
     ./vpsadmin/main.nix
     ./vpsadmin/nixos.nix

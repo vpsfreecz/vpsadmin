@@ -15,10 +15,20 @@ def worker_directives(config):
 values = json.loads(Path(sys.argv[1]).read_text())
 assert worker_directives(values["legacyNginxConfig"]) == ["auto"]
 cache_cases = values["cacheCases"]
+legacy_options = ("enable", "bind.address", "bind.port", "bind.mode", "api")
+for name in ("legacyUnix", "legacyUnixOverride", "legacyLeafOverride", "legacyGroupOverride", "legacyApiOverride"):
+    case = cache_cases[name]
+    warnings = case["renameWarnings"]
+    assert len(warnings) == len(legacy_options), (name, warnings)
+    for option in legacy_options:
+        assert any(f"`vpsadmin.varnish.{option}'" in warning and
+                   f"renamed to `vpsadmin.vinyl-cache.{option}'" in warning for warning in warnings), (name, option)
+    assert (case | {"renameWarnings": []}) == cache_cases["unix"], name
 for name in ("defaultTcp", "unix", "abstract"):
     case = cache_cases[name]
     assert case["enable"] and case["enableConfigCheck"], name
     assert case["failedAssertions"] == [], name
+    assert case["renameWarnings"] == [], name
     service = case["service"]
     assert service["DynamicUser"] and service["NoNewPrivileges"], name
     assert service["User"] == service["Group"] == "vinyl-cache", name
@@ -34,9 +44,10 @@ for name, address in (("unix", "/run/varnish/vpsadmin-varnish.sock,mode=0666"),
     assert address in shlex.split(case["service"]["ExecStart"]), name
 assert not cache_cases["disabled"]["enable"] and cache_cases["disabled"]["service"] is None
 assert cache_cases["disabled"]["failedAssertions"] == []
+assert cache_cases["disabled"]["vcl"] is None
 for name, field in (("invalidUnixPort", "port"), ("invalidAbstractMode", "mode")):
     failed = [a["message"] for a in cache_cases[name]["failedAssertions"] if not a["assertion"]]
-    assert len(failed) == 1 and f"vpsadmin.varnish.bind.{field}" in failed[0], (name, failed)
+    assert len(failed) == 1 and f"vpsadmin.vinyl-cache.bind.{field}" in failed[0], (name, failed)
 cases = values["cases"]
 plain = cases["plain"]
 assert all(values["invalid"].values()), values["invalid"]
@@ -96,5 +107,6 @@ for host in ("api.test", "auth.test", "webui.test", "php.test", "maintenance.tes
     assert runtime["nginxConfig"].count("server_name " + host + " ") == 1, host
 assert runtime["nginxConfig"].count('set $vpsadmin_redirect_scheme "";') == 1
 assert "auth_basic off;" in runtime["nginxConfig"]
-print(json.dumps({"result": "PASS", "generated_cases": len(cases), "invalid_modes_rejected": list(values["invalid"]),
+print(json.dumps({"result": "PASS", "generated_cases": len(cases), "cache_cases": len(cache_cases),
+                  "invalid_modes_rejected": list(values["invalid"]),
                   "runtime_hosts": 5, "one_sided_listener_limit_exercised": True}))

@@ -599,7 +599,7 @@ in
         };
       };
 
-      varnish = {
+      vinyl-cache = {
         enable = true;
 
         bind = {

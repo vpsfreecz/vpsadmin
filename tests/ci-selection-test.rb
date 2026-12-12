@@ -53,7 +53,7 @@ class CiTestSelectionTest < Minitest::Test
        nixos/modules/vpsadmin/frontend.nix nixos/modules/vpsadmin/nginx-privacy.nix
        nixos/modules/vpsadmin/nixos.nix
        nixos/modules/vpsadmin/webui.nix nixos/modules/vpsadmin/haproxy.nix
-       nixos/modules/vpsadmin/varnish.nix].each do |path|
+       nixos/modules/vpsadmin/varnish.nix nixos/modules/vpsadmin/vinyl-cache.nix].each do |path|
       result = selected(path)
       assert_equal expected, result.fetch('required_ids'), path
       assert_includes result.fetch('local_checks'), 'http-log-protection', path
@@ -61,7 +61,7 @@ class CiTestSelectionTest < Minitest::Test
   end
 
   def test_http_fixture_mixed_changes_preserve_native_union_and_deferred_cases
-    paths = %w[docs/http-log-protection.md nixos/modules/vpsadmin/varnish.nix
+    paths = %w[docs/http-log-protection.md nixos/modules/vpsadmin/vinyl-cache.nix
                tests/configs/nixos/vpsadmin-services.nix tests/suite/services-up.nix]
     expected = selected(*paths)
     result = selected(*paths, 'tests/oauth-client-log-protection/module.nix',
@@ -78,7 +78,7 @@ class CiTestSelectionTest < Minitest::Test
   end
 
   def test_supported_services_context_keeps_automatic_runtime_coverage
-    paths = %w[flake.nix nixos/modules/vpsadmin/varnish.nix
+    paths = %w[flake.nix nixos/modules/vpsadmin/vinyl-cache.nix
                tests/configs/nixos/vpsadmin-services.nix tests/suite/services-up.nix]
     paths.each do |path|
       result = selected(path)
