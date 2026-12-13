@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ee902fd1633d31b44bc27ae1a32fe5fd",
+    "content-hash": "429bd4e4ca1e164c2f9110aeb4ecc6b5",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -515,16 +515,16 @@
         },
         {
             "name": "haveapi/client",
-            "version": "0.32.0",
+            "version": "0.33.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/vpsfreecz/haveapi-client-php.git",
-                "reference": "d0d51d09ada7beb863d2cd726ca446504312579a"
+                "reference": "7dce7f17b51133145e57adbda8ebd7a006d10d29"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/vpsfreecz/haveapi-client-php/zipball/d0d51d09ada7beb863d2cd726ca446504312579a",
-                "reference": "d0d51d09ada7beb863d2cd726ca446504312579a",
+                "url": "https://api.github.com/repos/vpsfreecz/haveapi-client-php/zipball/7dce7f17b51133145e57adbda8ebd7a006d10d29",
+                "reference": "7dce7f17b51133145e57adbda8ebd7a006d10d29",
                 "shasum": ""
             },
             "require": {
@@ -555,9 +555,9 @@
             "homepage": "https://github.com/vpsfreecz/haveapi-client-php",
             "support": {
                 "issues": "https://github.com/vpsfreecz/haveapi-client-php/issues",
-                "source": "https://github.com/vpsfreecz/haveapi-client-php/tree/v0.32.0"
+                "source": "https://github.com/vpsfreecz/haveapi-client-php/tree/v0.33.0"
             },
-            "time": "2026-10-30T12:51:15+00:00"
+            "time": "2026-12-13T21:29:09+00:00"
         },
         {
             "name": "league/oauth2-client",

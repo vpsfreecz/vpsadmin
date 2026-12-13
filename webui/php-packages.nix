@@ -72,10 +72,10 @@ let
     "haveapi/client" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "haveapi-client-d0d51d09ada7beb863d2cd726ca446504312579a";
+        name = "haveapi-client-7dce7f17b51133145e57adbda8ebd7a006d10d29";
         src = fetchurl {
-          url = "https://api.github.com/repos/vpsfreecz/haveapi-client-php/zipball/d0d51d09ada7beb863d2cd726ca446504312579a";
-          sha256 = "1fy4h8a8gg50dcv3grxza893whwpqdcvjwv95sm3z5p6d53g8mc7";
+          url = "https://api.github.com/repos/vpsfreecz/haveapi-client-php/zipball/7dce7f17b51133145e57adbda8ebd7a006d10d29";
+          sha256 = "166m4g6ws4vdvsk5pw1aayw0pr3nsjg0ksynx6dl4966xwlybfl1";
         };
       };
     };
