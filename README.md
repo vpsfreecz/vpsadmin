@@ -10,6 +10,9 @@ See the [documentation index](docs/README.md) for architecture notes,
 storage concepts, and development guidance. The docs are ordinary Markdown
 files and can be read directly in the repository.
 
+Maintainers moving vpsAdmin to a new vpsAdminOS or nixpkgs release should
+follow the [porting guide](PORTING.md).
+
 ## Deployment
 vpsAdmin is deployed on vpsFree.cz infrastructure as a part of
 [vpsfree-cz-configuration](https://github.com/vpsfreecz/vpsfree-cz-configuration).

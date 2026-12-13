@@ -5,6 +5,8 @@ These pages describe vpsAdmin for developers and operators. Start with the
 
 ## Topics
 
+- [Release porting](../PORTING.md): the standalone vpsAdminOS input, generated
+  node package metadata, focused qualification and rollback.
 - [Test authoring and qualification](../tests/README.md): assertion layers,
   precise consumers, strict browser fixtures, ordinary/weekly CI and evidence.
 - [API schema export](api-schema-export.md): isolated source-based schema and

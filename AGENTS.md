@@ -44,6 +44,8 @@ to 10; explicitly lower measured short tests when useful.
   and follow the writing conventions in that index.
 
 ## Relationship With vpsAdminOS
+- Follow [PORTING.md](PORTING.md) when changing the vpsAdminOS or nixpkgs
+  release used by vpsAdmin packages or modules.
 - vpsAdmin commonly drives vpsAdminOS feature needs, but vpsAdminOS remains an
   independent general-purpose container host platform.
 - When a vpsAdmin feature needs vpsAdminOS changes, keep vpsAdmin-specific
