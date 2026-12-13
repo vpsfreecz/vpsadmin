@@ -21,10 +21,10 @@ nix develop .#vpsadmin
 tools/export-api-schema --prepare
 ```
 
-Preparation installs a separate tooling bundle pinned to HaveAPI 0.32.2,
-matching the API. Its Gemfile checks the API dependency declaration
-and replaces its constraint with that exact version. Preparation leaves the API
-and packaged runtime dependencies unchanged. The tooling bundle and its lockfile
+Preparation installs a separate tooling bundle pinned to HaveAPI 0.33.0.
+Its Gemfile checks the API dependency declaration and replaces the server
+constraint with that exact version. Preparation leaves the API and packaged
+runtime dependencies unchanged. The tooling bundle and its lockfile
 are ignored local files under `tools/api-schema-export/`.
 
 Commit the intended source changes and pass the database-free checks before

@@ -45,15 +45,15 @@ module VpsAdmin
       api.action_state = ActionState
       api.documentation_clients('7.0',
                                 go: {
-                                  generator_version: '0.32.2',
+                                  generator_version: '0.33.0',
                                   import_path: 'github.com/vpsfreecz/vpsadmin-go-client/client'
                                 },
                                 rust: {
-                                  generator_version: '0.32.2',
+                                  generator_version: '0.33.0',
                                   crate_name: 'vpsadmin-client'
                                 },
                                 typescript: {
-                                  generator_version: '0.32.2',
+                                  generator_version: '0.33.0',
                                   package_name: 'vpsadmin-typescript-client'
                                 })
 

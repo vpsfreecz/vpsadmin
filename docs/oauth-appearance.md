@@ -103,19 +103,9 @@ needed.
 
 ## Dependency readiness and rollout
 
-Production packages, ordinary development shells and normal CI use released
-HaveAPI dependencies. Before enabling theme exchange in production, select a
-HaveAPI release containing the theme response hook and documentation theme
-support. Generator profiles explicitly require the released Go, Rust and
-TypeScript generators at 0.32.2, independently of the server version.
-
-Source-backed development checks use an explicitly selected separate bundle.
-These checks verify unreleased behavior; they do not verify a released artifact.
-Only the two returned-theme route examples are pending on released HaveAPI
-0.32.2 when its base response hook is absent. Their assertions remain intact;
-another dependency version without the hook fails. Compatible-source checks
-execute both examples without pending status. Ordinary authentication, opt-out
-and fallback checks continue in release mode.
+The packaged API uses HaveAPI 0.33.0, which provides the theme response hook and
+documentation theme support. The route specs exercise theme return, opt-out and
+cancellation against the released dependency.
 
 Deploy the asset closures and matching API to all workers before relying on the
 new logo routes. Mixed old and new workers can produce missing images while

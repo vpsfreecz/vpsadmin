@@ -370,10 +370,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "0976nxy51nrh4m7aqswb9s9xgpgwfj7kf4xlcqq4bvcdpyrj2iiv";
+      sha256 = "02rwmk3awbh09w8r59qm3bkwcmar53a32i9k2pw2sk9amcccln75";
       type = "gem";
     };
-    version = "0.32.2";
+    version = "0.33.0";
   };
   haveapi-client = {
     dependencies = [
@@ -388,10 +388,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "11w1h8kzffmhgzq5xy77fa79w0gfdb7bskqnqr0fsmzwmbyw71ms";
+      sha256 = "01bj3ciadlhgp5yp6v96yylzann6z712hvkspj05izcld1cpmkqm";
       type = "gem";
     };
-    version = "0.32.2";
+    version = "0.33.0";
   };
   haveapi-go-client = {
     dependencies = [ "haveapi-client" ];
@@ -399,10 +399,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1yvv90cvb7fkb7df39rri792pri0ya3b5m340fbd215kc32r7lix";
+      sha256 = "1k21x6pl4yqpny3s4a8wn0pxskp8zw2g3xcj85h2g859lvnf4shz";
       type = "gem";
     };
-    version = "0.32.2";
+    version = "0.33.0";
   };
   haveapi-rust-client = {
     dependencies = [
@@ -414,10 +414,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "13njrz44qajwlbq24jfix9jin7yqk3c79szdd59srvb3i90b40fa";
+      sha256 = "1aqqqy1d34839053hbas6mnwnm93b03v64k1bihrdp21ckslng7l";
       type = "gem";
     };
-    version = "0.32.2";
+    version = "0.33.0";
   };
   haveapi-typescript-client = {
     dependencies = [ "haveapi-client" ];
@@ -425,10 +425,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1hi6pvbkd26zjvh922sw2n29y1i1dd24m1rcpbyqg5rq5zy7n82b";
+      sha256 = "0hl5bvq5pivfp9iwyn48x3mf132rjwk5lf6a4hy7a13gyldlk845";
       type = "gem";
     };
-    version = "0.32.2";
+    version = "0.33.0";
   };
   highline = {
     dependencies = [ "reline" ];

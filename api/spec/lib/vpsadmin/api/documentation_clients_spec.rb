@@ -36,9 +36,9 @@ RSpec.describe VpsAdmin::API do
   end
 
   it 'mounts the explicitly pinned generators for API 7.0 only', :documentation_profile do
-    expect(HaveAPI::GoClient::VERSION).to eq('0.32.2')
-    expect(HaveAPI::RustClient::VERSION).to eq('0.32.2')
-    expect(HaveAPI::TypeScriptClient::VERSION).to eq('0.32.2')
+    expect(HaveAPI::GoClient::VERSION).to eq('0.33.0')
+    expect(HaveAPI::RustClient::VERSION).to eq('0.33.0')
+    expect(HaveAPI::TypeScriptClient::VERSION).to eq('0.33.0')
     expect(server.documentation_client_profiles('7.0').keys).to contain_exactly(:go, :rust, :typescript)
     expect(server.documentation_client_profiles('6.0')).to be_empty
   end

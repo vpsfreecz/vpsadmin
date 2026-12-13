@@ -106,10 +106,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "11w1h8kzffmhgzq5xy77fa79w0gfdb7bskqnqr0fsmzwmbyw71ms";
+      sha256 = "01bj3ciadlhgp5yp6v96yylzann6z712hvkspj05izcld1cpmkqm";
       type = "gem";
     };
-    version = "0.32.2";
+    version = "0.33.0";
   };
   highline = {
     dependencies = [ "reline" ];

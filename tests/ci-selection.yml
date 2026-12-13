@@ -25,6 +25,9 @@ skip:
 - ".php-cs-fixer*"
 - ".git-hooks/**"
 - "tools/check_migration_specs.rb"
+- "tools/api-schema-export/Gemfile"
+- "tools/api-schema-export/cli.rb"
+- "tools/api-schema-export/runner.rb"
 - ".github/workflows/api-specs.yml"
 - ".github/workflows/api-migration-specs.yml"
 - ".github/workflows/webui-phpunit.yml"
@@ -900,6 +903,7 @@ select:
   - libnodectld/lib/nodectld/commands/dataset/*download*
   - download_mounter/**
   - client/lib/**
+  - client/vpsadmin-client.gemspec
   operations:
   - download
   - download-stream

@@ -18,7 +18,7 @@ registry versions. SDK versions, API 7.0 and HaveAPI generator versions are
 separate identities.
 
 The API bundle explicitly pins its `haveapi-go-client`, `haveapi-rust-client`
-and `haveapi-typescript-client` profiles to generator version 0.32.2, independently
+and `haveapi-typescript-client` profiles to generator version 0.33.0, independently
 of the server version. HaveAPI loads the generators during profile
 registration, checks those fixed versions and builds their private structural
 models at the end of mounting. Missing generators, incompatible versions and
@@ -65,16 +65,9 @@ sign-out, optional Switch user and theme choices.
 
 ## Server packaging and documentation sign-in
 
-The Nix API bundle, ordinary development shells and normal CI use released
-HaveAPI dependencies. Before enabling theme exchange in production, select a
-HaveAPI release containing the theme response hook and documentation theme
-support. Explicit source overrides are for development checks; those checks do
-not verify a released artifact.
-
-The Go, Rust and TypeScript profiles explicitly require their actual released
-generator version 0.32.2. HaveAPI checks that fixed version and fails startup on
-a mismatch. This is independent of the server version; a profile neither
-discovers nor downloads a generator dynamically.
+The Nix API bundle, development shells and CI use published HaveAPI packages.
+HaveAPI 0.33.0 provides the OAuth theme response hook and keeps the selected
+theme through documentation sign-in.
 
 Check the installed README, shared internal guides, JSON schema, documentation
 assets and all five loaded gem paths when updating the bundle. A successful Ruby
@@ -132,8 +125,8 @@ credentials, cookies and tokens. See
 [HTTP logging and OAuth callbacks](http-log-protection.md) for the product
 defaults, TLS behavior and deployment boundaries.
 
-The isolated [schema exporter](api-schema-export.md) pins HaveAPI 0.32.2 for
-reproducible schema exports. Deploy or roll back the documentation hook together
+The isolated [schema exporter](api-schema-export.md) pins the HaveAPI server
+version for reproducible exports. Deploy or roll back the documentation hook together
 with its matching API bundle; older HaveAPI versions reject the new hook option.
 Retain the private client configuration and session key. OAuth client
 administration remains a separate operation.

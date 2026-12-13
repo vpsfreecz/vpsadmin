@@ -193,6 +193,27 @@ class CiTestSelectionTest < Minitest::Test
     assert_empty result.fetch('required_ids')
   end
 
+  def test_ruby_consumer_update_keeps_download_scope_and_isolated_exporter
+    client = 'client/vpsadmin-client.gemspec'
+    exporter = %w[tools/api-schema-export/Gemfile tools/api-schema-export/cli.rb tools/api-schema-export/runner.rb]
+    result = selected(client)
+    assert_equal 'selected', result.fetch('mode')
+    assert_equal selected('client/lib/vpsadmin/client.rb').fetch('required_ids'), result.fetch('required_ids')
+    assert_includes result.fetch('required_ids'), 'client/snapshot-download'
+    assert_equal 'skip', selected(*exporter).fetch('mode')
+
+    runtime = [client, 'packages/api/Gemfile.lock']
+    mixed = selected(*runtime, *exporter)
+    assert_equal selected(*runtime).fetch('required_ids'), mixed.fetch('required_ids')
+    assert_empty mixed.fetch('unknown_paths')
+    assert_includes mixed.fetch('required_ids'), 'services-up'
+
+    sibling = 'tools/api-schema-export/other.rb'
+    invalid = selected(*runtime, *exporter, sibling)
+    assert_equal 'error', invalid.fetch('mode')
+    assert_equal [sibling], invalid.fetch('unknown_paths')
+  end
+
   def test_final_private_scenarios_select_exact_scripts
     %w[users-self-service users-admin vps-user-core vps-user-ops vps-admin-core
        vps-admin-ops incident-escalation misc-pages admin-cluster].each do |name|
