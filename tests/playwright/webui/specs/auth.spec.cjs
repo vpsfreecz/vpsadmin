@@ -219,9 +219,18 @@ test('required password reset uses labelled account and password fields', async 
   await openWebuiLogin(page, account.username);
   await submitCredentials(page, account.username, account.password);
 
-  await expect(page.locator('.alert-primary')).toContainText('Choose a new password.');
+  const alert = page.locator('.alert-primary');
+  await expect(alert).toContainText('Choose a new password.');
   await expect(page.getByLabel('Login')).toHaveValue(account.username);
   await expect(page.getByLabel('Login')).toHaveAttribute('readonly', '');
+
+  await page.emulateMedia({ colorScheme: 'light' });
+  for (const mode of ['light', 'auto']) {
+    await page.locator(`.appearance-controls input[value="${mode}"]`).check();
+    await expect(alert).toHaveCSS('background-color', 'rgb(204, 229, 255)');
+    await expect(alert).toHaveCSS('color', 'rgb(0, 64, 133)');
+    await expect(alert).toHaveCSS('border-top-color', 'rgb(184, 218, 255)');
+  }
 
   const password = page.getByLabel('New password', { exact: true });
   const confirmation = page.getByLabel('Repeat new password', { exact: true });
@@ -238,6 +247,33 @@ test('required password reset uses labelled account and password fields', async 
   await expect(confirmation).toHaveAttribute('type', 'text');
   await expect(password).toHaveValue('required-password-one');
   await expect(confirmation).toHaveValue('required-password-two');
+
+  await page.locator('.input-group-append a').first().click();
+  await password.clear();
+  await confirmation.clear();
+  const oauthPosts = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname.startsWith('/_auth/oauth2/')) {
+      oauthPosts.push(request);
+    }
+  });
+
+  await page.locator('input[name="login_reset_password"]').click();
+  await expect(password).toBeFocused();
+  expect(await password.evaluate((input) => input.validity.valueMissing)).toBe(true);
+  expect(await confirmation.evaluate((input) => input.validity.valueMissing)).toBe(true);
+  expect(oauthPosts).toHaveLength(0);
+
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page.locator('#perex')).toContainText('Authentication error');
+  expect(oauthPosts).toHaveLength(1);
+  expect(new URL(oauthPosts[0].url()).pathname).toBe('/_auth/oauth2/authorize');
+  const posted = new URLSearchParams(oauthPosts[0].postData());
+  const callback = new URL(page.url());
+  expect(callback.origin).toBe(new URL(webuiBaseURL).origin);
+  expect(Object.fromEntries(callback.searchParams)).toEqual({
+    page: 'login', action: 'callback', error: 'access_denied', state: posted.get('state'),
+  });
 });
 
 test('OAuth forgot-password link reaches the recovery form', async ({ page }) => {

@@ -25,6 +25,7 @@ function auth() {
     user_session: ['create'], user_request: [], 'user_request.change': ['create'],
     'user.totp_device': ['index'], 'user.webauthn_credential': ['index'] };
   const state = { languageChanges: 0 };
+  let requiredResetRequest;
   const oauthQuery = (query) => {
     assert.equal(query.client_id, 'vpsadmin-webui-test');
     assert.equal(query.redirect_uri, 'http://webui.vpsadmin.test/?page=login&action=callback');
@@ -50,6 +51,7 @@ function auth() {
     { id: 'auth.required-reset', method: 'POST', path: '/_auth/oauth2/authorize', body: (body) => {
       oauthQuery(body); assert.equal(body.user, fixtures.requiredPasswordReset.username); assert.equal(body.password, fixtures.requiredPasswordReset.password);
     }, response: (req) => {
+      requiredResetRequest = req.body;
       const response = view('oauth-reset', 'en', { STATE: req.body.state, CHALLENGE: req.body.code_challenge, USER: req.body.user });
       // The captured renderer context has a synthetic auth result object. Its
       // token representation is scenario data, never an authored HTML page.
@@ -58,6 +60,24 @@ function auth() {
       response.body = response.body.replace(/(id="reset-login"\s+value=")[^"]*(")/, `$1${fixtures.requiredPasswordReset.username}$2`);
       return response;
     } },
+    { id: 'auth.required-reset-cancel', method: 'POST', path: '/_auth/oauth2/authorize', after: ['auth.required-reset'],
+      body: (body) => {
+        assert.ok(requiredResetRequest);
+        oauthQuery(body);
+        assert.deepEqual(body, {
+          client_id: requiredResetRequest.client_id, redirect_uri: requiredResetRequest.redirect_uri,
+          response_type: 'code', scope: 'all', state: requiredResetRequest.state,
+          code_challenge: requiredResetRequest.code_challenge, code_challenge_method: 'S256',
+          ui_locales: 'en', theme: 'auto', auth_token: 'fixture-required-reset', webauthn: '0',
+          new_password1: '', new_password2: '', cancel: 'Cancel',
+        });
+      },
+      response: (req) => {
+        const callback = new URL(req.body.redirect_uri);
+        callback.searchParams.set('error', 'access_denied');
+        callback.searchParams.set('state', req.body.state);
+        return { status: 302, headers: { location: callback.href } };
+      } },
     { id: 'auth.recovery-request', method: 'GET', path: '/oauth2/password-reset', min: 3, max: 10,
       query: (query) => {
         const values = recoveryQuery(query);

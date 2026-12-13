@@ -212,6 +212,15 @@ test('auth journey preserves actual rendered forms/JS and finite session/recover
   const reset = await call('POST', '/_auth/oauth2/authorize', { ...query, user: definition.fixtures.requiredPasswordReset.username, password: definition.fixtures.requiredPasswordReset.password });
   assert.match(reset.body, /value="fixture-password-reset"/);
   assert.equal(/OpenStruct|\$2a\$/.test(reset.body), false, 'Synthetic render context was not replaced by the scenario hand-off');
+  const cancelled = await call('POST', '/_auth/oauth2/authorize', {
+    ...query, ui_locales: 'en', theme: 'auto', auth_token: 'fixture-required-reset', webauthn: '0',
+    new_password1: '', new_password2: '', cancel: 'Cancel',
+  });
+  assert.equal(cancelled.status, 302);
+  const callback = new URL(query.redirect_uri);
+  callback.searchParams.set('error', 'access_denied');
+  callback.searchParams.set('state', query.state);
+  assert.equal(cancelled.headers.location, callback.href);
   for (const suffix of ['', '?client_id=vpsadmin-webui-test&ui_locales=en&theme=auto', '?identifier=fixture-admin&theme=dark']) {
     const page = await call('GET', `/oauth2/password-reset${suffix}`);
     assert.match(page.body, /Reset your password/);

@@ -296,7 +296,7 @@
                 <% end -%>
 
                 <div class="form-group text-center">
-                  <input type="submit" class="btn btn-outline-secondary btn-sm" name="cancel" value="<%= html_t.call(:cancel) %>">
+                  <input type="submit" class="btn btn-outline-secondary btn-sm" name="cancel" value="<%= html_t.call(:cancel) %>" formnovalidate>
                 </div>
               </form>
               <% if step == :credentials || (step == :mfa && mfa_methods.include?(:totp)) -%>

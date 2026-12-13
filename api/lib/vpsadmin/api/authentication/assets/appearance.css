@@ -4,6 +4,7 @@
   --auth-text: #16273f; --auth-muted: #475569; --auth-link: #9a450b;
   --auth-border: #68768a; --auth-danger: #b91c1c; --auth-danger-bg: #fff0f0;
   --auth-success: #166534; --auth-success-bg: #ecfdf3;
+  --auth-info: #004085; --auth-info-bg: #cce5ff; --auth-info-border: #b8daff;
 }
 :root[data-appearance="dark"] {
   color-scheme: dark;
@@ -14,6 +15,7 @@
   --auth-border: #7186a2; --auth-danger: #fca5a5; --auth-danger-bg: #4b232b;
   --auth-button: #8ab4f8; --auth-button-text: #111f33;
   --auth-success: #bbf7d0; --auth-success-bg: #163e34;
+  --auth-info: var(--auth-text); --auth-info-bg: var(--auth-raised); --auth-info-border: var(--auth-border);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-appearance="light"]):not([data-appearance="dark"]) {
@@ -25,6 +27,7 @@
     --auth-border: #7186a2; --auth-danger: #fca5a5; --auth-danger-bg: #4b232b;
     --auth-button: #8ab4f8; --auth-button-text: #111f33;
     --auth-success: #bbf7d0; --auth-success-bg: #163e34;
+    --auth-info: var(--auth-text); --auth-info-bg: var(--auth-raised); --auth-info-border: var(--auth-border);
   }
 }
 body { background: var(--auth-page); color: var(--auth-text); font-family: system-ui, sans-serif; }
@@ -47,7 +50,7 @@ input[type="password"]:focus, input[type="email"]:focus, select:focus {
 }
 .alert-danger, .error { background: var(--auth-danger-bg); color: var(--auth-danger); border-color: var(--auth-danger); }
 .alert-success, .notice { background: var(--auth-success-bg); color: var(--auth-success); border-color: var(--auth-success); }
-.alert-primary { background: var(--auth-raised); color: var(--auth-text); border-color: var(--auth-border); }
+.alert-primary { background: var(--auth-info-bg); color: var(--auth-info); border-color: var(--auth-info-border); }
 :focus-visible:not(.btn-primary):not(button):not(.button) { outline: 2px solid var(--auth-link); outline-offset: 3px; }
 
 /* Light buttons retain their owning Bootstrap or standalone-template states. */
