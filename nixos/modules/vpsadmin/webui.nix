@@ -1,5 +1,6 @@
 {
   config,
+  options,
   pkgs,
   lib,
   ...
@@ -9,6 +10,24 @@ let
   vpsadminCfg = config.vpsadmin;
   cfg = config.vpsadmin.webui;
   app = "vpsadmin-webui";
+  structuredPhpOptions = options.services.phpfpm.phpOptions.type.check { };
+  phpPackage = config.services.phpfpm.pools.${app}.phpPackage;
+  phpScanDir = dirOf (phpPackage.phpIni or "${phpPackage}/lib/php.ini");
+  phpExtensions = phpPackage.extensions or pkgs.phpExtensions;
+  webuiPhpScanDir = pkgs.runCommandLocal "vpsadmin-webui-php-ini" { } ''
+    # Keep the selected package's scan settings and load only missing extensions.
+    export PHP_INI_SCAN_DIR=${escapeShellArg phpScanDir}
+    ${phpPackage}/bin/php-fpm -c ${phpPackage}/etc/php.ini -m > modules
+    mkdir -p "$out"
+    {
+      if ! grep -Fxq session modules; then
+        printf '%s\n' 'extension=${phpExtensions.session}/lib/php/extensions/session.so'
+      fi
+      if ! grep -Fxq redis modules; then
+        printf '%s\n' 'extension=${phpExtensions.redis}/lib/php/extensions/redis.so'
+      fi
+    } > "$out/vpsadmin-webui.ini"
+  '';
   boolToPhp = v: if v then "true" else "false";
   softwareRevisionLinksPhp = concatStringsSep "\n" (
     mapAttrsToList (
@@ -172,6 +191,13 @@ in
           ini_set("session.save_handler", "redis");
           ini_set("session.save_path", "tcp://1.2.3.4:6379?auth=your-password");
           </literal>
+
+          On NixOS 26.11, add PHP-FPM pool settings as attributes, for example
+          `services.phpfpm.pools.vpsadmin-webui.phpOptions."session.save_path" = "/var/lib/webui-sessions";`.
+          With the Nixpkgs PHP wrapper, remove a custom `PHP_INI_SCAN_DIR` on
+          `phpfpm-vpsadmin-webui` to use the module defaults. If you keep the
+          override, retain the package's INI scan directories and load session
+          before Redis.
         '';
       };
 
@@ -237,13 +263,29 @@ in
         );
         LOCALE_ARCHIVE = "${config.i18n.glibcLocales}/lib/locale/locale-archive";
       };
-      phpOptions = ''
-        error_reporting = ${cfg.errorReporting}
-        date.timezone = ${cfg.timeZone}
-        extension=${pkgs.phpExtensions.session}/lib/php/extensions/session.so
-        extension=${pkgs.phpExtensions.redis}/lib/php/extensions/redis.so
-      '';
+      # On newer NixOS, migrate additional pool phpOptions fragments to
+      # attribute sets as well. The same pool cannot merge lines and attributes.
+      phpOptions =
+        if structuredPhpOptions then
+          {
+            "error_reporting" = mkDefault cfg.errorReporting;
+            "date.timezone" = mkDefault cfg.timeZone;
+          }
+        else
+          # The PHP-FPM module on older NixOS releases only accepts lines.
+          ''
+            error_reporting = ${cfg.errorReporting}
+            date.timezone = ${cfg.timeZone}
+            extension=${pkgs.phpExtensions.session}/lib/php/extensions/session.so
+            extension=${pkgs.phpExtensions.redis}/lib/php/extensions/redis.so
+          '';
     };
+
+    # Redis must load after session. Append the WebUI scan directory to the
+    # selected package's scan directory without rebuilding the package.
+    systemd.services."phpfpm-${app}".environment.PHP_INI_SCAN_DIR = mkIf structuredPhpOptions (
+      mkDefault "${phpScanDir}:${webuiPhpScanDir}"
+    );
 
     networking.firewall.extraCommands = concatStringsSep "\n" (
       (map (ip: ''

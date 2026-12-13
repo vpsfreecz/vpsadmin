@@ -30,14 +30,20 @@ import ../make-test.nix (
         ];
         # A normal files session shared by packaged PHP-FPM and its nonbrowser
         # refresh component, without reaching into systemd's private /tmp.
-        containers.webui.config = {
-          systemd.tmpfiles.rules = [
-            "d /var/lib/webui-protocol-sessions 0700 vpsadmin-webui vpsadmin-webui -"
-          ];
-          services.phpfpm.pools.vpsadmin-webui.phpOptions = pkgs.lib.mkAfter ''
-            session.save_path = /var/lib/webui-protocol-sessions
-          '';
-        };
+        containers.webui.config =
+          { lib, options, ... }:
+          {
+            systemd.tmpfiles.rules = [
+              "d /var/lib/webui-protocol-sessions 0700 vpsadmin-webui vpsadmin-webui -"
+            ];
+            services.phpfpm.pools.vpsadmin-webui.phpOptions =
+              if options.services.phpfpm.phpOptions.type.check { } then
+                { "session.save_path" = "/var/lib/webui-protocol-sessions"; }
+              else
+                lib.mkAfter ''
+                  session.save_path = /var/lib/webui-protocol-sessions
+                '';
+          };
       };
     };
     testScript = ''
