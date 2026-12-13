@@ -21,6 +21,7 @@ let
     "osctl-exportfs"
   ];
   osSource = vpsadminos.outPath;
+  osGemVersion = "${lib.removeSuffix "\n" (builtins.readFile (osSource + "/.version"))}.0";
   revision = "ruby-source-isolation-fixture";
   unrelatedOsSource = lib.cleanSourceWith {
     name = "nodectld-unrelated-os-source";
@@ -433,6 +434,15 @@ pkgs.runCommand "nodectld-ruby-source-isolation"
     export GEM_HOME=${baselineSystem.pkgs.nodectld.basicEnv}/${baselineSystem.pkgs.ruby_vpsadminos.gemPath}
     export GEM_PATH="$GEM_HOME"
     ${baselineSystem.pkgs.ruby_vpsadminos}/bin/ruby -r mysql2 -r libosctl/native -e 'puts "native extensions loaded"' > "$out/native.log"
+    for bundle in ${
+      lib.escapeShellArgs (
+        map (name: toString baselineSystem.pkgs.${name}.basicEnv.confFiles) packageNames
+      )
+    }; do
+      for gem in ${lib.escapeShellArgs osGemNames}; do
+        grep -Fx "    $gem (${osGemVersion})" "$bundle/Gemfile.lock" >> "$out/os-gem-locks.log"
+      done
+    done
     ${baselineSystem.pkgs.nodectl}/bin/nodectl --help > "$out/nodectl-help.log"
     ${baselineSystem.pkgs.nodectld}/bin/nodectld --help > "$out/nodectld-help.log"
     ruby ${./ruby-source-gem-isolation/wrapper.rb} \

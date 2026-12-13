@@ -40,6 +40,11 @@
           null
         else
           "${lib.removeSuffix "\n" (builtins.readFile (vpsadminosPath + "/.version"))}.0";
+      osSourceGems = {
+        libosctl.version = vpsadminosVersion;
+        osctl.version = vpsadminosVersion;
+        osctl-exportfs.version = vpsadminosVersion;
+      };
       nodeSourceGemConfig =
         let
           vpsadminosGemEnv =
@@ -71,11 +76,7 @@
           rubyGemConfig.mkGemConfig {
             repoPath = vpsadminosPath;
             sharedFiles = [ ".ruby-version" ];
-            gems = {
-              libosctl.version = vpsadminosVersion;
-              osctl.version = vpsadminosVersion;
-              osctl-exportfs.version = vpsadminosVersion;
-            };
+            gems = osSourceGems;
           }
         );
       nodeMysql2GemConfig = {
@@ -111,14 +112,56 @@
             || lib.hasPrefix "${selected}/" relative
             || (type == "directory" && lib.hasPrefix "${relative}/" selected);
         };
+      # gemConfig selects the source gems. Bundler also needs their versions in
+      # the frozen lock it reads at startup.
+      nodeLockfile =
+        name: directory:
+        let
+          original = directory + "/Gemfile.lock";
+          gemset = import (directory + "/gemset.nix");
+          osGemNames = builtins.attrNames osSourceGems;
+          lockedVersion = gemset.libosctl.version;
+          lines = lib.splitString "\n" (builtins.readFile original);
+          gemNames = lib.concatStringsSep "|" osGemNames;
+          adaptLine =
+            line:
+            let
+              entry = builtins.match "(    (${gemNames}) \\(|(      |  )(${gemNames}) \\(= )([^)]*)(\\)!?)" line;
+            in
+            if entry == null then
+              line
+            else
+              assert lib.assertMsg (
+                builtins.elemAt entry 4 == lockedVersion
+              ) "${name}: inconsistent OS gem constraint in Gemfile.lock: ${line}";
+              "${builtins.elemAt entry 0}${vpsadminosVersion}${builtins.elemAt entry 5}";
+        in
+        if vpsadminosVersion == null then
+          original
+        else
+          assert lib.assertMsg (lib.all (
+            gem: gemset.${gem}.version == lockedVersion && builtins.elem "    ${gem} (${lockedVersion})" lines
+          ) osGemNames) "${name}: OS gem entries in Gemfile.lock must match gemset.nix";
+          if vpsadminosVersion == lockedVersion then
+            original
+          else
+            builtins.toFile "${name}-Gemfile.lock" (lib.concatStringsSep "\n" (map adaptLine lines));
       localNodePackage =
         name:
-        super.callPackage
-          ((packageSource ../../. "packages/${name}" "vpsadmin-${name}-package-source") + "/packages/${name}")
+        let
+          directory =
+            (packageSource ../../. "packages/${name}" "vpsadmin-${name}-package-source") + "/packages/${name}";
+          lockfile = nodeLockfile name directory;
+        in
+        super.callPackage directory (
           {
             ruby = self.ruby_vpsadminos;
             gemConfig = nodeRubyGemConfig;
-          };
+          }
+          // lib.optionalAttrs (lockfile != directory + "/Gemfile.lock") {
+            bundlerApp = args: super.bundlerApp (args // { inherit lockfile; });
+          }
+        );
       exportfsPackageSource =
         packageSource vpsadminosPath "os/packages/osctl-exportfs"
           "vpsadmin-nodectld-exportfs-package-source";
