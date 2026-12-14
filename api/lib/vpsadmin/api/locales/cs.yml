@@ -2857,6 +2857,7 @@ cs:
       snapshot_removal_stale_preview: Seznam snapshotů se změnil. Načti nový náhled
         a znovu jej potvrď.
       vps_already_marked_for_deletion: VPS už je označeno ke smazání.
+      vps_count_limit_reached: V tomto prostředí už máš maximální počet VPS.
     incident_reports:
       notices:
         stop_completed:

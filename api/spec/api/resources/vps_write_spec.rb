@@ -148,6 +148,35 @@ RSpec.describe 'VpsAdmin::API::Resources::VPS write actions' do # rubocop:disabl
     )
   end
 
+  shared_examples 'an action at the VPS count limit' do
+    before do
+      set_env_config!(
+        user: SpecSeed.user,
+        environment: SpecSeed.environment,
+        attrs: { can_create_vps: true, max_vps_count: 1 }
+      )
+    end
+
+    after { header 'Accept-Language', nil }
+
+    {
+      'cs' => 'V tomto prostředí už máš maximální počet VPS.',
+      'en' => 'cannot create more VPSes in this environment'
+    }.each do |language, expected_message|
+      it "localizes the VPS count limit for Accept-Language #{language}" do
+        header 'Accept-Language', language
+
+        expect do
+          as(SpecSeed.user) { request_at_count_limit }
+        end.not_to(change { [Vps.count, TransactionChain.count] })
+
+        expect_status(200)
+        expect(json['status']).to be(false)
+        expect(response_message).to eq(expected_message)
+      end
+    end
+  end
+
   describe 'API description' do
     it 'includes vps write endpoints' do
       scopes = EndpointInventory.scopes_for_version(self, api_version)
@@ -280,6 +309,14 @@ RSpec.describe 'VpsAdmin::API::Resources::VPS write actions' do # rubocop:disabl
         expect_status(200)
         expect(json['status']).to be(false)
         expect(response_message).to include('insufficient permission to create a VPS in this environment')
+      end
+
+      it_behaves_like 'an action at the VPS count limit' do
+        before { create_vps!(user: SpecSeed.user, node: SpecSeed.node) }
+
+        def request_at_count_limit
+          json_post index_path, vps: user_payload
+        end
       end
 
       it 'creates VPS for current user' do
@@ -1646,6 +1683,12 @@ RSpec.describe 'VpsAdmin::API::Resources::VPS write actions' do # rubocop:disabl
       expect_status(200)
       expect(json['status']).to be(false)
       expect(response_message).to include('provide environment, location or node')
+    end
+
+    it_behaves_like 'an action at the VPS count limit' do
+      def request_at_count_limit
+        json_post clone_path(vps.id), vps: { environment: SpecSeed.environment.id }
+      end
     end
 
     it 'clones VPS for owner with picked node' do

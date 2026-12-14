@@ -2854,6 +2854,7 @@ en:
       snapshot_removal_stale_preview: The snapshot inventory has changed. Request
         a new preview and confirm it again.
       vps_already_marked_for_deletion: This VPS is already marked for deletion.
+      vps_count_limit_reached: cannot create more VPSes in this environment
     incident_reports:
       notices:
         stop_completed:

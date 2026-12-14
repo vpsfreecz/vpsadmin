@@ -382,7 +382,7 @@ class VpsAdmin::API::Resources::VPS < HaveAPI::Resource
           error!('insufficient permission to create a VPS in this environment')
 
         elsif current_user.vps_in_env(env) >= current_user.env_config(env, :max_vps_count)
-          error!('cannot create more VPSes in this environment')
+          error!(VpsAdmin::API::I18n.message('errors.vps_count_limit_reached'))
         end
 
         input.delete(:location)
@@ -1064,7 +1064,7 @@ class VpsAdmin::API::Resources::VPS < HaveAPI::Resource
 
       elsif current_user.role != :admin &&
             current_user.vps_in_env(env) >= current_user.env_config(env, :max_vps_count)
-        error!('cannot create more VPSes in this environment')
+        error!(VpsAdmin::API::I18n.message('errors.vps_count_limit_reached'))
       end
 
       if input[:hostname].nil? || input[:hostname].strip.empty?
