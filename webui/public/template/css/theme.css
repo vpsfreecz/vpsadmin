@@ -90,7 +90,7 @@
   }
 
   #cols {background: var(--vpsadmin-page, #f4f4f4);}
-  #cols .main {background: none; padding-top: 20px; padding-bottom: 24px;}
+  #cols .main {background: none; padding-top: 10px; padding-bottom: 18px;}
   #content,
   #aside {
     box-sizing: border-box;
