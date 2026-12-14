@@ -144,6 +144,120 @@ RSpec.describe VpsAdmin::API::ClusterResources do
     end
   end
 
+  %i[en cs].each do |locale|
+    context "with allocation errors in #{locale}" do
+      around { |example| ::I18n.with_locale(locale) { example.run } }
+
+      def resource_budget(name, value)
+        resource = ClusterResource.find_by!(name:)
+        UserClusterResource.find_or_initialize_by(
+          user: SpecSeed.user, environment: SpecSeed.environment, cluster_resource: resource
+        ).tap { |budget| budget.update!(value:) }
+      end
+
+      def allocate_entire_budget(owner, name, value)
+        resource_budget(name, value)
+        owner.allocate_resource!(name, value, user: SpecSeed.user, confirmed: ClusterResourceUse.confirmed(:confirmed))
+      end
+
+      it 'localizes combined bounds, step size and administrative locks in validation order' do
+        budget = resource_budget(:memory, 10)
+        budget.cluster_resource.update!(min: 2, max: 4, stepsize: 2)
+        use = ClusterResourceUse.new(
+          user_cluster_resource: budget, class_name: 'Vps', value: 5, admin_lock_type: :absolute, admin_limit: 4
+        )
+        expected = {
+          en: [
+            [
+              'one VPS cannot use more than 4 MB of Memory resource',
+              'Memory is not a multiple of step size (2 MB)',
+              'you must use exactly 4 MB of Memory'
+            ],
+            ['one VPS cannot use less than 2 MB of Memory resource', 'you must use at least 2 MB of Memory'],
+            ['you can use at most 2 MB of Memory']
+          ],
+          cs: [
+            [
+              'Pro jeden objekt typu VPS je maximum 4 MB (Paměť).',
+              'Hodnota zdroje Paměť musí být násobkem 2 MB.',
+              'Musíš využít přesně 4 MB (Paměť).'
+            ],
+            ['Pro jeden objekt typu VPS je minimum 2 MB (Paměť).', 'Musíš využít alespoň 2 MB (Paměť).'],
+            ['Můžeš využít nejvýše 2 MB (Paměť).']
+          ]
+        }.fetch(locale)
+
+        expect(use).not_to be_valid
+        expect(use.errors[:value]).to eq(expected[0])
+
+        use.assign_attributes(value: 0, admin_lock_type: :not_less, admin_limit: 2)
+        expect(use).not_to be_valid
+        expect(use.errors[:value]).to eq(expected[1])
+        use.value = 2
+        expect(use).to be_valid
+
+        use.assign_attributes(value: 4, admin_lock_type: :not_more)
+        expect(use).not_to be_valid
+        expect(use.errors[:value]).to eq(expected[2])
+        use.value = 2
+        expect(use).to be_valid
+      end
+
+      it 'formats storage units and identifies the existing dataset by path or ID' do
+        dataset, dip = create_dataset_with_pool!(user: SpecSeed.user, pool: SpecSeed.pool, name: 'allocation-spec')
+        use = allocate_entire_budget(dip, :diskspace, 1536)
+        use.value = 2048
+        message = {
+          en: 'you only have 0 Bytes of Disk space in Spec Env left. %{owner} can use at most 1.5 GB of Disk space. ' \
+              'Either reconfigure the dataset or contact support if you need more resources.',
+          cs: 'V prostředí Spec Env ti zbývá 0 B (Diskový prostor). %{owner} může využít nejvýše 1.5 GB (Diskový prostor). ' \
+              'Uprav nastavení datasetu nebo se obrať na podporu, pokud potřebuješ víc zdrojů.'
+        }.fetch(locale)
+
+        expect(use).not_to be_valid
+        expect(use.errors[:value]).to eq([format(message, owner: "Dataset #{dataset.full_name}")])
+
+        use.row_id = 0
+        expect(use).not_to be_valid
+        expect(use.errors[:value]).to eq([format(message, owner: 'Dataset 0')])
+      end
+
+      it 'keeps user identifiers and custom IP labels, with support advice only' do
+        config = SpecSeed.user.environment_user_configs.find_by!(environment: SpecSeed.environment)
+        use = allocate_entire_budget(config, :ipv4_private, 1)
+        resource = use.user_cluster_resource.cluster_resource
+        resource.update!(label: 'Private IPv4 address')
+        use.value = 2
+        message, owner, default_label = {
+          en: [
+            'you only have 0 of %{label} in Spec Env left. %{owner} can use at most 1 of %{label}. ' \
+            'Contact support if you need more resources.',
+            'User', 'Private IPv4 address'
+          ],
+          cs: [
+            'V prostředí Spec Env ti zbývá 0 (%{label}). %{owner} může využít nejvýše 1 (%{label}). ' \
+            'Pokud potřebuješ víc zdrojů, obrať se na podporu.',
+            'Uživatel', 'Privátní IPv4'
+          ]
+        }.fetch(locale)
+
+        expect(use).not_to be_valid
+        expect(use.errors[:value]).to eq(
+          [format(message, owner: "#{owner} #{config.user_id} #{config.user.login}", label: default_label)]
+        )
+
+        resource.update!(label: 'Lab IPv4')
+        use.row_id = 0
+        expect(use).not_to be_valid
+        expect(use.errors[:value]).to eq([format(message, owner:, label: 'Lab IPv4')])
+
+        use.class_name = 'CustomOwner'
+        expect(use).not_to be_valid
+        expect(use.errors[:value]).to eq([format(message, owner: 'CustomOwner', label: 'Lab IPv4')])
+      end
+    end
+  end
+
   it 'keeps unrelated pending owner attributes in both update modes' do
     fixture = create_netif_vps_fixture!
     vps = fixture[:vps]

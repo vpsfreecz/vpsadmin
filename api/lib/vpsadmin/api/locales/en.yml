@@ -2824,6 +2824,23 @@ en:
       object_not_found: Object not found
       object_not_found_lower: object not found
       object_with_attribute_not_found: object %{resource} = %{id} not found
+      resource_allocation:
+        contact_support: Contact support if you need more resources.
+        lock_exact: you must use exactly %{limit} of %{resource}
+        lock_maximum: you can use at most %{limit} of %{resource}
+        lock_minimum: you must use at least %{limit} of %{resource}
+        maximum: one %{owner} cannot use more than %{limit} of %{resource} resource
+        minimum: one %{owner} cannot use less than %{limit} of %{resource} resource
+        owners:
+          dataset: dataset
+          user: user
+        reconfigure_dataset: Either reconfigure the dataset or contact support if
+          you need more resources.
+        reconfigure_vps: Either reconfigure the VPS or contact support if you need
+          more resources.
+        shortage: you only have %{remaining} of %{resource} in %{environment} left.
+          %{owner} can use at most %{maximum} of %{resource}.
+        step: "%{resource} is not a multiple of step size (%{step})"
       resource_allocation_error: 'Resource allocation error: %{reason}'
       resource_locked: Resource is locked. Try again later.
       resource_locked_by_transaction_chain: Resource is locked by transaction chain

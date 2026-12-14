@@ -301,6 +301,41 @@ RSpec.describe 'VpsAdmin::API::Resources::VPS write actions' do # rubocop:disabl
         expect(record.node_id).to eq(SpecSeed.node.id)
       end
 
+      english_shortage = 'Resource allocation error: you only have 0 of CPU in Production left. ' \
+                         'VPS can use at most 8 of CPU. Either reconfigure the VPS or contact support ' \
+                         'if you need more resources.'
+      {
+        'cs' => 'Chyba alokace zdroje: V prostředí Production ti zbývá 0 (CPU). VPS může využít nejvýše 8 (CPU). ' \
+                'Uprav nastavení VPS nebo se obrať na podporu, pokud potřebuješ víc zdrojů.',
+        'en' => english_shortage,
+        'de' => english_shortage
+      }.each do |language, expected_message|
+        it "localizes a rejected CPU allocation for Accept-Language #{language}" do
+          allow(TransactionChains::Vps::Create).to receive(:fire).and_call_original
+          ensure_signer_unlocked!
+          SpecSeed.environment.update!(label: 'Production')
+          set_env_config!(
+            user: SpecSeed.user,
+            environment: SpecSeed.environment,
+            attrs: { can_create_vps: true, max_vps_count: 10 }
+          )
+          vps = create_vps!(user: SpecSeed.user, node: SpecSeed.node)
+          cpu_use = allocate_vps_resource!(vps, :cpu, 8)
+          cpu_use.user_cluster_resource.update!(value: 8)
+          header 'Accept-Language', language
+
+          expect do
+            as(SpecSeed.user) { json_post index_path, vps: user_payload.merge(cpu: 8) }
+          end.not_to(change { [Vps.count, ClusterResourceUse.count, TransactionChain.count] })
+
+          expect_status(400)
+          expect(json['status']).to be(false)
+          expect(response_message).to eq(expected_message)
+        ensure
+          header 'Accept-Language', nil
+        end
+      end
+
       it 'rejects disabled OS templates' do
         disabled_template = create_os_template!(hypervisor_type: :vpsadminos, enabled: false)
         set_env_config!(

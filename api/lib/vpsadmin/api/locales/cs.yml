@@ -2827,6 +2827,23 @@ cs:
       object_not_found: Objekt nebyl nalezen
       object_not_found_lower: objekt nebyl nalezen
       object_with_attribute_not_found: objekt %{resource} = %{id} nebyl nalezen
+      resource_allocation:
+        contact_support: Pokud potřebuješ víc zdrojů, obrať se na podporu.
+        lock_exact: Musíš využít přesně %{limit} (%{resource}).
+        lock_maximum: Můžeš využít nejvýše %{limit} (%{resource}).
+        lock_minimum: Musíš využít alespoň %{limit} (%{resource}).
+        maximum: Pro jeden objekt typu %{owner} je maximum %{limit} (%{resource}).
+        minimum: Pro jeden objekt typu %{owner} je minimum %{limit} (%{resource}).
+        owners:
+          dataset: dataset
+          user: uživatel
+        reconfigure_dataset: Uprav nastavení datasetu nebo se obrať na podporu, pokud
+          potřebuješ víc zdrojů.
+        reconfigure_vps: Uprav nastavení VPS nebo se obrať na podporu, pokud potřebuješ
+          víc zdrojů.
+        shortage: V prostředí %{environment} ti zbývá %{remaining} (%{resource}).
+          %{owner} může využít nejvýše %{maximum} (%{resource}).
+        step: Hodnota zdroje %{resource} musí být násobkem %{step}.
       resource_allocation_error: 'Chyba alokace zdroje: %{reason}'
       resource_locked: Zdroj je uzamčen. Zkuste to prosím později.
       resource_locked_by_transaction_chain: Zdroj je uzamčen transakčním řetězcem

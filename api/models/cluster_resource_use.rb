@@ -4,6 +4,15 @@ class ClusterResourceUse < ApplicationRecord
   include ActiveSupport::NumberHelper
   include Confirmable
 
+  DEFAULT_RESOURCE_LABELS = {
+    'memory' => ['Memory'],
+    'diskspace' => ['Disk space'],
+    'ipv4' => ['IPv4', 'IPv4 address'],
+    'ipv4_private' => ['IPv4 private', 'Private IPv4 address'],
+    'ipv6' => ['IPv6', 'IPv6 address']
+  }.freeze
+  private_constant :DEFAULT_RESOURCE_LABELS
+
   belongs_to :user_cluster_resource
 
   enum :admin_lock_type, %i[no_lock absolute not_less not_more]
@@ -51,9 +60,10 @@ class ClusterResourceUse < ApplicationRecord
               used - value_was + value
             end
 
-    label = user_cluster_resource.cluster_resource.label
-    min = user_cluster_resource.cluster_resource.min
-    max = user_cluster_resource.cluster_resource.max
+    resource = user_cluster_resource.cluster_resource
+    label = fmt_resource_label(resource)
+    min = resource.min
+    max = resource.max
 
     max_use = if resource_transfer
                 user_cluster_resource.value - used
@@ -62,86 +72,113 @@ class ClusterResourceUse < ApplicationRecord
               end
 
     if !admin_override && total > user_cluster_resource.value && total > used
-      msg = "you only have #{fmt_value(user_cluster_resource.value - used)} of #{label} in " \
-            "#{user_cluster_resource.environment.label} left. #{capitalize_first_letter(fmt_object_name)} " \
-            "can use at most #{fmt_value(max_use)} of #{label}. "
-
-      msg << if user_reconfigurable?
-               "Either reconfigure the #{fmt_class_name} or contact support if you need more resources."
-             else
-               'Contact support if you need more resources.'
-             end
-
-      errors.add(:value, msg)
+      errors.add(:value, fmt_shortage(label, user_cluster_resource.value - used, max_use))
     end
 
     if !admin_override && value > max
-      errors.add(:value, "one #{fmt_class_name} cannot use more than #{fmt_value(max)} of #{label} resource")
+      message = VpsAdmin::API::I18n.t(
+        'errors.resource_allocation.maximum', owner: fmt_class_name, limit: fmt_value(max), resource: label
+      )
+      errors.add(:value, message)
 
     elsif !admin_override && value < min
-      errors.add(:value, "one #{fmt_class_name} cannot use less than #{fmt_value(min)} of #{label} resource")
+      message = VpsAdmin::API::I18n.t(
+        'errors.resource_allocation.minimum', owner: fmt_class_name, limit: fmt_value(min), resource: label
+      )
+      errors.add(:value, message)
     end
 
-    if (value % user_cluster_resource.cluster_resource.stepsize) != 0
+    step = resource.stepsize
+    if (value % step) != 0
       errors.add(
-        :value,
-        "#{label} is not a multiple of step size (#{fmt_value(user_cluster_resource.cluster_resource.stepsize)})"
+        :value, VpsAdmin::API::I18n.t('errors.resource_allocation.step', resource: label, step: fmt_value(step))
       )
     end
 
     return unless admin_limit
 
-    case admin_lock_type
-    when 'absolute'
-      errors.add(:value, "you must use exactly #{fmt_value(admin_limit)} of #{label}") if admin_limit != value
-
-    when 'not_less'
-      errors.add(:value, "you must use more of #{label} than #{fmt_value(admin_limit)}") if value < admin_limit
-
-    when 'not_more'
-      errors.add(:value, "you must use less of #{label} than #{fmt_value(admin_limit)}") if value > admin_limit
-    end
+    lock_values = { resource: label, limit: fmt_value(admin_limit) }
+    message = case admin_lock_type
+              when 'absolute'
+                VpsAdmin::API::I18n.t('errors.resource_allocation.lock_exact', **lock_values) if admin_limit != value
+              when 'not_less'
+                VpsAdmin::API::I18n.t('errors.resource_allocation.lock_minimum', **lock_values) if value < admin_limit
+              when 'not_more'
+                VpsAdmin::API::I18n.t('errors.resource_allocation.lock_maximum', **lock_values) if value > admin_limit
+              end
+    errors.add(:value, message) if message
   end
 
-  def user_reconfigurable?
-    %w[Vps DatasetInPool].include?(class_name)
+  def fmt_shortage(label, remaining, maximum)
+    reason = VpsAdmin::API::I18n.t(
+      'errors.resource_allocation.shortage',
+      resource: label,
+      environment: user_cluster_resource.environment.label,
+      owner: capitalize_first_letter(fmt_object_name),
+      remaining: fmt_value(remaining),
+      maximum: fmt_value(maximum)
+    )
+    advice = case class_name
+             when 'Vps'
+               VpsAdmin::API::I18n.t('errors.resource_allocation.reconfigure_vps')
+             when 'DatasetInPool'
+               VpsAdmin::API::I18n.t('errors.resource_allocation.reconfigure_dataset')
+             else
+               VpsAdmin::API::I18n.t('errors.resource_allocation.contact_support')
+             end
+    "#{reason} #{advice}"
   end
 
   def fmt_class_name
-    {
-      'Vps' => 'VPS',
-      'DatasetInPool' => 'dataset',
-      'EnvironmentUserConfig' => 'user'
-    }[class_name] || class_name
-  end
-
-  def fmt_object_name
-    return fmt_class_name if new_record?
-
     case class_name
     when 'Vps'
-      "VPS #{row_id}"
+      'VPS'
     when 'DatasetInPool'
-      begin
-        "dataset #{::DatasetInPool.find(row_id).dataset.full_name}"
-      rescue ActiveRecord::RecordNotFound
-        "dataset #{row_id}"
-      end
+      VpsAdmin::API::I18n.t('errors.resource_allocation.owners.dataset')
     when 'EnvironmentUserConfig'
-      begin
-        env_cfg = ::EnvironmentUserConfig.find(row_id)
-        "user #{env_cfg.user_id} #{env_cfg.user.login}"
-      rescue ActiveRecord::RecordNotFound
-        'user'
-      end
+      VpsAdmin::API::I18n.t('errors.resource_allocation.owners.user')
     else
       class_name
     end
   end
 
+  def fmt_object_name
+    owner = fmt_class_name
+    return owner if new_record?
+
+    case class_name
+    when 'Vps'
+      "#{owner} #{row_id}"
+    when 'DatasetInPool'
+      begin
+        "#{owner} #{::DatasetInPool.find(row_id).dataset.full_name}"
+      rescue ActiveRecord::RecordNotFound
+        "#{owner} #{row_id}"
+      end
+    when 'EnvironmentUserConfig'
+      begin
+        env_cfg = ::EnvironmentUserConfig.find(row_id)
+        "#{owner} #{env_cfg.user_id} #{env_cfg.user.login}"
+      rescue ActiveRecord::RecordNotFound
+        owner
+      end
+    else
+      owner
+    end
+  end
+
+  def fmt_resource_label(resource)
+    return resource.label if ::I18n.locale == VpsAdmin::API::I18n::DEFAULT_LOCALE
+    return resource.label unless DEFAULT_RESOURCE_LABELS[resource.name]&.include?(resource.label)
+
+    VpsAdmin::API::I18n.t("attributes.#{resource.name}.label", default: resource.label)
+  end
+
   def fmt_value(value)
     case user_cluster_resource.cluster_resource.name
     when 'diskspace', 'memory', 'swap'
+      return '0 B' if value == 0 && ::I18n.locale == :cs
+
       number_to_human_size(value * 1024 * 1024)
     else
       value
