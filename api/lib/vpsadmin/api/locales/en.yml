@@ -2849,18 +2849,16 @@ en:
       oomd:
         restart:
           subject: Restart due to abuse
-          text: 'VPS #%{vps_id} %{hostname} used excessive shared system resources
-            and reduced the availability of other VPSes on the node. It was therefore
-            restarted.
-
-            '
+          text: |
+            VPS #%{vps_id} %{hostname} used excessive shared system resources
+            and reduced the availability of other VPSes on the node.
+            It was therefore restarted.
         stop:
           subject: Stop due to abuse
-          text: 'VPS #%{vps_id} %{hostname} used excessive shared system resources
-            and reduced the availability of other VPSes on the node. It was therefore
-            stopped.
-
-            '
+          text: |
+            VPS #%{vps_id} %{hostname} used excessive shared system resources
+            and reduced the availability of other VPSes on the node.
+            It was therefore stopped.
     meta:
       global:
         output:

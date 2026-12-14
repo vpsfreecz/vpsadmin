@@ -121,24 +121,28 @@ RSpec.describe VpsAdmin::Supervisor::Node::VpsEvents do
       'en' => {
         'stop' => [
           'Stop due to abuse',
-          'used excessive shared system resources and reduced the availability ' \
-          'of other VPSes on the node. It was therefore stopped.'
+          "used excessive shared system resources\n" \
+          "and reduced the availability of other VPSes on the node.\n" \
+          'It was therefore stopped.'
         ],
         'restart' => [
           'Restart due to abuse',
-          'used excessive shared system resources and reduced the availability ' \
-          'of other VPSes on the node. It was therefore restarted.'
+          "used excessive shared system resources\n" \
+          "and reduced the availability of other VPSes on the node.\n" \
+          'It was therefore restarted.'
         ]
       },
       'cs' => {
         'stop' => [
           'Zastavení kvůli nadměrnému využívání prostředků',
-          'byl vypnut, protože přetěžoval sdílené systémové prostředky ' \
+          "byl vypnut,\n" \
+          "protože přetěžoval sdílené systémové prostředky\n" \
           'a omezoval tak dostupnost ostatních VPS na nodu.'
         ],
         'restart' => [
           'Restart kvůli nadměrnému využívání prostředků',
-          'byl restartován, protože přetěžoval sdílené systémové prostředky ' \
+          "byl restartován,\n" \
+          "protože přetěžoval sdílené systémové prostředky\n" \
           'a omezoval tak dostupnost ostatních VPS na nodu.'
         ]
       }
@@ -150,14 +154,17 @@ RSpec.describe VpsAdmin::Supervisor::Node::VpsEvents do
 
           ::I18n.with_locale(code == 'en' ? :cs : :en) do
             incident = receive_oomd(action)
+            expected_text = "VPS ##{vps.id} #{vps.hostname} #{body}\n"
 
             expect(incident).to have_attributes(user: vps.user, subject:,
                                                 detected_at: timestamp, source_kind: 'node_vps_event', source_action: action, source_node_id: node.id)
-            expect(incident.text).to eq("VPS ##{vps.id} #{vps.hostname} #{body}\n")
+            expect(incident.text).to eq(expected_text)
             expect(incident.incident_policy_evaluations.sole.snapshot).to include('state' => 'recorded', 'decision' => 'none')
             expect(incident.notification_processed_at).to be_present
             mail = MailLog.find_by!(user: vps.user, mail_template: MailTemplate.find_by!(name: 'vps_incident_report'))
-            expect(mail.text_plain).to include("Subject: #{subject}", incident.text)
+            expect(mail.text_plain).to include("Subject: #{subject}")
+            expect(mail.text_plain[/\nAction: none\n\n(.*?)\n\nIncident summary:\n/m, 1]).to eq(expected_text)
+            expect(mail.text_html[%r{<pre[^>]*>(.*?)</pre>}m, 1]).to eq(ERB::Util.html_escape(expected_text))
             expect(mail.to).to include(vps.user.email)
             expect(ObjectHistory.find_by!(tracked_object: vps, event_type: action).created_at).to eq(timestamp)
             expect(::I18n.locale).to eq(code == 'en' ? :cs : :en)
