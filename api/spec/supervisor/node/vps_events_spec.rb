@@ -122,28 +122,24 @@ RSpec.describe VpsAdmin::Supervisor::Node::VpsEvents do
         'stop' => [
           'Stop due to abuse',
           "used excessive shared system resources\n" \
-          "and reduced the availability of other VPSes on the node.\n" \
-          'It was therefore stopped.'
+          'and reduced the availability of other VPSes on the node. It was therefore stopped.'
         ],
         'restart' => [
           'Restart due to abuse',
           "used excessive shared system resources\n" \
-          "and reduced the availability of other VPSes on the node.\n" \
-          'It was therefore restarted.'
+          'and reduced the availability of other VPSes on the node. It was therefore restarted.'
         ]
       },
       'cs' => {
         'stop' => [
           'Zastavení kvůli nadměrnému využívání prostředků',
-          "byl vypnut,\n" \
-          "protože přetěžoval sdílené systémové prostředky\n" \
-          'a omezoval tak dostupnost ostatních VPS na nodu.'
+          "byl vypnut, protože přetěžoval\n" \
+          'sdílené systémové prostředky a omezoval tak dostupnost ostatních VPS na nodu.'
         ],
         'restart' => [
           'Restart kvůli nadměrnému využívání prostředků',
-          "byl restartován,\n" \
-          "protože přetěžoval sdílené systémové prostředky\n" \
-          'a omezoval tak dostupnost ostatních VPS na nodu.'
+          "byl restartován, protože přetěžoval\n" \
+          'sdílené systémové prostředky a omezoval tak dostupnost ostatních VPS na nodu.'
         ]
       }
     }.each do |code, actions|

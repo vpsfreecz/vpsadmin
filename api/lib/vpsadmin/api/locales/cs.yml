@@ -2853,15 +2853,13 @@ cs:
         restart:
           subject: Restart kvůli nadměrnému využívání prostředků
           text: |
-            VPS #%{vps_id} %{hostname} byl restartován,
-            protože přetěžoval sdílené systémové prostředky
-            a omezoval tak dostupnost ostatních VPS na nodu.
+            VPS #%{vps_id} %{hostname} byl restartován, protože přetěžoval
+            sdílené systémové prostředky a omezoval tak dostupnost ostatních VPS na nodu.
         stop:
           subject: Zastavení kvůli nadměrnému využívání prostředků
           text: |
-            VPS #%{vps_id} %{hostname} byl vypnut,
-            protože přetěžoval sdílené systémové prostředky
-            a omezoval tak dostupnost ostatních VPS na nodu.
+            VPS #%{vps_id} %{hostname} byl vypnut, protože přetěžoval
+            sdílené systémové prostředky a omezoval tak dostupnost ostatních VPS na nodu.
     meta:
       global:
         output:

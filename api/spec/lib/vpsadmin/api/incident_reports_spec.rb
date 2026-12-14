@@ -40,8 +40,7 @@ RSpec.describe VpsAdmin::API::IncidentReports do
           expect(message).to eq(
             subject: 'Restart due to abuse',
             text: "VPS #123 #{vps.hostname} used excessive shared system resources\n" \
-                  "and reduced the availability of other VPSes on the node.\n" \
-                  "It was therefore restarted.\n"
+                  "and reduced the availability of other VPSes on the node. It was therefore restarted.\n"
           )
           expect(::I18n.locale).to eq(:cs)
         end
