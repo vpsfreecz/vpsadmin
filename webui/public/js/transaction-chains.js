@@ -92,6 +92,9 @@
 				return chainConcernClass(chain, chain.concerns.objects[0]) + ' ' + chainConcernLink(chain.concerns.objects[0]);
 
 			case 'transform':
+				if (chain.concerns.objects.length < 2)
+					return '---';
+
 				var src = chain.concerns.objects[0];
 				var dst = chain.concerns.objects[1];
 
@@ -102,30 +105,36 @@
 		}
 	}
 
-	function createChainRow(chain) {
-		var tr = $("<tr>")
-			.attr('data-transaction-chain-id', chain.id)
-			.attr('data-transaction-chain-progress', chain.progress)
-			.addClass(chain.state);
-
-		tr.append($("<td>").html( "<a href=\"?page=transactions&chain="+ chain.id +"\">"+ chain.id +"</a>" ));
-		tr.append($("<td>").html(chainConcerns(chain)));
-		tr.append($("<td>").text( chain.label ));
-		tr.append($("<td>").attr('align', 'right').text( Math.round((100.0 / chain.size) * chain.progress) + ' %' ));
-		tr.append($("<td>").append( chainIcon(chain.state) ));
-
-		tr.hide();
-
-		return tr;
+	function setProgress(row, chain) {
+		row.attr('data-transaction-chain-progress', chain.progress);
+		row.removeClass().addClass(chain.state);
+		row.find('.transaction-percent').text(Math.round((100.0 / chain.size) * chain.progress) + '\u00a0%');
+		row.find('.transaction-icon').empty().append(chainIcon(chain.state));
 	}
 
-	function addChains(chains, num) {
-		var table = $("#transactions table");
+	function createChainRow(chain) {
+		var row = $('<tr>').attr('data-transaction-chain-id', chain.id).append(
+			$('<td>').append($('<a>').attr('href', '?page=transactions&chain=' + chain.id).text(chain.id)),
+			$('<td>').append(
+				$('<div class="transaction-concerns">').html(chainConcerns(chain)),
+				$('<div class="transaction-action">').text(chain.label)
+			),
+			$('<td>').append($('<div class="transaction-progress">').append(
+				$('<span class="transaction-percent">'), $('<span class="transaction-icon">')
+			))
+		);
+		setProgress(row, chain);
+
+		return row.hide();
+	}
+
+	function addChains(table, chains, num) {
+		var header = table.find('th').parent();
 
 		for(var i = num - 1; i >= 0; i--) {
 			var row = createChainRow(chains.itemAt(i));
 
-			table.find("th").parent().after(row);
+			header.after(row);
 			row.fadeIn({
 				duration: "slow",
 				start: function(){ this.style.display = 'table-row'; }
@@ -133,37 +142,33 @@
 		}
 	}
 
-	function checkChanges(chains, from) {
+	function checkChanges(table, chains, from) {
 		if (from >= chains.length)
 			return;
 
 		var i = from;
 
-		$("#transactions table tr:has(td)").slice(-1 * (10 - from)).each(function() {
-			var chain = chains.itemAt(i);
+		table.find('tr:has(td)').slice(-1 * (10 - from)).each(function() {
+			var row = $(this);
+			var chain = chains.itemAt(i++);
 
-			//console.log("checking row", i, this.getAttribute('data-transaction-chain-id'), chain.id);
-
-			if (this.getAttribute('data-transaction-chain-progress') != chain.progress) {
-				this.setAttribute('data-transaction-chain-progress', chain.progress);
-				$(this).removeClass().addClass(chain.state);
-
-				$(this).find("td:nth-child(4)").text( Math.round((100.0 / chain.size) * chain.progress) + ' %' );
-				$(this).find("td:nth-child(5)").empty().append( chainIcon(chain.state) );
-			}
-
-			i += 1;
+			if (row.attr('data-transaction-chain-progress') != chain.progress || !row.hasClass(chain.state))
+				setProgress(row, chain);
 		});
 	}
 
 	function updateChains(api) {
+		var table = $('#transactions table').has('th.transaction-progress-heading');
+		if (!table.length)
+			return;
+
 		api.transaction_chain.list({limit: 10}, function(c, chains) {
 			if (chains.length == 0)
 				return;
 
 			var last = chains.last();
 			var count = 0;
-			var rows = $("#transactions table tr:has(td)");
+			var rows = table.find('tr:has(td)');
 			var removeNum = rows.length;
 			var addNum = 0;
 			var foundCommon = false;
@@ -189,22 +194,22 @@
 			if (removeNum > 0) {
 				//console.log("will remove", removeNum, "elements");
 
-				$("#transactions table tr").slice(-1 * removeNum).fadeOut(500, function() {
+				table.find('tr').slice(-1 * removeNum).fadeOut(500, function() {
 					this.remove();
 				});
 
 				setTimeout(function() {
-					addChains(chains, addNum);
-					checkChanges(chains, addNum);
+					addChains(table, chains, addNum);
+					checkChanges(table, chains, addNum);
 
 				}, 500);
 
 			} else if (addNum > 0) {
-				addChains(chains, addNum);
-				checkChanges(chains, 0);
+				addChains(table, chains, addNum);
+				checkChanges(table, chains, 0);
 
 			} else {
-				checkChanges(chains, 0);
+				checkChanges(table, chains, 0);
 			}
 
 			//return;

@@ -106,7 +106,7 @@ msgstr ""
 
 #: forms/admin_incidents.forms.php forms/cluster.forms.php
 #: forms/dataset.forms.php forms/incident_policy.forms.php
-#: forms/ip_release.forms.php forms/oom_reports.forms.php lib/xtemplate.lib.php
+#: forms/ip_release.forms.php forms/oom_reports.forms.php
 #: pages/page_transactions.php
 msgid "Action"
 msgstr ""
@@ -3044,7 +3044,7 @@ msgid "Monitored event list"
 msgstr ""
 
 #: forms/monitoring.forms.php forms/object_history.forms.php
-#: lib/xtemplate.lib.php pages/page_transactions.php
+#: pages/page_transactions.php
 msgid "Object"
 msgstr ""
 
@@ -6354,7 +6354,11 @@ msgid "last 10"
 msgstr ""
 
 #: lib/xtemplate.lib.php
-msgid "%"
+msgid "Transaction"
+msgstr ""
+
+#: lib/xtemplate.lib.php pages/page_transactions.php
+msgid "Progress"
 msgstr ""
 
 #: pages/page_adminm.php
@@ -9369,10 +9373,6 @@ msgstr ""
 
 #: pages/page_transactions.php
 msgid "Object id"
-msgstr ""
-
-#: pages/page_transactions.php
-msgid "Progress"
 msgstr ""
 
 #: pages/page_transactions.php

@@ -265,11 +265,42 @@ dl.password-change-client-details {
 .section.margin {margin:0 5px;}
 .section h3 {margin:0; padding:5px 15px; border:0 !important; background:var(--vpsadmin-section-image, url("../design/section.gif")) 0 0 repeat-x; font-size:120%;}
 
-#transactions table {border-collapse:collapse; border-spacing:0; font-size:100%;}
-#transactions th {text-align:center; font-weight:bold;}
-#transactions th, td {padding:3px 7px;}
-#transactions  th {background:var(--vpsadmin-table-heading-bg, #5EAFFF); color:var(--vpsadmin-table-heading-text, #FFF);}
-#transactions  th, td {border:1px solid var(--vpsadmin-border, #B2DAFF);}
+td {border:1px solid var(--vpsadmin-border, #B2DAFF);}
+
+#transactions table {table-layout:fixed; border-collapse:separate; margin:0;}
+#transactions th, #transactions td {
+  border:0;
+  border-top:1px solid var(--vpsadmin-border, #B2DAFF);
+  text-align:left;
+  overflow-wrap:anywhere;
+}
+#transactions th {
+  background:var(--vpsadmin-table-heading-bg, #5EAFFF);
+  color:var(--vpsadmin-table-heading-text, #FFF);
+}
+#transactions th:first-child {width:8.3ch;}
+#transactions th.transaction-progress-heading {width:7.9ch; text-align:right;}
+#transactions .transaction-action {color:var(--vpsadmin-muted, #494939);}
+#transactions tr:is(.error, .failed) .transaction-action {color:inherit;}
+#transactions .transaction-progress {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:1px 5px;
+}
+#transactions .transaction-percent {white-space:nowrap;}
+#transactions .transaction-icon {line-height:0;}
+#transactions .transaction-icon img {width:16px; height:16px;}
+#transactions .transaction-progress-short {display:none;}
+
+@container (max-width: 260px) {
+  #transactions th.transaction-progress-heading {width:5.25ch;}
+  #transactions .transaction-progress {flex-direction:column; align-items:flex-end;}
+  #transactions .transaction-progress-label {display:none;}
+  #transactions .transaction-progress-short {display:inline;}
+}
+
 #transactions  tr:hover {background:var(--vpsadmin-row-hover, #A1C9AA);}
 #transactions  tr.bg td {background:var(--vpsadmin-row-hover, #A1C9AA);}
 #transactions  tr.ok, tr.ok, tr.done {background:var(--vpsadmin-success-bg, #AAFFAA);}

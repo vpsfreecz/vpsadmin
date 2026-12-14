@@ -105,7 +105,7 @@ msgstr "Upozornění"
 
 #: forms/admin_incidents.forms.php forms/cluster.forms.php
 #: forms/dataset.forms.php forms/incident_policy.forms.php
-#: forms/ip_release.forms.php forms/oom_reports.forms.php lib/xtemplate.lib.php
+#: forms/ip_release.forms.php forms/oom_reports.forms.php
 #: pages/page_transactions.php
 msgid "Action"
 msgstr "Akce"
@@ -3113,7 +3113,7 @@ msgid "Monitored event list"
 msgstr "Seznam sledovaných událostí"
 
 #: forms/monitoring.forms.php forms/object_history.forms.php
-#: lib/xtemplate.lib.php pages/page_transactions.php
+#: pages/page_transactions.php
 msgid "Object"
 msgstr "Objekt"
 
@@ -6484,8 +6484,12 @@ msgid "last 10"
 msgstr "posledních 10"
 
 #: lib/xtemplate.lib.php
-msgid "%"
-msgstr "%"
+msgid "Transaction"
+msgstr "Transakce"
+
+#: lib/xtemplate.lib.php pages/page_transactions.php
+msgid "Progress"
+msgstr "Postup"
 
 #: pages/page_adminm.php
 msgid "Switch context"
@@ -9583,10 +9587,6 @@ msgid "Object id"
 msgstr "ID objektu"
 
 #: pages/page_transactions.php
-msgid "Progress"
-msgstr "Postup"
-
-#: pages/page_transactions.php
 msgid "Chain not found"
 msgstr "Řetězec nenalezen"
 
@@ -9822,6 +9822,9 @@ msgstr "Upravit pole nápovědy"
 #: public/index.php
 msgid "Help"
 msgstr "Pomoc"
+
+#~ msgid "%"
+#~ msgstr "%"
 
 #~ msgid "Selected datasets"
 #~ msgstr "Vybrané datasety"
@@ -10420,6 +10423,3 @@ msgstr "Pomoc"
 
 #~ msgid "resources."
 #~ msgstr "zdrojů."
-
-#~ msgid "Transactions"
-#~ msgstr "Transakce"

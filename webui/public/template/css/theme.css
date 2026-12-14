@@ -94,15 +94,71 @@
   #content,
   #aside {
     box-sizing: border-box;
+    overflow: visible;
+  }
+  #content,
+  #aside > :is(.sidebar-card, .sidebar-menu-title, .sidebar-menu),
+  #aside > .sidebar-fragments:has(> :not([hidden], .webui-tip-hidden, #vps-action-status:empty)) {
     background: var(--vpsadmin-surface, #ffffff);
     border: 1px solid var(--vpsadmin-border, #d4d4d4);
     border-radius: 8px;
-    overflow: visible;
   }
   #content {width: 838px;}
   #content-in {padding: 14px;}
-  #aside {padding: 10px;}
-  #aside > h3:first-child {margin-top: 0;}
+  #aside {padding: 0;}
+  #aside > :is(.sidebar-card, .sidebar-menu-title, .sidebar-menu) {padding: 10px;}
+  #aside > :is(.sidebar-card, .sidebar-menu-title, .sidebar-fragments):not(:first-child) {margin-top: 10px;}
+  #aside > .sidebar-card > h3:first-child {margin-top: 0;}
+
+  #aside > .sidebar-menu-title {
+    margin: 0;
+    padding-bottom: 5px;
+    background-position: right 10px bottom 9px;
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+  }
+  #aside > .sidebar-menu {
+    padding-top: 5px;
+    border-top: 0;
+    border-radius: 0 0 8px 8px;
+  }
+  #aside > .sidebar-menu > ul {margin-top: 0;}
+
+  #aside > .sidebar-fragments {
+    display: flow-root;
+    padding-inline: 11px;
+  }
+  #aside > .sidebar-fragments:has(> :not([hidden], .webui-tip-hidden, #vps-action-status:empty)) {
+    padding: 10px;
+  }
+  #aside #vps-action-status:empty {margin: 0;}
+  #aside > .sidebar-fragments:not(:has(> :not([hidden], .webui-tip-hidden, #vps-action-status:empty))) {
+    margin-top: 0;
+  }
+  #aside > .sidebar-menu:has(+ .sidebar-fragments > :not([hidden], .webui-tip-hidden, #vps-action-status:empty)) {
+    padding-bottom: 0;
+    border-bottom: 0;
+    border-radius: 0;
+  }
+  #aside > .sidebar-menu:has(+ .sidebar-fragments > :not([hidden], .webui-tip-hidden, #vps-action-status:empty)) > ul {
+    margin-bottom: 0;
+  }
+  #aside > .sidebar-menu + .sidebar-fragments:has(> :not([hidden], .webui-tip-hidden, #vps-action-status:empty)) {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+    border-radius: 0 0 8px 8px;
+  }
+  #aside > #transactions {
+    container-type: inline-size;
+    padding: 0;
+    overflow: clip;
+  }
+  #aside > #transactions > h3 {
+    margin: 0;
+    padding: 12px 25px 12px 10px;
+    background-position: right 10px center;
+  }
   #perex {border-radius: 7px 7px 0 0;}
   #content.perex-only #perex {margin-bottom: 0; border-bottom: 0; border-radius: 7px;}
 

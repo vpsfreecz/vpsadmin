@@ -250,55 +250,68 @@
         <!-- BEGIN: aside_open -->
         <div id="aside">
         <!-- END: aside_open -->
-		<!-- BEGIN: sidebar -->
-
-            <h3>{SB_TITLE}</h3>
-
-            <ul>
-				<!-- BEGIN: sb_item -->
-                <li><a href="{SBI_LINK}" {SBI_DOC_ATTR}>{SBI_TITLE}</a></li>
-				<!-- END: sb_item -->
-            </ul>
-            <hr class="noscreen" />
-		<!-- END: sidebar -->
+        <!-- BEGIN: sidebar -->
+            <h3 class="sidebar-menu-title">{SB_TITLE}</h3>
+            <div class="sidebar-menu">
+                <ul>
+                    <!-- BEGIN: sb_item -->
+                    <li><a href="{SBI_LINK}" {SBI_DOC_ATTR}>{SBI_TITLE}</a></li>
+                    <!-- END: sb_item -->
+                </ul>
+                <hr class="noscreen" />
+            </div>
+        <!-- END: sidebar -->
+        <!-- BEGIN: sidebar_fragments_open -->
+            <div class="sidebar-fragments">
+        <!-- END: sidebar_fragments_open -->
         <!-- BEGIN: sidebar_fragment -->
-        {SB_FRAGMENT}
+                {SB_FRAGMENT}
         <!-- END: sidebar_fragment -->
-		<!-- BEGIN: helpbox -->
-
-            <h3>{HELPBOX_TITLE}</h3>
-	   {HELPBOX_CONTENT}
-		<!-- END: helpbox -->
-
-	    <!-- BEGIN: transaction_chains -->
-            <div id="transactions">
-	    <h3>{L_TRANSACTION_LOG} [{L_LAST10}]</h3>
-		<table>
-		    <tr>
-			<th>#ID</th>
-			<th>{L_WHAT}</th>
-			<th>{L_ACTION}</th>
-			<th>{L_PROGRESS}</th>
-			<th></th>
-		    </tr>
-		<!-- BEGIN: item -->
-		    <tr
-				class="{T_CLASS}"
-				data-transaction-chain-id="{T_ID}"
-				data-transaction-chain-progress="{T_PROGRESS_VAL}">
-			<td><a href="?page=transactions&chain={T_ID}">{T_ID}</a></td>
-			<td>{T_CONCERNS}</td>
-			<td>{T_LABEL}</td>
-			<td align="right">{T_PROGRESS}</td>
-			<td>{T_ICO}</td>
-		    </tr>
-		<!-- END: item -->
-		</table>
-	    </div>
-	    <!-- END: transaction_chains -->
-<!-- BEGIN: adminbox -->
-{ADMINBOX_CONTENT}
-<!-- END: adminbox -->
+        <!-- BEGIN: sidebar_fragments_close -->
+            </div>
+        <!-- END: sidebar_fragments_close -->
+        <!-- BEGIN: helpbox -->
+            <div class="sidebar-card">
+                <h3>{HELPBOX_TITLE}</h3>
+                {HELPBOX_CONTENT}
+            </div>
+        <!-- END: helpbox -->
+        <!-- BEGIN: transaction_chains -->
+            <div id="transactions" class="sidebar-card">
+                <h3>{L_TRANSACTION_LOG} [{L_LAST10}]</h3>
+                <table>
+                    <tr>
+                        <th scope="col">#ID</th>
+                        <th scope="col">{L_TRANSACTION}</th>
+                        <th scope="col" class="transaction-progress-heading" aria-label="{L_PROGRESS}">
+                            <span class="transaction-progress-label">{L_PROGRESS}</span>
+                            <span class="transaction-progress-short" aria-hidden="true">%</span>
+                        </th>
+                    </tr>
+                    <!-- BEGIN: item -->
+                    <tr
+                        class="{T_CLASS}"
+                        data-transaction-chain-id="{T_ID}"
+                        data-transaction-chain-progress="{T_PROGRESS_VAL}">
+                        <td><a href="?page=transactions&amp;chain={T_ID}">{T_ID}</a></td>
+                        <td>
+                            <div class="transaction-concerns">{T_CONCERNS}</div>
+                            <div class="transaction-action">{T_LABEL}</div>
+                        </td>
+                        <td>
+                            <div class="transaction-progress">
+                                <span class="transaction-percent">{T_PROGRESS}</span>
+                                <span class="transaction-icon">{T_ICO}</span>
+                            </div>
+                        </td>
+                    </tr>
+                    <!-- END: item -->
+                </table>
+            </div>
+        <!-- END: transaction_chains -->
+        <!-- BEGIN: adminbox -->
+            <div class="sidebar-card">{ADMINBOX_CONTENT}</div>
+        <!-- END: adminbox -->
         <!-- BEGIN: aside_close -->
         </div> <!-- /aside -->
         <!-- END: aside_close -->

@@ -1808,6 +1808,7 @@ test('0194 transaction sidebar fallback retains identity validation and actual e
   const factories = require('./mock/scenarios/index.cjs');
   const definition = await factories.transactions();
   const scenario = new Scenario('transaction-sidebar-identities', definition);
+  const { layout } = definition.fixtures.transactions;
   const owning = scenario.routes.find((route) => route.id === 'transaction.chains');
   const sidebar = scenario.routes.find((route) => route.id === 'session.sidebar');
   assert.deepEqual([owning.min, owning.max], [8, 80]);
@@ -1844,7 +1845,7 @@ test('0194 transaction sidebar fallback retains identity validation and actual e
     assert.equal(reply.status, 200);
     assert.equal(scenario.requests.at(-1).id, 'transaction.chains');
     const chains = reply.json.response.transaction_chains;
-    assert.deepEqual(chains.map((chain) => chain.id), [813, 811, 810]);
+    assert.deepEqual(chains.map((chain) => chain.id), [layout.id, layout.transformId, 813, 811, 810]);
     for (const chain of chains) {
       assert.equal(Object.hasOwn(chain, 'user'), identity === 1);
     }

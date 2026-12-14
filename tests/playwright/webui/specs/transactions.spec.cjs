@@ -163,6 +163,40 @@ test('user sees localized transaction chain labels and concerns', async ({ page 
   }
 });
 
+async function expectSidebarGeometry(table, width) {
+  const geometry = await table.evaluate((element) => {
+    const card = element.closest('#transactions');
+    const cardBox = card.getBoundingClientRect();
+    const cardStyle = getComputedStyle(card);
+    const box = element.getBoundingClientRect();
+    const cells = [...element.querySelectorAll('th, td')].map((cell) => {
+      const area = cell.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      const content = [...range.getClientRects()].filter((rect) => rect.width && rect.height);
+      return {
+        scroll: cell.scrollWidth - cell.clientWidth,
+        spill: Math.max(0, ...content.flatMap((rect) =>
+          [area.left - rect.left, rect.right - area.right, area.top - rect.top, rect.bottom - area.bottom])),
+      };
+    });
+    return {
+      cardWidth: cardBox.width, tableWidth: box.width, scroll: element.scrollWidth - element.clientWidth, cells,
+      gutters: [box.left - cardBox.left - parseFloat(cardStyle.borderLeftWidth),
+        cardBox.right - box.right - parseFloat(cardStyle.borderRightWidth)],
+    };
+  });
+
+  expect(geometry.cardWidth).toBe(width);
+  expect(geometry.tableWidth).toBeCloseTo(width - 2, 0);
+  expect(geometry.scroll).toBeLessThanOrEqual(1);
+  for (const gap of geometry.gutters) expect(Math.abs(gap)).toBeLessThanOrEqual(1);
+  for (const cell of geometry.cells) {
+    expect(cell.scroll).toBeLessThanOrEqual(1);
+    expect(cell.spill).toBeLessThanOrEqual(1);
+  }
+}
+
 test('dashboard transaction updater uses localized concern labels', async ({ page }) => {
   await login(page, fixtures.user);
   try {
@@ -172,7 +206,33 @@ test('dashboard transaction updater uses localized concern labels', async ({ pag
     await page.mouse.move(0, 0);
 
     const pending = page.locator(`#transactions tr[data-transaction-chain-id="${fixtures.transactions.states.queued.id}"]`);
-    const failed = page.locator(`#transactions tr[data-transaction-chain-id="${fixtures.transactions.states.failed.id}"] td:nth-child(5) img`);
+    const failedRow = page.locator(`#transactions tr[data-transaction-chain-id="${fixtures.transactions.states.failed.id}"]`);
+    const failed = failedRow.locator('.transaction-icon img');
+    const table = page.locator('#transactions table');
+    const progressHeading = table.getByRole('columnheader', { name: 'Postup', exact: true });
+    const layout = fixtures.transactions.layout;
+    const stressRow = table.locator(`tr[data-transaction-chain-id="${layout.id}"]`);
+    await expect(table.getByRole('columnheader')).toHaveCount(3);
+    await expect(table.getByRole('columnheader', { name: 'Transakce', exact: true })).toBeVisible();
+    await expect(progressHeading.locator('.transaction-progress-label')).toBeVisible();
+    const transformRow = table.locator(`tr[data-transaction-chain-id="${layout.transformId}"]`);
+    const transformLink = transformRow.locator('td').first().getByRole('link');
+    await expect(transformLink).toHaveText(String(layout.transformId));
+    await expect(transformRow.locator('.transaction-concerns')).toHaveText('Uživatel 2 -> 3');
+    await expect(transformRow.locator('.transaction-concerns a')).toHaveCount(2);
+    await expect(transformRow.locator('.transaction-concerns a').last()).toHaveAttribute('href', '?page=adminm&action=edit&id=3');
+    await expect(stressRow.locator('.transaction-action')).toHaveText(layout.label);
+    await expect(stressRow.locator('.transaction-action *')).toHaveCount(0);
+    await expect(stressRow.locator('.transaction-percent')).toHaveText('100 %');
+    await expect(stressRow.locator('td').first().getByRole('link')).toHaveAttribute('href', `?page=transactions&chain=${layout.id}`);
+    await expectSidebarGeometry(table, 300);
+
+    const narrow = await page.addStyleTag({ content: '#aside { width:240px; }' });
+    await expect(progressHeading.locator('.transaction-progress-short')).toBeVisible();
+    await expect(progressHeading.locator('.transaction-progress-label')).toBeHidden();
+    await expect(pending.locator('.transaction-progress')).toHaveCSS('flex-direction', 'column');
+    await expectSidebarGeometry(table, 240);
+    await narrow.evaluate((element) => element.remove());
     const expectPendingIcons = async (container) => {
       for (const [theme, src] of [
         ['light', 'template/icons/light/transact_pending.gif'],
@@ -192,6 +252,7 @@ test('dashboard transaction updater uses localized concern labels', async ({ pag
     await expect(pending.locator('img.theme-image-light')).toBeHidden();
     await expect(failed).toHaveAttribute('src', 'template/icons/transact_fail.png');
     await expect(failed).toBeVisible();
+    await expect(failedRow.locator('.transaction-action')).toHaveCSS('color', 'rgb(248, 250, 252)');
 
     const rows = page.locator('#transactions table tr:has(td)');
     await expect(rows.first()).toBeVisible();
@@ -203,13 +264,17 @@ test('dashboard transaction updater uses localized concern labels', async ({ pag
       const row = currentRows[0];
       row.setAttribute('data-transaction-chain-id', 'stale');
       row.setAttribute('data-transaction-chain-progress', '0');
-      row.querySelector('td:nth-child(2)').textContent = 'stale concern';
-      row.querySelector('td:nth-child(3)').textContent = 'stale action';
+      row.querySelector('.transaction-concerns').textContent = 'stale concern';
+      row.querySelector('.transaction-action').textContent = 'stale action';
     });
 
     const doneId = fixtures.transactions.states.done.id;
     const localizedRow = page.locator(`#transactions tr[data-transaction-chain-id="${doneId}"]`);
-    const iconCell = localizedRow.locator('td:nth-child(5)');
+    const iconCell = localizedRow.locator('.transaction-icon');
+    const percent = localizedRow.locator('.transaction-percent');
+    await expect(localizedRow.locator('td')).toHaveCount(3);
+    await expect(stressRow.locator('.transaction-action')).toHaveText(layout.label);
+    await expect(stressRow.locator('.transaction-action *')).toHaveCount(0);
     await expect(localizedRow).toContainText('Nové přihlášení', { timeout: 10000 });
     await expect(localizedRow).toContainText('Uživatel');
     // The updater must insert a real state row that inherits the current theme.
@@ -221,6 +286,7 @@ test('dashboard transaction updater uses localized concern labels', async ({ pag
     await page.mouse.move(0, 0);
     await expect(localizedRow).toHaveCSS('background-color', 'rgb(170, 255, 170)');
     await expect(localizedRow).toHaveCSS('color', 'rgb(0, 0, 0)');
+    await expect(failedRow.locator('.transaction-action')).toHaveCSS('color', 'rgb(0, 0, 0)');
     await expect(pending.locator('img.theme-image-light')).toBeVisible();
     await expect(pending.locator('img.theme-image-dark')).toBeHidden();
 
@@ -239,15 +305,18 @@ test('dashboard transaction updater uses localized concern labels', async ({ pag
       Object.assign(chain, { state, progress: state === 'done' ? 1 : 0 });
       await route.fulfill({ response, json: body });
     });
-    for (const nextState of ['queued', 'done', 'queued']) {
+    for (const nextState of ['queued', 'failed', 'done', 'queued']) {
       state = nextState;
       await expect(localizedRow).toHaveClass(nextState, { timeout: 10000 });
+      await expect(localizedRow).toHaveAttribute('data-transaction-chain-progress', nextState === 'done' ? '1' : '0');
+      await expect(percent).toHaveText(nextState === 'done' ? '100 %' : '0 %');
       await expect(iconCell.locator('.theme-image')).toHaveCount(nextState === 'queued' ? 1 : 0);
       await expect(iconCell.locator('img')).toHaveCount(nextState === 'queued' ? 2 : 1);
       if (nextState === 'queued') {
         await expectPendingIcons(iconCell);
       } else {
-        await expect(iconCell.locator('img')).toHaveAttribute('src', 'template/icons/transact_ok.png');
+        const asset = nextState === 'done' ? 'ok' : 'fail';
+        await expect(iconCell.locator('img')).toHaveAttribute('src', `template/icons/transact_${asset}.png`);
       }
     }
     await page.unroute(dashboardPoll);

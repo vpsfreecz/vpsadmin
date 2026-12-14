@@ -466,7 +466,10 @@ class XTemplate
             $hasAside = $hasAside || trim($this->parsed_blocks[$block] ?? '') !== '';
         }
 
-        foreach (['main.content_open', 'main.content_title', 'main.content_close', 'main.aside_open', 'main.aside_close'] as $block) {
+        foreach ([
+            'main.content_open', 'main.content_title', 'main.content_close', 'main.aside_open', 'main.aside_close',
+            'main.sidebar_fragments_open', 'main.sidebar_fragments_close',
+        ] as $block) {
             $this->reset($block);
         }
         $this->assign('CONTENT_CLASS', !$hasBody && trim($this->parsed_blocks['main.perex'] ?? '') !== '' ? 'perex-only' : '');
@@ -480,6 +483,10 @@ class XTemplate
         if ($hasAside) {
             $this->parse('main.aside_open');
             $this->parse('main.aside_close');
+            if (trim($this->parsed_blocks['main.sidebar_fragment'] ?? '') !== '') {
+                $this->parse('main.sidebar_fragments_open');
+                $this->parse('main.sidebar_fragments_close');
+            }
         }
     }
     /**
@@ -1206,7 +1213,7 @@ class XTemplate
     {
         $this->assign('T_ID', $chain->id);
         $this->assign('T_CONCERNS', transaction_chain_concerns($chain));
-        $this->assign('T_LABEL', $chain->label);
+        $this->assign('T_LABEL', h($chain->label));
         $this->assign('T_CLASS', $chain->state);
         $this->assign('T_PROGRESS', round((100.0 / $chain->size) * $chain->progress) . '&nbsp;%');
         $this->assign('T_PROGRESS_VAL', $chain->progress);
@@ -1246,9 +1253,8 @@ class XTemplate
     {
         $this->assign("L_TRANSACTION_LOG", _("Transaction log"));
         $this->assign("L_LAST10", _("last 10"));
-        $this->assign("L_WHAT", _("Object"));
-        $this->assign("L_ACTION", _("Action"));
-        $this->assign("L_PROGRESS", _("%"));
+        $this->assign("L_TRANSACTION", _("Transaction"));
+        $this->assign("L_PROGRESS", h(_("Progress")));
 
         $this->parse('main.transaction_chains');
     }
@@ -1281,6 +1287,10 @@ class XTemplate
       */
     public function adminbox($content)
     {
+        if (trim((string) $content) === '') {
+            return;
+        }
+
         $this->assign('ADMINBOX_CONTENT', $content);
         $this->parse('main.adminbox');
     }

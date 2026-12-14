@@ -120,7 +120,7 @@ test.describe.serial('user members self-service browser coverage', () => {
       const tip = timeZoneTip(page);
       await expect(tip).toBeVisible();
       const { leftGap, rightGap } = await tip.evaluate((element) => {
-        const sidebar = element.closest('#aside');
+        const sidebar = element.closest('.sidebar-fragments');
         const sidebarBox = sidebar.getBoundingClientRect();
         const style = getComputedStyle(sidebar);
         const contentLeft = sidebarBox.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);

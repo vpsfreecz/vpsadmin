@@ -27,10 +27,27 @@ function transactions() {
     return member;
   };
   const localize = (row, request) => {
+    if (row.id === fixtures.transactions.layout.id) return chainWire(row, request);
     const czech = request.headers['accept-language']?.startsWith('cs');
     return { ...chainWire(row, request), label: czech ? 'Nové přihlášení' : 'New login',
       concerns: { ...row.concerns, labels: { User: czech ? 'Uživatel' : 'User' } } };
   };
+  const sidebarRows = [
+    resourceRow(8120459501234567, {
+      name: 'webui-transaction-layout',
+      label: 'Layout preview <draft> ' + 'UnbrokenAction'.repeat(12),
+      state: 'done', size: 1, progress: 1, created_at: stamp, user: userRows[2],
+      concerns: { type: 'affect', objects: [['Dataset', 6]], labels: { Dataset: 'UnbrokenObject'.repeat(12) } },
+    }),
+    resourceRow(81204591, {
+      name: 'webui-transaction-transformation',
+      label: 'Move account',
+      state: 'queued', size: 2, progress: 1, created_at: stamp, user: userRows[2],
+      concerns: { type: 'transform', objects: [['User', 2], ['User', 3]] },
+    }),
+    rows[813], rows[811], rows[810],
+  ];
+  fixtures.transactions.layout = { id: sidebarRows[0].id, label: sidebarRows[0].label, transformId: sidebarRows[1].id };
   const actions = { ...base.actions, node: [...base.actions.node, 'index'], user: ['show'], user_session: ['show'], transaction_chain: ['index', 'show'], transaction: ['index', 'show'] };
   const routes = [...base.routes,
     { id: 'transaction.nodes', method: 'GET', path: '/v7.0/nodes', min: 1, max: 18, response: { json: ok({ nodes: [node] }) } },
@@ -41,7 +58,7 @@ function transactions() {
       response: (req) => {
         const name = req.query['transaction_chain[name]'];
         const selected = name ? Object.values(rows).filter((row) => row.name === name) : (
-          req.query['transaction_chain[limit]'] === '10' ? [rows[813], rows[811], rows[810]] : [rows[811]]
+          req.query['transaction_chain[limit]'] === '10' ? sidebarRows : [rows[811]]
         );
         return { json: ok({ transaction_chains: selected.map((row) => localize(row, req)) }, { total_count: selected.length }) };
       } },

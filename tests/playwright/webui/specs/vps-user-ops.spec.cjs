@@ -123,7 +123,20 @@ test.describe.serial('VPS user side operations and console coverage', () => {
       await expect(control).toHaveCSS('padding-top', '2px');
       await expect(control).toHaveCSS('padding-left', '6px');
     }
-    const mountpoint = page.locator('#aside input[name="root_mountpoint"]');
+    await expect(page.locator('#aside > h3').first()).toHaveText('Manage VPS');
+    const consoleControls = page.locator('#aside > .sidebar-fragments');
+    const status = consoleControls.locator('#vps-action-status');
+    await expect(status).toHaveAttribute('role', 'status');
+    await expect(status).toBeEmpty();
+    await expect(status).toHaveCSS('display', 'block');
+    await expect(status).toHaveCSS('height', '0px');
+    await expect(status).toHaveCSS('margin', '0px');
+    await page.evaluate(() => window.vps_action_status('Start...'));
+    await expect(status).toHaveText('Start...');
+    await expect(status).toBeVisible();
+    await page.evaluate(() => window.vps_action_status(''));
+    await expect(consoleControls.getByRole('button', { name: 'Generate password' })).toBeVisible();
+    const mountpoint = consoleControls.locator('input[name="root_mountpoint"]');
     const { input, cell, select, selectCell, table, sidebar } = await mountpoint.evaluate((element) => {
       const contentEdges = (container) => {
         const { left, right } = container.getBoundingClientRect();
@@ -141,7 +154,7 @@ test.describe.serial('VPS user side operations and console coverage', () => {
         select: distribution.getBoundingClientRect().toJSON(),
         selectCell: contentEdges(distribution.closest('td')),
         table: rescueTable.getBoundingClientRect().toJSON(),
-        sidebar: contentEdges(element.closest('#aside')),
+        sidebar: contentEdges(element.closest('.sidebar-fragments')),
       };
     });
     expect(input.left, 'mountpoint left edge').toBeGreaterThanOrEqual(cell.left - 1);

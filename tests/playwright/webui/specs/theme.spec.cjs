@@ -176,7 +176,12 @@ async function expectGeometryParity(page, cellSelector) {
     await expectTheme(page, mode, 'dark');
     await expectChrome(page, mode !== 'light');
     await expect(page.locator('#content-in')).toHaveCSS('padding', '14px');
-    await expect(page.locator('#aside')).toHaveCSS('padding', '10px');
+    await expect(page.locator('#aside')).toHaveCSS('padding', '0px');
+    const log = page.locator('#aside > #transactions');
+    if (await log.count()) {
+      await expect(log).toHaveCSS('padding', '0px');
+      await expect(log.locator('h3')).toHaveCSS('padding', '12px 25px 12px 10px');
+    }
     const metrics = await page.evaluate((selector) => {
       const box = (query) => document.querySelector(query).getBoundingClientRect();
       const header = box('#header'), nav = box('#nav'), anchor = box('#nav a');
