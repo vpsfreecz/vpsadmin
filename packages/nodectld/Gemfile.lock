@@ -67,7 +67,7 @@ GEM
       net-protocol
     nodectld (4.2.1)
       libnodectld (= 4.2.1)
-    openssl (4.0.2)
+    openssl (4.1.0)
     osctl (26.05.0)
       base64
       curses
@@ -99,7 +99,7 @@ GEM
     reline (0.8.0)
       io-console (~> 0.9)
     require_all (2.0.0)
-    rexml (3.4.7)
+    rexml (3.4.8)
     ruby-progressbar (1.13.0)
     slop (3.6.0)
     sorted_set (1.1.0)

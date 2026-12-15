@@ -324,10 +324,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1hj7wwp4r3jhvnyd8ik85wbs25cq1w61r28pv6ddyn5fd0lasdqh";
+      sha256 = "01zjy9dxdvbhli0bi5bwyl5821vc23d9iabcsvcaamzzc51x7qmm";
       type = "gem";
     };
-    version = "4.0.2";
+    version = "4.1.0";
   };
   osctl = {
     dependencies = [
@@ -459,10 +459,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "060nyfw48r356h804l27l4idallm5qmjj0ayfa3f7ggnrh76ckxm";
+      sha256 = "1vnm59i71nkf1gji0yrnw5f44ky0vw59qf4dr27bdlh391b3b85y";
       type = "gem";
     };
-    version = "3.4.7";
+    version = "3.4.8";
   };
   ruby-progressbar = {
     groups = [ "default" ];

@@ -805,10 +805,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1hj7wwp4r3jhvnyd8ik85wbs25cq1w61r28pv6ddyn5fd0lasdqh";
+      sha256 = "01zjy9dxdvbhli0bi5bwyl5821vc23d9iabcsvcaamzzc51x7qmm";
       type = "gem";
     };
-    version = "4.0.2";
+    version = "4.1.0";
   };
   openssl-signature_algorithm = {
     dependencies = [ "openssl" ];
