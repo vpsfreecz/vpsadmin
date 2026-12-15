@@ -6259,6 +6259,18 @@ msgstr ""
 msgid "Failed to destroy borrowed token"
 msgstr ""
 
+#: lib/theme.lib.php pages/page_adminm.php
+msgid "The account theme is unavailable."
+msgstr ""
+
+#: lib/theme.lib.php
+msgid "Could not save the account theme."
+msgstr ""
+
+#: lib/theme.lib.php
+msgid "Could not confirm the account theme change."
+msgstr ""
+
 #: lib/tips.lib.php
 msgid "Dismiss"
 msgstr ""
@@ -6423,18 +6435,6 @@ msgstr ""
 
 #: pages/page_adminm.php public/index.php
 msgid "Dark theme"
-msgstr ""
-
-#: pages/page_adminm.php
-msgid "This browser is using its own theme setting."
-msgstr ""
-
-#: pages/page_adminm.php public/index.php
-msgid "Use account theme"
-msgstr ""
-
-#: pages/page_adminm.php
-msgid "The account theme is unavailable."
 msgstr ""
 
 #: pages/page_adminm.php
@@ -6872,16 +6872,39 @@ msgstr ""
 msgid "User deletion failed"
 msgstr ""
 
-#: pages/page_adminm.php
-msgid "The user was successfully updated."
+#: pages/page_adminm.php pages/page_ip_release.php pages/page_login.php
+msgid "Invalid request"
 msgstr ""
 
-#: pages/page_adminm.php
-msgid "User updated"
+#: pages/page_adminm.php pages/page_userdata.php public/index.php
+msgid "Invalid input"
+msgstr ""
+
+#: pages/page_adminm.php pages/page_ip_release.php pages/page_networking.php
+#: public/index.php
+msgid "Action failed"
 msgstr ""
 
 #: pages/page_adminm.php
 msgid "User update failed"
+msgstr ""
+
+#: pages/page_adminm.php
+msgid "The user was successfully updated."
+msgstr ""
+
+#: pages/page_adminm.php public/index.php
+msgid "Error occured"
+msgstr ""
+
+#: pages/page_adminm.php public/index.php
+msgid ""
+"An unhandled error occured in communication with the API. Please contact the "
+"support."
+msgstr ""
+
+#: pages/page_adminm.php
+msgid "User updated"
 msgstr ""
 
 #: pages/page_adminm.php
@@ -6910,32 +6933,6 @@ msgstr ""
 
 #: pages/page_adminm.php
 msgid "Authentication settings were successfully updated."
-msgstr ""
-
-#: pages/page_adminm.php pages/page_ip_release.php pages/page_login.php
-msgid "Invalid request"
-msgstr ""
-
-#: pages/page_adminm.php pages/page_userdata.php public/index.php
-msgid "Invalid input"
-msgstr ""
-
-#: pages/page_adminm.php
-msgid "Default theme saved."
-msgstr ""
-
-#: pages/page_adminm.php
-msgid "Could not save the account theme."
-msgstr ""
-
-#: pages/page_adminm.php public/index.php
-msgid "Token invalid"
-msgstr ""
-
-#: pages/page_adminm.php public/index.php
-msgid ""
-"Your security token is either invalid or expired. Please try to repeat the "
-"action, you will be given a new, valid token."
 msgstr ""
 
 #: pages/page_adminm.php
@@ -9069,10 +9066,6 @@ msgstr ""
 msgid "Submit this action using its form."
 msgstr ""
 
-#: pages/page_ip_release.php pages/page_networking.php public/index.php
-msgid "Action failed"
-msgstr ""
-
 #: pages/page_ip_release.php
 msgid "Campaign closed"
 msgstr ""
@@ -9586,6 +9579,10 @@ msgid "Theme"
 msgstr ""
 
 #: public/index.php
+msgid "Use account theme"
+msgstr ""
+
+#: public/index.php
 msgid "Maintenance mode"
 msgstr ""
 
@@ -9597,17 +9594,17 @@ msgid ""
 msgstr ""
 
 #: public/index.php
-msgid "Error occured"
-msgstr ""
-
-#: public/index.php
 msgid "Unable to connect to the API server. Please contact the support."
 msgstr ""
 
 #: public/index.php
+msgid "Token invalid"
+msgstr ""
+
+#: public/index.php
 msgid ""
-"An unhandled error occured in communication with the API. Please contact the "
-"support."
+"Your security token is either invalid or expired. Please try to repeat the "
+"action, you will be given a new, valid token."
 msgstr ""
 
 #: public/index.php

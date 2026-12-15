@@ -1107,20 +1107,23 @@ test('0186 MFA lists and filtered count responses follow authored device transit
   assert.equal(JSON.stringify(definition.state) === snapshot, true);
 });
 
-test('0186 tip profiles have four exact own-identity no-device status reads', async () => {
+test('0186 tip profiles have bounded exact own-identity no-device status reads', async () => {
   const { usersSelfService } = require('./mock/scenarios/users-self-service.cjs');
   const definition = usersSelfService();
   const scenario = new Scenario('tip-counts', withSession(definition));
-  for (const id of [21, 22]) for (const [namespace, collection] of [['totp_device', 'totp_devices'], ['webauthn_credential', 'webauthn_credentials']]) {
+  for (const id of [21, 22, 23]) for (const [namespace, collection] of [['totp_device', 'totp_devices'], ['webauthn_credential', 'webauthn_credentials']]) {
     const url = `/v7.0/users/${id}/${collection}?${namespace}[enabled]=true&${namespace}[limit]=0&_meta[count]=true`;
     const headers = { authorization: `Bearer fixture-access-${id}` };
     const route = scenario.routes.find((row) => row.id === `profile-${id}-${collection}`);
-    assert.deepEqual([route.min, route.max], [1, 1]);
+    const maximum = id === 23 ? 2 : 1;
+    assert.deepEqual([route.min, route.max], [1, maximum]);
     for (const incoming of [request('GET', url, undefined, { authorization: 'Bearer fixture-access-2' }), request('GET', url.replace('=true', '=1'), undefined, headers), request('GET', url.split('?')[0], undefined, headers), request('GET', url, {}, headers), request('POST', url, {}, headers)]) assert.equal((await scenario.dispatch(incoming)).status, 599);
-    const reply = await scenario.dispatch(request('GET', url, undefined, headers));
-    assert.equal(reply.status, 200);
-    assert.deepEqual(reply.json.response[collection], []);
-    assert.equal(reply.json.response._meta.total_count, 0);
+    for (let call = 0; call < maximum; call++) {
+      const reply = await scenario.dispatch(request('GET', url, undefined, headers));
+      assert.equal(reply.status, 200);
+      assert.deepEqual(reply.json.response[collection], []);
+      assert.equal(reply.json.response._meta.total_count, 0);
+    }
     assert.equal((await scenario.dispatch(request('GET', url, undefined, headers))).status, 599);
   }
   for (const collection of ['totp_devices', 'webauthn_credentials']) assert.equal((await scenario.dispatch(request('GET', `/v7.0/users/23/${collection}`, undefined, { authorization: 'Bearer fixture-access-23' }))).status, 599);

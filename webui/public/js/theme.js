@@ -46,7 +46,6 @@
         var radios = controls.querySelectorAll('input[name="webui-theme"]');
         var accountRadio = document.getElementById('webui-theme-account');
         var loginTheme = document.getElementById('login-theme');
-        var overrideNotice = document.getElementById('account-theme-override');
 
         function render() {
             var theme = applyTheme();
@@ -55,7 +54,6 @@
                 radios[i].checked = radios[i].value === choice;
             }
             if (loginTheme) loginTheme.value = theme;
-            if (overrideNotice) overrideNotice.hidden = override === null;
         }
 
         function choose(value) {
@@ -77,12 +75,6 @@
         controls.addEventListener('change', selectRadio);
         // A click can deliberately select a choice that is already checked.
         controls.addEventListener('click', selectRadio);
-        if (overrideNotice) {
-            overrideNotice.querySelector('button').addEventListener('click', function () {
-                choose(null);
-                (document.getElementById('account-theme-choice') || accountRadio).focus();
-            });
-        }
         window.addEventListener('storage', function (event) {
             if (event.key !== storageKey && event.key !== null) return;
             try {

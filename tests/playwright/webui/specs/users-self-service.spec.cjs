@@ -185,11 +185,19 @@ test.describe.serial('user members self-service browser coverage', () => {
       await expect(timeZoneTip(page)).toBeHidden();
       await gotoMemberEdit(page, account.id);
       await expect(page.getByText('The account theme is unavailable.')).toBeVisible();
-      await expect(formByAction(page, 'action=edit_theme')).toHaveCount(0);
+      const member = formByAction(page, 'action=edit_member');
+      await expect(member.locator('[name="account_theme"], [name="account_theme_baseline"]')).toHaveCount(0);
+      const before = await mutationCalls(page);
+      const token = await member.locator('input[name="csrf_token"]').inputValue();
+      const response = await page.request.post(memberActionUrl('edit_member', account.id), {
+        form: { csrf_token: token, account_theme: 'dark', account_theme_baseline: 'auto', language: '1' },
+      });
+      expect(await response.text()).toContain('The account theme is unavailable.');
+      expect(await mutationCalls(page)).toBe(before);
       await expect(page.getByRole('radio', { name: 'Use account theme' })).toBeChecked();
       await page.getByRole('radio', { name: 'Dark theme' }).check();
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-      await page.getByRole('button', { name: 'Use account theme' }).click();
+      await page.getByRole('radio', { name: 'Use account theme' }).check();
       await expect(page.locator('html')).not.toHaveAttribute('data-theme');
       await logout(page, account.username);
     });
@@ -206,7 +214,7 @@ test.describe.serial('user members self-service browser coverage', () => {
     });
   });
 
-  test('default theme has its own save and keeps a browser override independent', async ({ page, browser }) => {
+  test('existing member Save combines profile and theme while keeping the browser override independent', async ({ page, browser }) => {
     const { id, username } = fixtures.user;
     const controller = new MockController(page.request);
     const reads = async () => (await controller.state()).requests.filter((request) => request.id === 'account-theme-2').length;
@@ -215,61 +223,91 @@ test.describe.serial('user members self-service browser coverage', () => {
     await gotoMemberEdit(page, id);
     expect(await reads()).toBe(beforeProfile + 1);
 
-    const editor = formByAction(page, 'action=edit_theme');
-    const choice = editor.getByLabel('Default theme');
+    const editor = page.locator('form[action*="action=edit_member"]');
+    await expect(editor).toHaveCount(1);
+    await expect(editor.locator('input[type="submit"]')).toHaveCount(1);
+    const choice = editor.getByLabel('Default theme:', { exact: true });
+    const baseline = editor.locator('input[name="account_theme_baseline"]');
+    await expect(editor.locator('select[name="language"]').locator('xpath=ancestor::tr/following-sibling::tr[1]')).toContainText('Default theme');
+    await expect(choice.locator('xpath=ancestor::tr/following-sibling::tr[1]')).toContainText('Time zone');
+    await expect(page.locator('input[name="account_theme_baseline"]')).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Use account theme' })).toHaveCount(0);
+    await expect(page.getByText('This browser is using its own theme setting.')).toHaveCount(0);
+
     const root = page.locator('html');
     const automatic = page.getByRole('radio', { name: 'Automatic theme' });
     const account = page.getByRole('radio', { name: 'Use account theme' });
-    const reset = page.getByRole('button', { name: 'Use account theme' });
-    const notice = page.getByText('This browser is using its own theme setting.');
     await expect(choice).toHaveValue('dark');
+    await expect(baseline).toHaveValue('dark');
     await expect(account).toBeChecked();
     await expect(root).toHaveAttribute('data-theme', 'dark');
 
     const beforeQuickChoices = await mutationCalls(page);
     await automatic.check();
     await expect(root).not.toHaveAttribute('data-theme');
-    await expect(notice).toBeVisible();
-    await expect(reset).toBeVisible();
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(automatic).toBeChecked();
     await expect(choice).toHaveValue('dark');
     expect(await page.evaluate(() => localStorage.getItem('vpsadmin.webui.theme'))).toBe('auto');
     expect(await mutationCalls(page)).toBe(beforeQuickChoices);
 
-    const action = memberActionUrl('edit_theme', id);
+    const action = memberActionUrl('edit_member', id);
     const token = await editor.locator('input[name="csrf_token"]').inputValue();
-    const settings = { csrf_token: token, account_theme: 'light' };
+    const settings = { csrf_token: token, m_mailer_enable: '1', language: '1',
+      time_zone: 'UTC', account_theme: 'light', account_theme_baseline: 'dark' };
     const get = await page.request.get(action);
     expect(await get.text()).toContain('Invalid request');
-    const otherMember = await page.request.post(memberActionUrl('edit_theme', fixtures.users.secondary.id), { form: settings });
+    const otherMember = await page.request.post(memberActionUrl('edit_member', fixtures.users.secondary.id), { form: settings });
     expect(await otherMember.text()).toContain('Invalid request');
     const invalidTheme = await page.request.post(action, { form: { ...settings, account_theme: 'Light' } });
     expect(await invalidTheme.text()).toContain('Invalid input');
+    const { account_theme_baseline: discarded, ...withoutBaseline } = settings;
+    const invalidPair = await page.request.post(action, { form: withoutBaseline });
+    expect(await invalidPair.text()).toContain('Invalid input');
     const invalidToken = await page.request.post(action, { form: { ...settings, csrf_token: 'invalid-fixture-token' } });
     expect(await invalidToken.text()).toContain('Token invalid');
     expect(await mutationCalls(page)).toBe(beforeQuickChoices);
 
+    await editor.locator('select[name="time_zone"]').selectOption('UTC');
     await choice.selectOption('light');
     await submitForm(editor, 'Save');
-    await expectNotification(page, 'Could not save the account theme.');
+    await expectNotification(page, 'User update failed');
+    await expect(page.locator('#perex')).toContainText('Fixture member time zone rejected');
     await expect(choice).toHaveValue('light');
-    await reset.click();
-    await expect(account).toBeChecked();
+    await expect(baseline).toHaveValue('dark');
+    expect(await mutationCalls(page)).toBe(beforeQuickChoices + 1);
+
+    await submitForm(editor, 'Save');
+    await expectNotification(page, 'Could not save the account theme.');
+    await expect(page.locator('#perex')).toContainText('The user was successfully updated.');
+    await expect(editor.locator('select[name="time_zone"]')).toHaveValue('UTC');
+    await expect(choice).toHaveValue('light');
+    await expect(baseline).toHaveValue('dark');
+    await account.check();
     await expect(root).toHaveAttribute('data-theme', 'dark');
     await automatic.check();
 
     await submitForm(editor, 'Save');
-    await expectNotification(page, 'Default theme saved.');
+    await expectNotification(page, 'User updated');
     await expect(choice).toHaveValue('light');
+    await expect(baseline).toHaveValue('light');
     await expect(automatic).toBeChecked();
     await expect(root).not.toHaveAttribute('data-theme');
-    await expect(notice).toBeVisible();
-    await reset.click();
-    await expect(account).toBeChecked();
+    await account.check();
     await expect(root).toHaveAttribute('data-theme', 'light');
     expect(await page.evaluate(() => localStorage.getItem('vpsadmin.webui.theme'))).toBeNull();
-    expect(await mutationCalls(page)).toBe(beforeQuickChoices + 2);
+    expect(await mutationCalls(page)).toBe(beforeQuickChoices + 4);
+
+    const noOp = await page.request.post(action, { form: settings });
+    expect(await noOp.text()).toContain('User updated');
+    expect(await mutationCalls(page)).toBe(beforeQuickChoices + 4);
+    const stale = await page.request.post(action, {
+      form: { ...settings, time_zone: '', account_theme: settings.account_theme_baseline },
+    });
+    expect(await stale.text()).toContain('User updated');
+    expect(await mutationCalls(page)).toBe(beforeQuickChoices + 5);
+    expect((await controller.state()).requests.filter(({ method, id }) => method === 'PUT' && /theme-(?:rejected|confirmed|settings|save)/.test(id)).map(({ id }) => id))
+      .toEqual(['member-theme-rejected', 'member-theme-confirmed', 'theme-save-rejected', 'theme-save', 'member-stale-theme-settings']);
 
     const noJs = await browser.newContext({
       baseURL: webuiBaseURL, javaScriptEnabled: false, colorScheme: 'dark', storageState: await page.context().storageState(),
@@ -279,7 +317,7 @@ test.describe.serial('user members self-service browser coverage', () => {
       await gotoMemberEdit(freshPage, id);
       await expect(freshPage.locator('#theme-controls')).toBeHidden();
       await expect(freshPage.locator('html')).toHaveAttribute('data-theme', 'light');
-      await expect(formByAction(freshPage, 'action=edit_theme').getByLabel('Default theme')).toHaveValue('light');
+      await expect(formByAction(freshPage, 'action=edit_member').getByLabel('Default theme:', { exact: true })).toHaveValue('light');
     } finally { await noJs.close(); }
     await logout(page, username);
   });

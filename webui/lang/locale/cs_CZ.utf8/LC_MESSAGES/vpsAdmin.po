@@ -6387,6 +6387,18 @@ msgstr "Kontext se nepodařilo přepnout"
 msgid "Failed to destroy borrowed token"
 msgstr "Vypůjčený token se nepodařilo zneplatnit"
 
+#: lib/theme.lib.php pages/page_adminm.php
+msgid "The account theme is unavailable."
+msgstr "Nastavení vzhledu účtu není dostupné."
+
+#: lib/theme.lib.php
+msgid "Could not save the account theme."
+msgstr "Nastavení vzhledu účtu se nepodařilo uložit."
+
+#: lib/theme.lib.php
+msgid "Could not confirm the account theme change."
+msgstr "Změnu vzhledu účtu se nepodařilo potvrdit."
+
 #: lib/tips.lib.php
 msgid "Dismiss"
 msgstr "Propustit"
@@ -6554,18 +6566,6 @@ msgstr "Světlý vzhled"
 #: pages/page_adminm.php public/index.php
 msgid "Dark theme"
 msgstr "Tmavý vzhled"
-
-#: pages/page_adminm.php
-msgid "This browser is using its own theme setting."
-msgstr "V tomto prohlížeči platí vlastní nastavení vzhledu."
-
-#: pages/page_adminm.php public/index.php
-msgid "Use account theme"
-msgstr "Podle nastavení účtu"
-
-#: pages/page_adminm.php
-msgid "The account theme is unavailable."
-msgstr "Nastavení vzhledu účtu není dostupné."
 
 #: pages/page_adminm.php
 msgid "Manage members"
@@ -7016,17 +7016,41 @@ msgstr "Uživatel smazán"
 msgid "User deletion failed"
 msgstr "Smazání uživatele se nezdařilo"
 
-#: pages/page_adminm.php
-msgid "The user was successfully updated."
-msgstr "Uživatel byl úspěšně aktualizován."
+#: pages/page_adminm.php pages/page_ip_release.php pages/page_login.php
+msgid "Invalid request"
+msgstr "Neplatný požadavek"
 
-#: pages/page_adminm.php
-msgid "User updated"
-msgstr "Uživatel aktualizován"
+#: pages/page_adminm.php pages/page_userdata.php public/index.php
+msgid "Invalid input"
+msgstr "Neplatný vstup"
+
+#: pages/page_adminm.php pages/page_ip_release.php pages/page_networking.php
+#: public/index.php
+msgid "Action failed"
+msgstr "Akce se nezdařila"
 
 #: pages/page_adminm.php
 msgid "User update failed"
 msgstr "Aktualizace uživatele se nezdařila"
+
+#: pages/page_adminm.php
+msgid "The user was successfully updated."
+msgstr "Uživatel byl úspěšně aktualizován."
+
+#: pages/page_adminm.php public/index.php
+msgid "Error occured"
+msgstr "Došlo k chybě"
+
+#: pages/page_adminm.php public/index.php
+msgid ""
+"An unhandled error occured in communication with the API. Please contact the "
+"support."
+msgstr ""
+"V komunikaci s API došlo k neošetřené chybě. Kontaktujte prosím podporu."
+
+#: pages/page_adminm.php
+msgid "User updated"
+msgstr "Uživatel aktualizován"
 
 #: pages/page_adminm.php
 msgid "Invalid entry"
@@ -7055,34 +7079,6 @@ msgstr "Nastavení ověřování aktualizováno"
 #: pages/page_adminm.php
 msgid "Authentication settings were successfully updated."
 msgstr "Nastavení ověřování byla úspěšně aktualizována."
-
-#: pages/page_adminm.php pages/page_ip_release.php pages/page_login.php
-msgid "Invalid request"
-msgstr "Neplatný požadavek"
-
-#: pages/page_adminm.php pages/page_userdata.php public/index.php
-msgid "Invalid input"
-msgstr "Neplatný vstup"
-
-#: pages/page_adminm.php
-msgid "Default theme saved."
-msgstr "Výchozí vzhled je uložený."
-
-#: pages/page_adminm.php
-msgid "Could not save the account theme."
-msgstr "Nastavení vzhledu účtu se nepodařilo uložit."
-
-#: pages/page_adminm.php public/index.php
-msgid "Token invalid"
-msgstr "Token je neplatný"
-
-#: pages/page_adminm.php public/index.php
-msgid ""
-"Your security token is either invalid or expired. Please try to repeat the "
-"action, you will be given a new, valid token."
-msgstr ""
-"Váš bezpečnostní token je buď neplatný, nebo vypršela jeho platnost. Zkuste "
-"akci zopakovat, obdržíte nový platný token."
 
 #: pages/page_adminm.php
 msgid "Session control updated"
@@ -9272,10 +9268,6 @@ msgstr "Výjimky u vybraných IP adres uloženy"
 msgid "Submit this action using its form."
 msgstr "Pro provedení této akce odešli příslušný formulář."
 
-#: pages/page_ip_release.php pages/page_networking.php public/index.php
-msgid "Action failed"
-msgstr "Akce se nezdařila"
-
 #: pages/page_ip_release.php
 msgid "Campaign closed"
 msgstr "Kampaň uzavřena"
@@ -9799,6 +9791,10 @@ msgid "Theme"
 msgstr "Vzhled"
 
 #: public/index.php
+msgid "Use account theme"
+msgstr "Podle nastavení účtu"
+
+#: public/index.php
 msgid "Maintenance mode"
 msgstr "Režim údržby"
 
@@ -9813,19 +9809,20 @@ msgstr ""
 "dat.<br />"
 
 #: public/index.php
-msgid "Error occured"
-msgstr "Došlo k chybě"
-
-#: public/index.php
 msgid "Unable to connect to the API server. Please contact the support."
 msgstr "Nelze se připojit k serveru API. Kontaktujte prosím podporu."
 
 #: public/index.php
+msgid "Token invalid"
+msgstr "Token je neplatný"
+
+#: public/index.php
 msgid ""
-"An unhandled error occured in communication with the API. Please contact the "
-"support."
+"Your security token is either invalid or expired. Please try to repeat the "
+"action, you will be given a new, valid token."
 msgstr ""
-"V komunikaci s API došlo k neošetřené chybě. Kontaktujte prosím podporu."
+"Váš bezpečnostní token je buď neplatný, nebo vypršela jeho platnost. Zkuste "
+"akci zopakovat, obdržíte nový platný token."
 
 #: public/index.php
 msgid "NAS"
@@ -9846,6 +9843,12 @@ msgstr "Upravit pole nápovědy"
 #: public/index.php
 msgid "Help"
 msgstr "Pomoc"
+
+#~ msgid "This browser is using its own theme setting."
+#~ msgstr "V tomto prohlížeči platí vlastní nastavení vzhledu."
+
+#~ msgid "Default theme saved."
+#~ msgstr "Výchozí vzhled je uložený."
 
 #~ msgid "%"
 #~ msgstr "%"

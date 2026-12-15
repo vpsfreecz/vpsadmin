@@ -81,7 +81,7 @@ function print_newm()
 
 function print_member_account_theme($userId, $draft)
 {
-    global $api, $xtpl;
+    global $xtpl;
 
     $id = webui_theme_account_id();
     if ($id === null || $id !== (string) $userId) {
@@ -89,39 +89,95 @@ function print_member_account_theme($userId, $draft)
     }
 
     $theme = webui_account_theme();
-    $label = h(_('Default theme'));
+    $label = h(_('Default theme')) . ':';
     $options = [
         'auto' => _('Automatic theme'),
         'light' => _('Light theme'),
         'dark' => _('Dark theme'),
     ];
-    $overrideNotice = '<span id="account-theme-override" hidden>'
-        . h(_('This browser is using its own theme setting.')) . ' '
-        . '<button type="button">' . h(_('Use account theme')) . '</button></span>';
 
-    if ($theme === null || !$api->webui_user_setting->set) {
-        $xtpl->table_td($label);
+    if ($theme === null || webui_account_theme_write_resource() === null) {
         $unavailable = h(_('The account theme is unavailable.'));
+        $xtpl->table_td($label);
         $xtpl->table_td($theme === null ? $unavailable : h($options[$theme]));
-        $xtpl->table_td(($theme === null ? '' : $unavailable . ' ') . $overrideNotice);
+        if ($theme !== null) {
+            $xtpl->table_td($unavailable);
+        }
         $xtpl->table_tr();
-        $xtpl->table_out();
         return;
     }
 
-    $xtpl->form_create('?page=adminm&section=members&action=edit_theme&id=' . $id, 'post');
+    $xtpl->form_set_hidden_fields(['account_theme_baseline' => $draft['baseline'] ?? $theme]);
     $xtpl->form_add_select(
         '<label for="account-theme-choice">' . $label . '</label>',
         'account_theme',
         $options,
-        $draft ?? $theme,
-        $overrideNotice,
+        $draft['value'] ?? $theme,
         id: 'account-theme-choice'
     );
-    $xtpl->form_out(_('Save'));
 }
 
-function print_editm($u, $themeDraft = null)
+function member_profile_params()
+{
+    $required = ['language'];
+    $optional = ['m_mailer_enable', 'time_zone'];
+    if (isAdmin()) {
+        $required = [...$required, 'm_nick', 'm_level', 'm_info', 'm_monthly_payment'];
+        $optional = [...$optional, 'm_password_reset', 'm_lockout'];
+    }
+    foreach ($required as $field) {
+        if (!is_string($_POST[$field] ?? null)) {
+            return null;
+        }
+    }
+    foreach ($optional as $field) {
+        if (array_key_exists($field, $_POST) && !is_string($_POST[$field])) {
+            return null;
+        }
+    }
+    if (!ctype_digit($_POST['language']) || (int) $_POST['language'] < 1
+        || (isAdmin() && !ctype_digit($_POST['m_level']))
+    ) {
+        return null;
+    }
+
+    $params = [
+        'mailer_enabled' => isset($_POST['m_mailer_enable']),
+        'language' => $_POST['language'],
+        'time_zone' => $_POST['time_zone'] ?? null,
+    ];
+    if (isAdmin()) {
+        $params += [
+            'login' => $_POST['m_nick'],
+            'level' => $_POST['m_level'],
+            'info' => $_POST['m_info'],
+            'password_reset' => isset($_POST['m_password_reset']),
+            'lockout' => isset($_POST['m_lockout']),
+        ];
+    }
+
+    return $params;
+}
+
+function member_profile_matches($user, $params)
+{
+    if ($params['mailer_enabled'] !== (bool) $user->mailer_enabled
+        || (int) $params['language'] !== (int) $user->language_id
+        || (string) $params['time_zone'] !== (string) $user->time_zone
+    ) {
+        return false;
+    }
+
+    return !isAdmin() || (
+        $params['login'] === (string) $user->login
+        && (int) $params['level'] === (int) $user->level
+        && $params['info'] === (string) $user->info
+        && $params['password_reset'] === (bool) $user->password_reset
+        && $params['lockout'] === (bool) $user->lockout
+    );
+}
+
+function print_editm($u, $themeDraft = null, $memberValues = [], $paymentValue = null)
 {
     global $xtpl, $cfg_privlevel, $config, $api;
 
@@ -155,8 +211,8 @@ function print_editm($u, $themeDraft = null)
     if (isAdmin()) {
         $xtpl->table_add_category('&nbsp;');
 
-        $xtpl->form_add_input(_("Nickname") . ':', 'text', '30', 'm_nick', $u->login, _("A-Z, a-z, dot, dash"), 63);
-        $xtpl->form_add_select(_("Privileges") . ':', 'm_level', $cfg_privlevel, $u->level, '');
+        $xtpl->form_add_input(_("Nickname") . ':', 'text', '30', 'm_nick', $memberValues['login'] ?? $u->login, _("A-Z, a-z, dot, dash"), 63);
+        $xtpl->form_add_select(_("Privileges") . ':', 'm_level', $cfg_privlevel, $memberValues['level'] ?? $u->level, '');
 
     } else {
         $xtpl->table_td(_("Nickname") . ':');
@@ -190,7 +246,7 @@ function print_editm($u, $themeDraft = null)
     }
 
     $xtpl->table_td(_('Enable mail notifications from vpsAdmin') . ':');
-    $xtpl->form_add_checkbox_pure('m_mailer_enable', '1', $u->mailer_enabled, $hint = '');
+    $xtpl->form_add_checkbox_pure('m_mailer_enable', '1', $memberValues['mailer_enabled'] ?? $u->mailer_enabled, $hint = '');
     $xtpl->table_td('<a href="?page=reminder&action=reminder&resource=user&id=' . $u->id . '">' . _('Configure payment reminder') . '</a>');
     $xtpl->table_tr();
 
@@ -198,31 +254,32 @@ function print_editm($u, $themeDraft = null)
     api_param_to_form_pure(
         'language',
         $api->user->update->getParameters('input')->language,
-        $u->language_id,
+        $memberValues['language'] ?? $u->language_id,
         null,
         false
     );
     $xtpl->table_td(_('Used to localize vpsAdmin, API responses, and e-mails.'));
     $xtpl->table_tr();
+    print_member_account_theme($u->id, $themeDraft);
     $xtpl->form_add_select(
         _('Time zone') . ':',
         'time_zone',
         time_zone_options(true),
-        post_val('time_zone', $u->time_zone ?? ''),
+        array_key_exists('time_zone', $memberValues)
+            ? ($memberValues['time_zone'] ?? '') : post_val('time_zone', $u->time_zone ?? ''),
         _('Used to format dates and times in vpsAdmin and e-mails.')
     );
 
     if (isAdmin()) {
-        $xtpl->form_add_input(_("Monthly payment") . ':', 'text', '30', 'm_monthly_payment', $u->monthly_payment, ' ');
-        $xtpl->form_add_textarea(_("Info") . ':', 28, 4, 'm_info', $u->info, _("Note for administrators"));
+        $xtpl->form_add_input(_("Monthly payment") . ':', 'text', '30', 'm_monthly_payment', $paymentValue ?? $u->monthly_payment, ' ');
+        $xtpl->form_add_textarea(_("Info") . ':', 28, 4, 'm_info', $memberValues['info'] ?? $u->info, _("Note for administrators"));
 
-        $xtpl->form_add_checkbox(_("Require password reset") . ':', 'm_password_reset', '1', $u->password_reset, $hint = '');
-        $xtpl->form_add_checkbox(_("Lock-out") . ':', 'm_lockout', '1', $u->lockout, $hint = '');
+        $xtpl->form_add_checkbox(_("Require password reset") . ':', 'm_password_reset', '1', $memberValues['password_reset'] ?? $u->password_reset, $hint = '');
+        $xtpl->form_add_checkbox(_("Lock-out") . ':', 'm_lockout', '1', $memberValues['lockout'] ?? $u->lockout, $hint = '');
     }
 
     $xtpl->form_out(_("Save"));
-
-    print_member_account_theme($u->id, $themeDraft);
+    $xtpl->form_set_hidden_fields([]);
 
     if (isAdmin()) {
         $xtpl->table_add_category(_('Contact'));
@@ -1185,56 +1242,145 @@ if (isLoggedIn()) {
             print_editm(isAdmin() ? $api->user->find($_GET["id"]) : $api->user->current());
             break;
         case 'edit_member':
-            csrf_check();
+            $id = $_GET['id'] ?? null;
+            if (($_SERVER['REQUEST_METHOD'] ?? null) !== 'POST' || !is_string($id) || !ctype_digit($id)) {
+                $xtpl->perex(_('Invalid request'), '');
+                break;
+            }
+            $token = $_POST['csrf_token'] ?? null;
+            if (!is_string($token) || $token === '') {
+                throw new CsrfTokenInvalid();
+            }
+            csrf_check('common', $token);
 
-            try {
-                $user = $api->user->show($_GET['id']);
-
-                $params = [
-                    'mailer_enabled' => isset($_POST['m_mailer_enable']),
-                    'language' => $_POST['language'],
-                    'time_zone' => $_POST['time_zone'] ?? null,
-                ];
-
-                if (isAdmin()) {
-                    $params['login'] = $_POST['m_nick'];
-                    $params['level'] = $_POST['m_level'];
-                    $params['info'] = $_POST['m_info'];
-                    $params['password_reset'] = isset($_POST['m_password_reset']);
-                    $params['lockout'] = isset($_POST['m_lockout']);
+            $themeDraft = null;
+            $invalidTheme = false;
+            $hasThemeFields = array_key_exists('account_theme', $_POST)
+                || array_key_exists('account_theme_baseline', $_POST);
+            if ($hasThemeFields) {
+                if (webui_theme_account_id() !== $id) {
+                    $xtpl->perex(_('Invalid request'), '');
+                    break;
                 }
-
-                $user->update($params);
-                if ($_SESSION['user']['id'] == $user->id) {
-                    $_SESSION['user']['time_zone'] = $params['time_zone'] ?: null;
-                    $languageCode = lang_code_by_id($params['language']);
-                    if ($languageCode) {
-                        $_SESSION['user']['language'] = $languageCode;
-                        $locale = webui_locale_for_api_language($languageCode, $langs ?? null);
-                        if (isset($lang) && $locale) {
-                            $lang->set_current_lang($locale);
-                        }
-                        $api->setLanguage($languageCode);
-                        $api->setup(true);
-                        $_SESSION['api_description'] = $api->getDescription();
-                    }
-                    set_request_time_zone($_SESSION['user']['time_zone']);
+                $value = webui_theme_preference($_POST['account_theme'] ?? null);
+                $baseline = webui_theme_preference($_POST['account_theme_baseline'] ?? null);
+                $invalidTheme = $value === null || $baseline === null;
+                if (!$invalidTheme && $value !== $baseline) {
+                    $themeDraft = ['value' => $value, 'baseline' => $baseline];
                 }
-
-                if (isAdmin() && $user->monthly_payment != $_POST['m_monthly_payment']) {
-                    $api->user_account->update($user->id, [
-                        'monthly_payment' => $_POST['m_monthly_payment'],
-                    ]);
-                }
-
-                notify_user(_('User updated'), _('The user was successfully updated.'));
-                redirect('?page=adminm&action=edit&id=' . $user->id);
-
-            } catch (\HaveAPI\Client\Exception\ActionFailed $e) {
-                $xtpl->perex_format_errors(_('User update failed'), $e->getResponse());
-                print_editm($api->user->find($_GET['id']));
             }
 
+            $user = $api->user->show($id);
+            if ($hasThemeFields && (string) $user->id !== $id) {
+                $xtpl->perex(_('Invalid request'), '');
+                break;
+            }
+            $params = member_profile_params();
+            $paymentDraft = null;
+            $invalidPayment = false;
+            if ($params !== null && isAdmin() && (string) $user->monthly_payment !== $_POST['m_monthly_payment']) {
+                // Use the HaveAPI Integer codec's string normalization for the preflight.
+                $amount = trim($_POST['m_monthly_payment']);
+                if (!preg_match('/^[+-]?\d+$/', $amount)) {
+                    $paymentDraft = $_POST['m_monthly_payment'];
+                    $invalidPayment = true;
+                } elseif ((int) $user->monthly_payment !== intval($amount, 10)) {
+                    $paymentDraft = intval($amount, 10);
+                    $invalidPayment = !$api->user_account;
+                }
+            }
+            if ($params === null || $invalidTheme || $invalidPayment) {
+                if ($params === null) {
+                    unset($_POST['language'], $_POST['time_zone']);
+                }
+                $xtpl->perex(_('Invalid input'), _('Some input parameters are not valid.'));
+                print_editm($user, $themeDraft, $params ?? [], $paymentDraft);
+                break;
+            }
+
+            $themeToSave = null;
+            if ($themeDraft !== null) {
+                $liveTheme = webui_account_theme();
+                if ($liveTheme === null || webui_account_theme_write_resource() === null) {
+                    $xtpl->perex(_('The account theme is unavailable.'), '');
+                    print_editm($user, $themeDraft, $params, $paymentDraft);
+                    break;
+                }
+                if ($liveTheme !== $value) {
+                    $themeToSave = $value;
+                }
+            }
+
+            $profileSaved = false;
+            $memberValues = $params;
+            $paymentValue = $paymentDraft;
+            try {
+                if ($themeDraft === null || !member_profile_matches($user, $params)) {
+                    $updated = $user->update($params);
+                    $profileSaved = true;
+                    // User Update omits payment fields from the full User Show view.
+                    $memberValues = array_intersect_key($updated->attributes(), $params);
+                    if (array_key_exists('language', $memberValues)) {
+                        $memberValues['language'] = $updated->language_id;
+                    }
+                    unset($_POST['language'], $_POST['time_zone']);
+                    if ($_SESSION['user']['id'] == $user->id) {
+                        $_SESSION['user']['time_zone'] = $params['time_zone'] ?: null;
+                        $languageCode = lang_code_by_id($params['language']);
+                        if ($languageCode) {
+                            $_SESSION['user']['language'] = $languageCode;
+                            $locale = webui_locale_for_api_language($languageCode, $langs ?? null);
+                            if (isset($lang) && $locale) {
+                                $lang->set_current_lang($locale);
+                            }
+                            $api->setLanguage($languageCode);
+                            $api->setup(true);
+                            $_SESSION['api_description'] = $api->getDescription();
+                        }
+                        set_request_time_zone($_SESSION['user']['time_zone']);
+                    }
+                }
+
+                if ($paymentDraft !== null) {
+                    $account = $api->user_account->update($user->id, ['monthly_payment' => $paymentDraft]);
+                    $profileSaved = true;
+                    $paymentValue = $account->monthly_payment;
+                }
+            } catch (\HaveAPI\Client\Exception\ActionFailed $e) {
+                $xtpl->perex(
+                    $profileSaved ? _('Action failed') : _('User update failed'),
+                    ($profileSaved ? _('The user was successfully updated.') . '<br>' : '') . format_errors($e->getResponse())
+                );
+                print_editm($user, $themeDraft, $memberValues, $paymentValue);
+                break;
+            } catch (\HaveAPI\Client\Exception\ValidationError $e) {
+                $xtpl->perex(
+                    _('Invalid input'),
+                    ($profileSaved ? _('The user was successfully updated.') . '<br>' : '') . format_validation_errors($e->getErrors())
+                );
+                print_editm($user, $themeDraft, $memberValues, $paymentValue);
+                break;
+            } catch (\HaveAPI\Client\Exception\Base|\Httpful\Exception\ConnectionErrorException|\Httpful\Exception\JsonParseException $e) {
+                $xtpl->perex(
+                    _('Error occured'),
+                    ($profileSaved ? _('The user was successfully updated.') . '<br>' : '')
+                    . _('An unhandled error occured in communication with the API. Please contact the support.')
+                );
+                print_editm($user, $themeDraft, $memberValues, $paymentValue);
+                break;
+            }
+
+            if ($themeToSave !== null) {
+                $themeError = webui_save_account_theme($id, $themeToSave);
+                if ($themeError !== null) {
+                    $xtpl->perex($themeError, $profileSaved ? _('The user was successfully updated.') : '');
+                    print_editm($user, $themeDraft, $memberValues, $paymentValue);
+                    break;
+                }
+            }
+
+            notify_user(_('User updated'), _('The user was successfully updated.'));
+            redirect('?page=adminm&action=edit&id=' . $user->id);
             break;
         case 'passwd':
             $u = $api->user->find($_GET["id"]);
@@ -1288,48 +1434,6 @@ if (isLoggedIn()) {
                 print_editm($api->user->find($_GET['id']));
             }
 
-            break;
-        case 'edit_theme':
-            $id = webui_theme_account_id();
-            if ($_SERVER['REQUEST_METHOD'] !== 'POST' || $id === null || ($_GET['id'] ?? null) !== $id) {
-                $xtpl->perex(_('Invalid request'), '');
-                break;
-            }
-
-            $value = webui_theme_preference($_POST['account_theme'] ?? null);
-            try {
-                $token = $_POST['csrf_token'] ?? null;
-                if (!is_string($token) || $token === '') {
-                    throw new CsrfTokenInvalid();
-                }
-                csrf_check('common', $token);
-
-                if ($value === null) {
-                    $xtpl->perex(_('Invalid input'), _('Some input parameters are not valid.'));
-                } elseif (webui_account_theme() === null || !$api->webui_user_setting->set) {
-                    $xtpl->perex(_('The account theme is unavailable.'), '');
-                } else {
-                    $saved = $api->webui_user_setting->set('ui', 'theme', ['value' => $value]);
-                    $receipt = $saved instanceof \HaveAPI\Client\ResourceInstance ? $saved->getApiResponse() : null;
-                    $row = $receipt?->getResponse();
-                    if (
-                        $receipt?->isOk() === true
-                        && ($row->namespace ?? null) === 'ui'
-                        && ($row->key ?? null) === 'theme'
-                        && ($row->user->id ?? null) === (int) $id
-                        && ($row->value ?? null) === $value
-                    ) {
-                        notify_user(_('Default theme saved.'));
-                        redirect('?page=adminm&action=edit&id=' . $id);
-                    }
-                    $xtpl->perex(_('Could not save the account theme.'), '');
-                }
-            } catch (\HaveAPI\Client\Exception\Base|\Httpful\Exception\ConnectionErrorException|\Httpful\Exception\JsonParseException $e) {
-                $xtpl->perex(_('Could not save the account theme.'), '');
-            } catch (\CsrfTokenInvalid $e) {
-                $xtpl->perex(_('Token invalid'), _('Your security token is either invalid or expired. Please try to repeat the action, you will be given a new, valid token.'));
-            }
-            print_editm($api->user->current(), $value);
             break;
         case 'session_control':
             csrf_check();

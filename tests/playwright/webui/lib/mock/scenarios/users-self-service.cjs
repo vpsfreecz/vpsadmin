@@ -97,7 +97,13 @@ function usersSelfService() {
   read('other-member-resources-denied', '/v7.0/users/3/cluster_resources', () => failure('Access denied'), { query: (values) => { assert.deepEqual(values, { '_meta[includes]': 'environment,cluster_resource' }); return true; } });
   read('member-vps-count', '/v7.0/vpses', () => ok({ vpses: [] }, { total_count: 0 }), { query: (values) => { assert.deepEqual(values, { 'vps[user]': '2', 'vps[limit]': '0', '_meta[count]': 'true' }); return true; } });
   update('browser-time-zone', 21, { time_zone: 'Europe/Prague' }, { headers: { 'x-haveapi-oauth2-token': 'fixture-access-21' } });
-  update('member-settings', 2, { mailer_enabled: true, language: 1, time_zone: '' });
+  const ordinarySettings = { mailer_enabled: true, language: 1, time_zone: '' };
+  const mixedSettings = { ...ordinarySettings, time_zone: 'UTC' };
+  write('member-theme-rejected', 'PUT', '/v7.0/users/2', 'user', mixedSettings,
+    () => failure('Fixture member update rejection', { time_zone: ['Fixture member time zone rejected'] }));
+  update('member-theme-confirmed', 2, mixedSettings, { after: ['member-theme-rejected'] });
+  update('member-stale-theme-settings', 2, ordinarySettings, { after: ['theme-save'] });
+  update('member-settings', 2, ordinarySettings, { after: ['member-stale-theme-settings'] });
   update('authentication-off', 2, { enable_basic_auth: false, enable_token_auth: false, enable_new_login_notification: false });
   update('authentication-on', 2, { enable_basic_auth: true, enable_token_auth: true, enable_new_login_notification: true }, { after: ['authentication-off'] });
   update('session-control-off', 2, { enable_single_sign_on: false, preferred_session_length: 300, preferred_logout_all: true });
@@ -137,7 +143,7 @@ function usersSelfService() {
     });
   }
   write('theme-save-rejected', 'PUT', '/v7.0/webui_user_settings/ui/theme', 'webui_user_setting', { value: (value) => value === 'light' },
-    () => failure('Fixture theme rejection'), { after: ['account-theme-2'] });
+    () => failure('Fixture theme rejection'), { after: ['member-theme-confirmed'] });
   write('theme-save', 'PUT', '/v7.0/webui_user_settings/ui/theme', 'webui_user_setting', { value: (value) => value === 'light' },
     ({ value }) => {
       state.accountTheme = resourceRow(451, {
@@ -207,10 +213,11 @@ function usersSelfService() {
     ? ok({ totp_devices: [] }, { total_count: state.totp?.enabled === true ? 1 : 0 })
     : ok({ totp_devices: state.totp ? [state.totp] : [] }),
   { headers: { authorization: 'Bearer fixture-access-2' }, query: listOrCount('totp_device') });
-  for (const account of [timeZoneTip.set, timeZoneTip.dismiss]) {
+  for (const account of Object.values(timeZoneTip)) {
     for (const [namespace, collection] of [['totp_device', 'totp_devices'], ['webauthn_credential', 'webauthn_credentials']]) {
       read(`profile-${account.id}-${collection}`, `/v7.0/users/${account.id}/${collection}`, () => ok({ [collection]: [] }, { total_count: 0 }), {
-        headers: { authorization: `Bearer fixture-access-${account.id}` }, query: countQuery(namespace), min: 1, max: 1,
+        headers: { authorization: `Bearer fixture-access-${account.id}` }, query: countQuery(namespace),
+        min: 1, max: account.id === timeZoneTip.utc.id ? 2 : 1,
       });
     }
   }

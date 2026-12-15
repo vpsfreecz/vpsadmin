@@ -44,6 +44,48 @@ function webui_account_theme()
     return $themes[$userId];
 }
 
+function webui_account_theme_write_resource()
+{
+    global $api;
+
+    $resource = $api->webui_user_setting;
+
+    return $resource && $resource->set ? $resource : null;
+}
+
+function webui_save_account_theme(string $userId, string $value): ?string
+{
+    try {
+        $resource = webui_account_theme_write_resource();
+        if ($resource === null) {
+            return _('The account theme is unavailable.');
+        }
+
+        $saved = $resource->set('ui', 'theme', ['value' => $value]);
+        $receipt = $saved instanceof \HaveAPI\Client\ResourceInstance ? $saved->getApiResponse() : null;
+        $row = $receipt?->getResponse();
+        if (
+            $receipt?->isOk() === true
+            && ($row->namespace ?? null) === 'ui'
+            && ($row->key ?? null) === 'theme'
+            && ($row->user->id ?? null) === (int) $userId
+            && ($row->value ?? null) === $value
+        ) {
+            return null;
+        }
+    } catch (\HaveAPI\Client\Exception\ActionFailed $e) {
+        if ($e->getResponse()->isOk() === false) {
+            return _('Could not save the account theme.');
+        }
+    } catch (\HaveAPI\Client\Exception\ValidationError $e) {
+        return _('Could not save the account theme.');
+    } catch (\HaveAPI\Client\Exception\Base|\Httpful\Exception\ConnectionErrorException|\Httpful\Exception\JsonParseException $e) {
+        // A missing receipt leaves the result unknown until the next read.
+    }
+
+    return _('Could not confirm the account theme change.');
+}
+
 function webui_theme_from_settings(array $rows, string $userId): string
 {
     $legacy = null;
