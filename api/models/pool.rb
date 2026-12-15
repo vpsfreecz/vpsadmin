@@ -3,6 +3,8 @@ require 'vpsadmin/api/dataset_properties'
 require_relative 'lockable'
 
 class Pool < ApplicationRecord
+  class NoSuitablePool < RuntimeError; end
+
   belongs_to :node
   has_many :dataset_in_pools
   has_many :dataset_properties
@@ -78,7 +80,7 @@ class Pool < ApplicationRecord
 
     if pool.nil?
       if required_diskspace
-        raise "no suitable pool available on #{node.domain_name} for #{required_diskspace} MiB"
+        raise NoSuitablePool, "no suitable pool available on #{node.domain_name} for #{required_diskspace} MiB"
       end
 
       raise "no pool available on #{node.domain_name}"

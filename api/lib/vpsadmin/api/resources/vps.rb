@@ -371,7 +371,8 @@ class VpsAdmin::API::Resources::VPS < HaveAPI::Resource
           location: input[:location],
           hypervisor_type: input[:os_template].hypervisor_type,
           cgroup_version: required_cgroup,
-          required_diskspace:
+          required_diskspace:,
+          raise_on_no_pool: true
         )
 
         error!('no free node is available in selected environment/location') unless node
@@ -432,6 +433,15 @@ class VpsAdmin::API::Resources::VPS < HaveAPI::Resource
 
       @chain, vps = VpsAdmin::API::Operations::Vps::Create.run(to_db_names(input), input, opts)
       vps
+    rescue ::Pool::NoSuitablePool
+      if current_user.role == :admin
+        error!(VpsAdmin::API::I18n.message('errors.vps_storage_unavailable_on_node'))
+      elsif node.nil? && !current_user.env_config(requested_environment, :can_create_vps)
+        # A failed pick precedes the environment permission check.
+        error!('no free node is available in selected environment/location')
+      else
+        error!(VpsAdmin::API::I18n.message('errors.vps_storage_unavailable'))
+      end
     rescue ActiveRecord::RecordInvalid => e
       error!('save failed', to_param_names(e.record.errors.to_hash, :input))
     rescue VpsAdmin::API::Exceptions::OperationError,

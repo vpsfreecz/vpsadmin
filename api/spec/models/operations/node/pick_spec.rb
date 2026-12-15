@@ -65,6 +65,22 @@ RSpec.describe VpsAdmin::API::Operations::Node::Pick do
     expect(picked).to eq(node_b)
   end
 
+  it 'returns no node by default when all pools fail the storage check' do
+    node = create_node!
+    create_hypervisor_pool!(
+      node: node,
+      total_space: 10_000,
+      used_space: 9_000,
+      available_space: 1_000,
+      checked_at: Time.now.utc
+    )
+    allow(Node).to receive(:pick_by_location).and_return([node])
+
+    picked = described_class.run(location: location, required_diskspace: 1_000)
+
+    expect(picked).to be_nil
+  end
+
   it 'preserves existing behavior when required diskspace is omitted' do
     node_a = create_node!
     node_b = create_node!

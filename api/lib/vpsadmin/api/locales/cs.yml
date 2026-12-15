@@ -2858,6 +2858,12 @@ cs:
         a znovu jej potvrď.
       vps_already_marked_for_deletion: VPS už je označeno ke smazání.
       vps_count_limit_reached: V tomto prostředí už máš maximální počet VPS.
+      vps_storage_unavailable: Pro VPS se nepodařilo přidělit požadované místo na
+        disku. Zkus zadat menší velikost disku nebo vybrat jinou dostupnou lokaci.
+        Pokud ani jedna možnost nepřipadá v úvahu, obrať se na podporu.
+      vps_storage_unavailable_on_node: Na vybraném nodu se nepodařilo přidělit požadované
+        místo na disku pro VPS. Zkus vybrat jiný node nebo zadat menší velikost disku.
+        Pokud ani jedna možnost nepřipadá v úvahu, obrať se na podporu.
     incident_reports:
       notices:
         stop_completed:

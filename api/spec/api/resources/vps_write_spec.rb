@@ -271,6 +271,141 @@ RSpec.describe 'VpsAdmin::API::Resources::VPS write actions' do # rubocop:disabl
       expect(response_message).to include('user namespace map has to belong to VPS owner')
     end
 
+    context 'with real storage placement' do
+      let(:storage_payload) do
+        payload.merge(user: SpecSeed.user.id, diskspace: 320 * 1024, ipv4: 0, ipv6: 0, start: false)
+      end
+      let(:location_payload) do
+        storage_payload.except(:user, :node).merge(location: SpecSeed.location.id)
+      end
+      let(:storage_messages) do
+        {
+          admin: {
+            'en' => 'The requested disk space for this VPS could not be allocated on the selected node. ' \
+                    'Try another node or request less disk space. If neither is an option, contact support.',
+            'cs' => 'Na vybraném nodu se nepodařilo přidělit požadované místo na disku pro VPS. ' \
+                    'Zkus vybrat jiný node nebo zadat menší velikost disku. ' \
+                    'Pokud ani jedna možnost nepřipadá v úvahu, obrať se na podporu.'
+          },
+          member: {
+            'en' => 'The requested disk space for this VPS could not be allocated. ' \
+                    'Try requesting less disk space or choosing another available location. ' \
+                    'If neither is an option, contact support.',
+            'cs' => 'Pro VPS se nepodařilo přidělit požadované místo na disku. ' \
+                    'Zkus zadat menší velikost disku nebo vybrat jinou dostupnou lokaci. ' \
+                    'Pokud ani jedna možnost nepřipadá v úvahu, obrať se na podporu.'
+          }
+        }
+      end
+
+      before do
+        allow(TransactionChains::Vps::Create).to receive(:fire).and_call_original
+        ensure_signer_unlocked!
+        ensure_numeric_resources!(user: SpecSeed.user, environment: SpecSeed.environment)
+        create_user_namespace_map!(SpecSeed.user)
+        set_env_config!(
+          user: SpecSeed.user,
+          environment: SpecSeed.environment,
+          attrs: { can_create_vps: true, max_vps_count: 10 }
+        )
+        fresh_node_status!(SpecSeed.node)
+        # A 320 GiB request fits in raw space and brings projected usage to 97%.
+        SpecSeed.pool.update!(
+          is_open: true,
+          max_datasets: 10,
+          refquota_check: true,
+          state: :online,
+          total_space: 1000 * 1024,
+          used_space: 650 * 1024,
+          available_space: 350 * 1024,
+          checked_at: Time.now.utc
+        )
+        seed_pool_dataset_properties!(SpecSeed.pool)
+        header 'Accept-Language', 'en'
+      end
+
+      after { header 'Accept-Language', nil }
+
+      def creation_counts
+        [Vps, Dataset, DatasetInPool, TransactionChain, Transaction, ClusterResourceUse, ResourceLock]
+          .map { |model| model.unscoped.count }
+      end
+
+      def expect_placement_error(user, request, message)
+        expect do
+          as(user) { json_post index_path, vps: request }
+        end.not_to(change { creation_counts })
+
+        expect_status(200)
+        expect(json).to eq('status' => false, 'message' => message, 'response' => nil, 'errors' => {})
+      end
+
+      %w[en cs].each do |language|
+        it "localizes an explicit node's storage refusal in #{language}" do
+          header 'Accept-Language', language
+
+          expect_placement_error(SpecSeed.admin, storage_payload, storage_messages.fetch(:admin).fetch(language))
+        end
+
+        it "localizes an automatic location's storage refusal in #{language}" do
+          header 'Accept-Language', language
+
+          expect_placement_error(SpecSeed.user, location_payload, storage_messages.fetch(:member).fetch(language))
+        end
+      end
+
+      it 'returns member guidance when the pool declines after automatic node selection' do
+        allow(VpsAdmin::API::Operations::Node::Pick).to receive(:run).and_return(SpecSeed.node)
+
+        expect_placement_error(SpecSeed.user, location_payload, storage_messages.fetch(:member).fetch('en'))
+      end
+
+      it 'keeps the existing no-node error when no nodes qualify in the location' do
+        SpecSeed.node.update!(active: false)
+
+        expect_placement_error(SpecSeed.user, location_payload, 'no free node is available in selected environment/location')
+      end
+
+      it 'keeps the existing no-node error for a member without permission in the location' do
+        set_env_config!(user: SpecSeed.user, environment: SpecSeed.environment, attrs: { can_create_vps: false })
+
+        expect_placement_error(SpecSeed.user, location_payload, 'no free node is available in selected environment/location')
+      end
+
+      it 'keeps unexpected pool selection errors opaque and rolls back creation' do
+        diagnostic = "no suitable pool available on #{SpecSeed.node.domain_name} for 327680 MiB"
+        allow(Pool).to receive(:take_by_node!).and_raise(RuntimeError, diagnostic)
+
+        expect do
+          as(SpecSeed.admin) { json_post index_path, vps: storage_payload }
+        end.not_to(change { creation_counts })
+
+        expect(Pool).to have_received(:take_by_node!)
+        expect_status(500)
+        expect(json['status']).to be(false)
+        expect(last_response.body).not_to include(diagnostic)
+      end
+
+      it 'creates the VPS dataset and queues work when the automatic placement has room' do
+        SpecSeed.pool.update!(used_space: 300 * 1024, available_space: 700 * 1024)
+
+        expect do
+          as(SpecSeed.user) { json_post index_path, vps: location_payload }
+        end.to change(TransactionChain, :count).by(1)
+
+        expect_status(200)
+        expect(json['status']).to be(true)
+        vps = Vps.find(vps_obj.fetch('id'))
+        expect(vps.user).to eq(SpecSeed.user)
+        expect(vps.node).to eq(SpecSeed.node)
+        expect(vps.dataset_in_pool.pool).to eq(SpecSeed.pool)
+        expect(vps.dataset_in_pool.dataset.name).to eq(vps.id.to_s)
+        chain = TransactionChains::Vps::Create.order(:id).last!
+        expect(chain).to be_queued
+        expect(chain.transactions).not_to be_empty
+      end
+    end
+
     context 'when non-admin' do
       let(:user_payload) do
         {

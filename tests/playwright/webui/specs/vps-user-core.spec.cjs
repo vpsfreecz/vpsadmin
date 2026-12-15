@@ -3,7 +3,7 @@ const { test, expect } = require('@playwright/test');
 const { readFixtures } = require('../lib/fixtures.cjs');
 const { mockJourney } = require('../lib/mock-journey.cjs');
 const { login, logout } = require('../lib/pages/auth.cjs');
-const { acceptNextDialog, expectNotification, formByAction, gotoVpsDetail, waitForVpsStatus, waitForVpsTransactionsSettled } = require('../lib/pages/webui.cjs');
+const { acceptNextDialog, expectNotification, formByAction, gotoVpsDetail, submitForm, waitForVpsStatus, waitForVpsTransactionsSettled } = require('../lib/pages/webui.cjs');
 const {
   addAndRemoveRoutedIpAndHostAddress,
   bootFromTemplate,
@@ -167,6 +167,43 @@ test.describe.serial('VPS user core browser coverage', () => {
         'Po přihlášení přes SSH jej můžete změnit příkazem passwd.',
       );
       await expect(formByAction(page, 'action=netif')).toContainText('Routovaný veth');
+
+      await test.step('VPS creation displays a storage refusal in Czech and allows editing the disk size', async () => {
+        const { hostname, diskspace, message } = fixtures.vps.storageRefusal;
+        const params = new URLSearchParams({
+          page: 'adminvps',
+          action: 'new-step-4',
+          user: '',
+          location: fixtures.location.id,
+          os_template: fixtures.osTemplates.primary.id,
+          ...fixtures.vps.resources,
+          diskspace,
+        });
+        await page.goto(`/?${params}`, { waitUntil: 'domcontentloaded' });
+
+        const form = formByAction(page, 'action=new-submit');
+        await form.locator('input[name="hostname"]').fill(hostname);
+        await form.locator('select[name="user_namespace_map"]').selectOption(String(fixtures.user.userNamespaceMap.id));
+        await submitForm(form, 'Vytvořit VPS');
+
+        await expect(page).toHaveURL(/[?&]action=new-submit(?:&|$)/);
+        await expect(page.locator('html')).toHaveAttribute('lang', 'cs');
+        await expect(page.locator('#perex h1')).toHaveText('Vytvoření VPS se nezdařilo');
+        await expect(page.locator('#perex p')).toHaveText(`Chybová zpráva: ${message}`);
+        await expect(form.locator('input[name="hostname"]')).toHaveValue(hostname);
+        await expect(form.locator('select[name="node"]')).toHaveCount(0);
+
+        await page.getByRole('link', { name: 'Zpět k parametrům', exact: true }).click();
+        const resourceForm = page.locator('form[name="newvps-step3"]');
+        const diskInput = resourceForm.locator('input[name="diskspace"]');
+        await expect(diskInput).toHaveValue(String(diskspace));
+        const smallerDisk = fixtures.vps.resources.diskspace;
+        await diskInput.fill(String(smallerDisk));
+        await submitForm(resourceForm);
+        await expect(form).toHaveAttribute('action', new RegExp(`[?&]diskspace=${smallerDisk}(?:&|$)`));
+
+        await gotoVpsDetail(page, customVpsId);
+      });
     } catch (error) {
       bodyError = error;
       throw error;
