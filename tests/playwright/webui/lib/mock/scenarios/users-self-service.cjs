@@ -122,7 +122,30 @@ function usersSelfService() {
   read('password-changes', '/v7.0/password_change_logs', () => ok({ password_change_logs: state.passwordChanges }, { total_count: state.passwordChanges.length }), {
     query: query('password_change_log', { user: 2, limit: 25 }), after: ['password-restored'],
   });
-  read('tip-settings', '/v7.0/webui_user_settings', (req) => ok({ webui_user_settings: Object.values(state.tips).filter((row) => row.user.id === Number(req.headers.authorization?.replace('Bearer fixture-access-', '') || req.headers['x-haveapi-oauth2-token']?.replace('fixture-access-', ''))) }), { query: query('webui_user_setting', { namespace: 'tips', limit: 1000 }) });
+  const legacyTheme = resourceRow(450, {
+    namespace: 'ui', key: 'settings', user: userRows[2], value: '{"theme":"dark"}', created_at: stamp, updated_at: stamp,
+  }, ['ui', 'settings']);
+  for (const { id } of identities) {
+    read(`account-theme-${id}`, '/v7.0/webui_user_settings', () => {
+      if (id === timeZoneTip.utc.id) return failure('Fixture theme read unavailable');
+      const rows = id === 2 ? [legacyTheme, ...(state.accountTheme ? [state.accountTheme] : [])] : [];
+      return ok({ webui_user_settings: rows });
+    }, {
+      headers: { authorization: `Bearer fixture-access-${id}` },
+      query: { 'webui_user_setting[namespace]': 'ui', 'webui_user_setting[limit]': '64' },
+      max: id === 2 ? 120 : 8,
+    });
+  }
+  write('theme-save-rejected', 'PUT', '/v7.0/webui_user_settings/ui/theme', 'webui_user_setting', { value: (value) => value === 'light' },
+    () => failure('Fixture theme rejection'), { after: ['account-theme-2'] });
+  write('theme-save', 'PUT', '/v7.0/webui_user_settings/ui/theme', 'webui_user_setting', { value: (value) => value === 'light' },
+    ({ value }) => {
+      state.accountTheme = resourceRow(451, {
+        namespace: 'ui', key: 'theme', user: userRows[2], value, created_at: stamp, updated_at: stamp,
+      }, ['ui', 'theme']);
+      return ok({ webui_user_setting: state.accountTheme }, { path_params: ['ui', 'theme'] });
+    }, { after: ['theme-save-rejected'] });
+  read('tip-settings', '/v7.0/webui_user_settings', (req) => ok({ webui_user_settings: Object.values(state.tips).filter((row) => row.user.id === Number(req.headers.authorization?.replace('Bearer fixture-access-', '') || req.headers['x-haveapi-oauth2-token']?.replace('fixture-access-', ''))) }), { query: { 'webui_user_setting[namespace]': 'tips', 'webui_user_setting[limit]': '1000' } });
   for (const [id, action] of [[21, 'use_browser_time_zone'], [22, 'dismiss']]) {
     write(`tip-${id}`, 'PUT', '/v7.0/webui_user_settings/tips/time_zone_settings_v1', 'webui_user_setting', { value: (value) => {
       assert.deepEqual(Object.keys(value).sort(), ['action', 'browser_time_zone', 'dismissed_at', 'server_time_zone']);

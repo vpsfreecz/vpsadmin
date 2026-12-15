@@ -1,7 +1,7 @@
 <!-- BEGIN: main -->
 <?xml version="1.0"?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
-<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="{HTML_LANG}" lang="{HTML_LANG}">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="{HTML_LANG}" lang="{HTML_LANG}"{V_THEME_ATTRIBUTE}>
 <head>
     <meta http-equiv="content-type" content="text/html; charset=utf-8" />
     <meta http-equiv="content-language" content="{HTML_LANG}" />
@@ -27,24 +27,9 @@
 
 	This website template was downloaded from http://www.nuviotemplates.com - visit us for more templates -->
 
-    <script type="text/javascript">
-    // Apply a successful login handoff or browser preference before screen CSS.
-    (function () {
-        var theme = {V_LOGIN_THEME};
-        try {
-            if (theme === null) {
-                theme = localStorage.getItem('vpsadmin.webui.theme');
-            } else if (theme === 'auto') {
-                localStorage.removeItem('vpsadmin.webui.theme');
-            } else {
-                localStorage.setItem('vpsadmin.webui.theme', theme);
-            }
-        } catch (e) {}
-        if (theme === 'light' || theme === 'dark') {
-            document.documentElement.setAttribute('data-theme', theme);
-        }
-    }());
-    </script>
+    <script type="text/javascript" src="js/theme.js"
+        data-account-theme="{V_ACCOUNT_THEME}" data-login-theme="{V_LOGIN_THEME}"
+        data-login-override="{V_LOGIN_THEME_OVERRIDE}" data-signed-in="{V_THEME_SIGNED_IN}"></script>
     <link rel="stylesheet" media="screen,projection" type="text/css" href="template/css/main.css" />
     <!--[if lte IE 6]><link rel="stylesheet" type="text/css" href="template/css/main-msie.css" /><![endif]-->
     <link rel="stylesheet" media="screen,projection" type="text/css" href="template/css/scheme.css" />
@@ -55,7 +40,6 @@
 
     <title>{PAGE_TITLE} vpsAdmin</title>
     {SCRIPT}
-    <script type="text/javascript" src="js/theme.js" defer="defer"></script>
     <script type="text/javascript" src="js/jquery-1.11.3.min.js"></script>
     <script type="text/javascript" src="js/jquery.tablednd.js"></script>
     <script type="text/javascript" src="js/jquery.longclick.js"></script>
@@ -94,6 +78,12 @@
                 <input type="radio" name="webui-theme" id="webui-theme-dark" value="dark" aria-label="{L_THEME_DARK}" />
                 <span class="theme-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" /></svg></span>
             </label>
+            <!-- BEGIN: theme_account -->
+            <label class="theme-option" title="{L_THEME_ACCOUNT}">
+                <input type="radio" name="webui-theme" id="webui-theme-account" value="account" aria-label="{L_THEME_ACCOUNT}" />
+                <span class="theme-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" /><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2" /></svg></span>
+            </label>
+            <!-- END: theme_account -->
         </fieldset>
 	    <div id="langbox">
 	    <ul>

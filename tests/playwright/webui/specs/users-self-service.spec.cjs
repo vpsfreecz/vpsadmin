@@ -183,6 +183,14 @@ test.describe.serial('user members self-service browser coverage', () => {
       await login(page, account);
 
       await expect(timeZoneTip(page)).toBeHidden();
+      await gotoMemberEdit(page, account.id);
+      await expect(page.getByText('The account theme is unavailable.')).toBeVisible();
+      await expect(formByAction(page, 'action=edit_theme')).toHaveCount(0);
+      await expect(page.getByRole('radio', { name: 'Use account theme' })).toBeChecked();
+      await page.getByRole('radio', { name: 'Dark theme' }).check();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+      await page.getByRole('button', { name: 'Use account theme' }).click();
+      await expect(page.locator('html')).not.toHaveAttribute('data-theme');
       await logout(page, account.username);
     });
   });
@@ -196,6 +204,84 @@ test.describe.serial('user members self-service browser coverage', () => {
       await expect(timeZoneTip(page)).toBeHidden();
       await logout(page, account.username);
     });
+  });
+
+  test('default theme has its own save and keeps a browser override independent', async ({ page, browser }) => {
+    const { id, username } = fixtures.user;
+    const controller = new MockController(page.request);
+    const reads = async () => (await controller.state()).requests.filter((request) => request.id === 'account-theme-2').length;
+    await login(page, fixtures.user);
+    const beforeProfile = await reads();
+    await gotoMemberEdit(page, id);
+    expect(await reads()).toBe(beforeProfile + 1);
+
+    const editor = formByAction(page, 'action=edit_theme');
+    const choice = editor.getByLabel('Default theme');
+    const root = page.locator('html');
+    const automatic = page.getByRole('radio', { name: 'Automatic theme' });
+    const account = page.getByRole('radio', { name: 'Use account theme' });
+    const reset = page.getByRole('button', { name: 'Use account theme' });
+    const notice = page.getByText('This browser is using its own theme setting.');
+    await expect(choice).toHaveValue('dark');
+    await expect(account).toBeChecked();
+    await expect(root).toHaveAttribute('data-theme', 'dark');
+
+    const beforeQuickChoices = await mutationCalls(page);
+    await automatic.check();
+    await expect(root).not.toHaveAttribute('data-theme');
+    await expect(notice).toBeVisible();
+    await expect(reset).toBeVisible();
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(automatic).toBeChecked();
+    await expect(choice).toHaveValue('dark');
+    expect(await page.evaluate(() => localStorage.getItem('vpsadmin.webui.theme'))).toBe('auto');
+    expect(await mutationCalls(page)).toBe(beforeQuickChoices);
+
+    const action = memberActionUrl('edit_theme', id);
+    const token = await editor.locator('input[name="csrf_token"]').inputValue();
+    const settings = { csrf_token: token, account_theme: 'light' };
+    const get = await page.request.get(action);
+    expect(await get.text()).toContain('Invalid request');
+    const otherMember = await page.request.post(memberActionUrl('edit_theme', fixtures.users.secondary.id), { form: settings });
+    expect(await otherMember.text()).toContain('Invalid request');
+    const invalidTheme = await page.request.post(action, { form: { ...settings, account_theme: 'Light' } });
+    expect(await invalidTheme.text()).toContain('Invalid input');
+    const invalidToken = await page.request.post(action, { form: { ...settings, csrf_token: 'invalid-fixture-token' } });
+    expect(await invalidToken.text()).toContain('Token invalid');
+    expect(await mutationCalls(page)).toBe(beforeQuickChoices);
+
+    await choice.selectOption('light');
+    await submitForm(editor, 'Save');
+    await expectNotification(page, 'Could not save the account theme.');
+    await expect(choice).toHaveValue('light');
+    await reset.click();
+    await expect(account).toBeChecked();
+    await expect(root).toHaveAttribute('data-theme', 'dark');
+    await automatic.check();
+
+    await submitForm(editor, 'Save');
+    await expectNotification(page, 'Default theme saved.');
+    await expect(choice).toHaveValue('light');
+    await expect(automatic).toBeChecked();
+    await expect(root).not.toHaveAttribute('data-theme');
+    await expect(notice).toBeVisible();
+    await reset.click();
+    await expect(account).toBeChecked();
+    await expect(root).toHaveAttribute('data-theme', 'light');
+    expect(await page.evaluate(() => localStorage.getItem('vpsadmin.webui.theme'))).toBeNull();
+    expect(await mutationCalls(page)).toBe(beforeQuickChoices + 2);
+
+    const noJs = await browser.newContext({
+      baseURL: webuiBaseURL, javaScriptEnabled: false, colorScheme: 'dark', storageState: await page.context().storageState(),
+    });
+    try {
+      const freshPage = await noJs.newPage();
+      await gotoMemberEdit(freshPage, id);
+      await expect(freshPage.locator('#theme-controls')).toBeHidden();
+      await expect(freshPage.locator('html')).toHaveAttribute('data-theme', 'light');
+      await expect(formByAction(freshPage, 'action=edit_theme').getByLabel('Default theme')).toHaveValue('light');
+    } finally { await noJs.close(); }
+    await logout(page, username);
   });
 
   test('user member list and profile forms stay in self-service mode', async ({ page }) => {

@@ -33,6 +33,15 @@ $description = $api->getDescription();
 protocol_assert(isset($description->resources->user->actions->update), 'Missing authenticated update metadata');
 protocol_assert(isset($api->user->update->getParameters('input')->time_zone), 'Missing consumed time-zone parameter');
 
+$savedTheme = $api->webui_user_setting->set('ui', 'theme', ['value' => 'dark']);
+protocol_assert(
+    $savedTheme->namespace === 'ui' && $savedTheme->key === 'theme'
+    && $savedTheme->user_id === $admin->id && $savedTheme->value === 'dark',
+    'PHP theme Set receipt lost its identity or raw scalar'
+);
+$themes = $api->webui_user_setting->list(['namespace' => 'ui', 'key' => 'theme', 'limit' => 64]);
+protocol_assert(count($themes) === 1 && $themes->first()->value === 'dark', 'PHP theme Index did not return the saved scalar');
+
 $api->user->update($admin->id, ['time_zone' => 'Europe/Prague']);
 protocol_assert($api->user->show($admin->id)->time_zone === 'Europe/Prague', 'Real PHP write/read roundtrip failed');
 $api->setLanguage('cs');

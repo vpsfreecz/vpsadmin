@@ -35,20 +35,20 @@ browser's saved choice or automatic appearance.
 
 ### PHP WebUI
 
-The PHP WebUI stores its browser preference under `vpsadmin.webui.theme`.
-It stores only `light` or `dark`; automatic mode removes the key and follows
-the system. First-time guests use automatic mode. The normal login form sends
-the current preference and requests theme return. A direct login URL without
-a preference, or the form without JavaScript, starts in automatic mode.
+The PHP WebUI follows the saved account theme unless this browser has its own
+setting. See [WebUI account appearance](webui-appearance.md) for the account
+format and compatibility. The browser stores explicit choices under
+`vpsadmin.webui.theme`. Choosing Automatic while signed in sets a browser
+override. Choosing Automatic as a guest or choosing Use account theme clears it.
 
-After the native OAuth checks and PHP login initialization succeed, a valid
-returned theme takes precedence over the initiating preference. A missing or
-invalid value preserves that preference, including with older providers.
-A one-use PHP session handoff expires after 120 seconds and applies before
-the stylesheets on the next authenticated page. The page updates browser
-storage where allowed and applies the selection even when storage is denied.
-Failed authentication and arbitrary page query parameters do not change the
-browser preference. The flow does not write an account setting.
+The login form sends the current theme preference, defaulting to Automatic,
+and requests theme return. After OAuth verification and PHP login
+initialization, a valid selection that differs from the initiating preference
+sets a browser override. An echoed, missing or invalid selection leaves browser
+storage untouched. The handoff can be used once within 120 seconds. It keeps
+the initiating theme available when the account theme cannot be loaded. Only a
+successful handoff can save a theme from OAuth, and the change applies to the
+browser.
 
 ## Deployment branding
 

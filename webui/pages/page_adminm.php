@@ -79,7 +79,49 @@ function print_newm()
 	');
 }
 
-function print_editm($u)
+function print_member_account_theme($userId, $draft)
+{
+    global $api, $xtpl;
+
+    $id = webui_theme_account_id();
+    if ($id === null || $id !== (string) $userId) {
+        return;
+    }
+
+    $theme = webui_account_theme();
+    $label = h(_('Default theme'));
+    $options = [
+        'auto' => _('Automatic theme'),
+        'light' => _('Light theme'),
+        'dark' => _('Dark theme'),
+    ];
+    $overrideNotice = '<span id="account-theme-override" hidden>'
+        . h(_('This browser is using its own theme setting.')) . ' '
+        . '<button type="button">' . h(_('Use account theme')) . '</button></span>';
+
+    if ($theme === null || !$api->webui_user_setting->set) {
+        $xtpl->table_td($label);
+        $unavailable = h(_('The account theme is unavailable.'));
+        $xtpl->table_td($theme === null ? $unavailable : h($options[$theme]));
+        $xtpl->table_td(($theme === null ? '' : $unavailable . ' ') . $overrideNotice);
+        $xtpl->table_tr();
+        $xtpl->table_out();
+        return;
+    }
+
+    $xtpl->form_create('?page=adminm&section=members&action=edit_theme&id=' . $id, 'post');
+    $xtpl->form_add_select(
+        '<label for="account-theme-choice">' . $label . '</label>',
+        'account_theme',
+        $options,
+        $draft ?? $theme,
+        $overrideNotice,
+        id: 'account-theme-choice'
+    );
+    $xtpl->form_out(_('Save'));
+}
+
+function print_editm($u, $themeDraft = null)
 {
     global $xtpl, $cfg_privlevel, $config, $api;
 
@@ -179,6 +221,8 @@ function print_editm($u)
     }
 
     $xtpl->form_out(_("Save"));
+
+    print_member_account_theme($u->id, $themeDraft);
 
     if (isAdmin()) {
         $xtpl->table_add_category(_('Contact'));
@@ -1244,6 +1288,48 @@ if (isLoggedIn()) {
                 print_editm($api->user->find($_GET['id']));
             }
 
+            break;
+        case 'edit_theme':
+            $id = webui_theme_account_id();
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST' || $id === null || ($_GET['id'] ?? null) !== $id) {
+                $xtpl->perex(_('Invalid request'), '');
+                break;
+            }
+
+            $value = webui_theme_preference($_POST['account_theme'] ?? null);
+            try {
+                $token = $_POST['csrf_token'] ?? null;
+                if (!is_string($token) || $token === '') {
+                    throw new CsrfTokenInvalid();
+                }
+                csrf_check('common', $token);
+
+                if ($value === null) {
+                    $xtpl->perex(_('Invalid input'), _('Some input parameters are not valid.'));
+                } elseif (webui_account_theme() === null || !$api->webui_user_setting->set) {
+                    $xtpl->perex(_('The account theme is unavailable.'), '');
+                } else {
+                    $saved = $api->webui_user_setting->set('ui', 'theme', ['value' => $value]);
+                    $receipt = $saved instanceof \HaveAPI\Client\ResourceInstance ? $saved->getApiResponse() : null;
+                    $row = $receipt?->getResponse();
+                    if (
+                        $receipt?->isOk() === true
+                        && ($row->namespace ?? null) === 'ui'
+                        && ($row->key ?? null) === 'theme'
+                        && ($row->user->id ?? null) === (int) $id
+                        && ($row->value ?? null) === $value
+                    ) {
+                        notify_user(_('Default theme saved.'));
+                        redirect('?page=adminm&action=edit&id=' . $id);
+                    }
+                    $xtpl->perex(_('Could not save the account theme.'), '');
+                }
+            } catch (\HaveAPI\Client\Exception\Base|\Httpful\Exception\ConnectionErrorException|\Httpful\Exception\JsonParseException $e) {
+                $xtpl->perex(_('Could not save the account theme.'), '');
+            } catch (\CsrfTokenInvalid $e) {
+                $xtpl->perex(_('Token invalid'), _('Your security token is either invalid or expired. Please try to repeat the action, you will be given a new, valid token.'));
+            }
+            print_editm($api->user->current(), $value);
             break;
         case 'session_control':
             csrf_check();

@@ -51,11 +51,6 @@ function post_login_redirect_target($accessUrl)
     return $target;
 }
 
-function webui_theme_preference($value)
-{
-    return is_string($value) && in_array($value, ['light', 'dark', 'auto'], true) ? $value : null;
-}
-
 function consume_login_theme()
 {
     $handoff = $_SESSION['login_theme'] ?? null;
@@ -70,10 +65,16 @@ function consume_login_theme()
         return null;
     }
 
-    return webui_theme_preference($handoff['theme'] ?? null);
+    $initiating = webui_theme_preference($handoff['initiating'] ?? null);
+    if ($initiating === null) {
+        return null;
+    }
+    $selected = webui_theme_preference($handoff['selected'] ?? null);
+
+    return ['initiating' => $initiating, 'override' => $selected === $initiating ? null : $selected];
 }
 
-function loginUser($access_url, $theme = null)
+function loginUser($access_url, $initiatingTheme = null, $selectedTheme = null)
 {
     global $xtpl, $api;
 
@@ -108,9 +109,13 @@ function loginUser($access_url, $theme = null)
     csrf_init();
 
     $api->user->touch($m->id);
-    $theme = webui_theme_preference($theme);
-    if ($theme !== null) {
-        $_SESSION['login_theme'] = ['theme' => $theme, 'expires_at' => time() + 120];
+    $initiatingTheme = webui_theme_preference($initiatingTheme);
+    if ($initiatingTheme !== null) {
+        $_SESSION['login_theme'] = [
+            'initiating' => $initiatingTheme,
+            'selected' => webui_theme_preference($selectedTheme),
+            'expires_at' => time() + 120,
+        ];
     }
     $redirectTarget = post_login_redirect_target($access_url);
 

@@ -39,6 +39,7 @@ include WEBUI_ROOT . 'lib/tips.lib.php';
 include WEBUI_ROOT . 'lib/security.lib.php';
 include WEBUI_ROOT . 'lib/munin.lib.php';
 include WEBUI_ROOT . 'lib/login.lib.php';
+include WEBUI_ROOT . 'lib/theme.lib.php';
 include WEBUI_ROOT . 'lib/pagination.lib.php';
 
 include WEBUI_ROOT . 'forms/backup.forms.php';
@@ -104,6 +105,7 @@ $xtpl->assign("L_THEME", h(_("Theme")));
 $xtpl->assign("L_THEME_AUTO", h(_("Automatic theme")));
 $xtpl->assign("L_THEME_LIGHT", h(_("Light theme")));
 $xtpl->assign("L_THEME_DARK", h(_("Dark theme")));
+$xtpl->assign("L_THEME_ACCOUNT", h(_("Use account theme")));
 $xtpl->assign('YEAR', date('Y'));
 
 $api_cluster = null;
@@ -366,12 +368,22 @@ if ($config) {
     $xtpl->assign('PAGE_TITLE', $config->get("webui", "document_title"));
 }
 
-$xtpl->assign('API_SPENT_TIME', round($api->getSpentTime(), 3));
-
 if (defined('TRACKING_CODE')) {
     $xtpl->assign('TRACKING_CODE', TRACKING_CODE);
 }
-$xtpl->assign('V_LOGIN_THEME', json_encode(consume_login_theme(), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT));
+$accountTheme = webui_account_theme();
+$handoff = consume_login_theme();
+$xtpl->assign('V_ACCOUNT_THEME', h($accountTheme));
+$xtpl->assign('V_LOGIN_THEME', h($handoff['initiating'] ?? $loginInitiatingTheme ?? null));
+$xtpl->assign('V_LOGIN_THEME_OVERRIDE', h($handoff['override'] ?? null));
+$xtpl->assign('V_THEME_SIGNED_IN', isLoggedIn() ? '1' : '0');
+if ($accountTheme === 'light' || $accountTheme === 'dark') {
+    $xtpl->assign('V_THEME_ATTRIBUTE', ' data-theme="' . h($accountTheme) . '"');
+}
+if (webui_theme_account_id() !== null) {
+    $xtpl->parse('main.theme_account');
+}
+$xtpl->assign('API_SPENT_TIME', round($api->getSpentTime(), 3));
 $xtpl->prepare_layout();
 $xtpl->parse('main');
 $xtpl->out('main');

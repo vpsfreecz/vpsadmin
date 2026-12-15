@@ -45,15 +45,14 @@ if ($_GET["action"] == 'login') {
 
 // Callback from the OAuth2 authorization server
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && $_GET["action"] == 'callback') {
-    $pendingTheme = webui_theme_preference($_SESSION['oauth_theme'] ?? null);
+    $loginInitiatingTheme = webui_theme_preference($_SESSION['oauth_theme'] ?? null);
     unset($_SESSION['oauth_theme'], $_SESSION['login_theme']);
     if (isset($_GET['code'])) {
         try {
             setupOAuth2ForLogin();
             $provider = $api->getAuthenticationProvider();
             $provider->requestAccessToken();
-            $theme = $pendingTheme === null ? null : (webui_theme_preference($_GET['theme'] ?? null) ?? $pendingTheme);
-            loginUser($_SESSION['access_url'] ?? null, $theme);
+            loginUser($_SESSION['access_url'] ?? null, $loginInitiatingTheme, $_GET['theme'] ?? null);
         } catch (\Throwable $e) {
             unset($_SESSION['login_theme']);
             error_log('vpsAdmin OAuth callback failed');

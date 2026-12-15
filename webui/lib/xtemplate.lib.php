@@ -980,10 +980,10 @@ class XTemplate
       * @param $selected_value - default selected value
       * @param $hint - helping hint
       */
-    public function form_add_select($label, $name, $options, $selected_value = '', $hint = '', $multiple = false, $size = '5', $colspan = '1')
+    public function form_add_select($label, $name, $options, $selected_value = '', $hint = '', $multiple = false, $size = '5', $colspan = '1', $id = 'input')
     {
         $this->table_td($label);
-        $code = ('<select  name="' . $name . '" id="input" ' . ($multiple ? 'multiple size="' . $size . '"' : '') . '>');
+        $code = ('<select  name="' . $name . '" id="' . h($id) . '" ' . ($multiple ? 'multiple size="' . $size . '"' : '') . '>');
         if ($options) {
             foreach ($options as $key => $value) {
                 if (($selected_value == $key && $selected_value != null) || ($multiple && is_array($selected_value) && in_array($key, $selected_value))) {

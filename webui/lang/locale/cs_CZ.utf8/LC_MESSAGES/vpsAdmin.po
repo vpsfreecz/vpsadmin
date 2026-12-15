@@ -6260,7 +6260,7 @@ msgstr[0] "%s adresa"
 msgstr[1] "%s adresy"
 msgstr[2] "%s adres"
 
-#: lib/functions.lib.php
+#: lib/functions.lib.php pages/page_adminm.php
 msgid "Some input parameters are not valid."
 msgstr "Některé vstupní parametry nejsou platné."
 
@@ -6538,6 +6538,34 @@ msgstr "Povolit mailer vpsAdmin"
 #: pages/page_adminm.php
 msgid "Note for administrators"
 msgstr "Poznámka pro administrátory"
+
+#: pages/page_adminm.php
+msgid "Default theme"
+msgstr "Výchozí vzhled"
+
+#: pages/page_adminm.php public/index.php
+msgid "Automatic theme"
+msgstr "Automatický vzhled"
+
+#: pages/page_adminm.php public/index.php
+msgid "Light theme"
+msgstr "Světlý vzhled"
+
+#: pages/page_adminm.php public/index.php
+msgid "Dark theme"
+msgstr "Tmavý vzhled"
+
+#: pages/page_adminm.php
+msgid "This browser is using its own theme setting."
+msgstr "V tomto prohlížeči platí vlastní nastavení vzhledu."
+
+#: pages/page_adminm.php public/index.php
+msgid "Use account theme"
+msgstr "Podle nastavení účtu"
+
+#: pages/page_adminm.php
+msgid "The account theme is unavailable."
+msgstr "Nastavení vzhledu účtu není dostupné."
 
 #: pages/page_adminm.php
 msgid "Manage members"
@@ -7027,6 +7055,34 @@ msgstr "Nastavení ověřování aktualizováno"
 #: pages/page_adminm.php
 msgid "Authentication settings were successfully updated."
 msgstr "Nastavení ověřování byla úspěšně aktualizována."
+
+#: pages/page_adminm.php pages/page_ip_release.php pages/page_login.php
+msgid "Invalid request"
+msgstr "Neplatný požadavek"
+
+#: pages/page_adminm.php pages/page_userdata.php public/index.php
+msgid "Invalid input"
+msgstr "Neplatný vstup"
+
+#: pages/page_adminm.php
+msgid "Default theme saved."
+msgstr "Výchozí vzhled je uložený."
+
+#: pages/page_adminm.php
+msgid "Could not save the account theme."
+msgstr "Nastavení vzhledu účtu se nepodařilo uložit."
+
+#: pages/page_adminm.php public/index.php
+msgid "Token invalid"
+msgstr "Token je neplatný"
+
+#: pages/page_adminm.php public/index.php
+msgid ""
+"Your security token is either invalid or expired. Please try to repeat the "
+"action, you will be given a new, valid token."
+msgstr ""
+"Váš bezpečnostní token je buď neplatný, nebo vypršela jeho platnost. Zkuste "
+"akci zopakovat, obdržíte nový platný token."
 
 #: pages/page_adminm.php
 msgid "Session control updated"
@@ -9220,10 +9276,6 @@ msgstr "Pro provedení této akce odešli příslušný formulář."
 msgid "Action failed"
 msgstr "Akce se nezdařila"
 
-#: pages/page_ip_release.php pages/page_login.php
-msgid "Invalid request"
-msgstr "Neplatný požadavek"
-
 #: pages/page_ip_release.php
 msgid "Campaign closed"
 msgstr "Kampaň uzavřena"
@@ -9634,10 +9686,6 @@ msgstr "Vstup"
 msgid "Output"
 msgstr "Výstup"
 
-#: pages/page_userdata.php public/index.php
-msgid "Invalid input"
-msgstr "Neplatný vstup"
-
 #: pages/page_userdata.php
 msgid "User ID is required."
 msgstr "Je vyžadován uživatel ID."
@@ -9751,18 +9799,6 @@ msgid "Theme"
 msgstr "Vzhled"
 
 #: public/index.php
-msgid "Automatic theme"
-msgstr "Automatický vzhled"
-
-#: public/index.php
-msgid "Light theme"
-msgstr "Světlý vzhled"
-
-#: public/index.php
-msgid "Dark theme"
-msgstr "Tmavý vzhled"
-
-#: public/index.php
 msgid "Maintenance mode"
 msgstr "Režim údržby"
 
@@ -9790,18 +9826,6 @@ msgid ""
 "support."
 msgstr ""
 "V komunikaci s API došlo k neošetřené chybě. Kontaktujte prosím podporu."
-
-#: public/index.php
-msgid "Token invalid"
-msgstr "Token je neplatný"
-
-#: public/index.php
-msgid ""
-"Your security token is either invalid or expired. Please try to repeat the "
-"action, you will be given a new, valid token."
-msgstr ""
-"Váš bezpečnostní token je buď neplatný, nebo vypršela jeho platnost. Zkuste "
-"akci zopakovat, obdržíte nový platný token."
 
 #: public/index.php
 msgid "NAS"

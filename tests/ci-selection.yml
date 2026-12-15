@@ -545,6 +545,7 @@ select:
   - webui/lib/lang.lib.php
   - webui/lib/pagination.lib.php
   - webui/lib/tips.lib.php
+  - webui/lib/theme.lib.php
   - webui/lib/version.lib.php
   - webui/lib/xtemplate.lib.php
   - webui/Composer*

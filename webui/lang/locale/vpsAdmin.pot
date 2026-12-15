@@ -6134,7 +6134,7 @@ msgid_plural "%s addresses"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/functions.lib.php
+#: lib/functions.lib.php pages/page_adminm.php
 msgid "Some input parameters are not valid."
 msgstr ""
 
@@ -6407,6 +6407,34 @@ msgstr ""
 
 #: pages/page_adminm.php
 msgid "Note for administrators"
+msgstr ""
+
+#: pages/page_adminm.php
+msgid "Default theme"
+msgstr ""
+
+#: pages/page_adminm.php public/index.php
+msgid "Automatic theme"
+msgstr ""
+
+#: pages/page_adminm.php public/index.php
+msgid "Light theme"
+msgstr ""
+
+#: pages/page_adminm.php public/index.php
+msgid "Dark theme"
+msgstr ""
+
+#: pages/page_adminm.php
+msgid "This browser is using its own theme setting."
+msgstr ""
+
+#: pages/page_adminm.php public/index.php
+msgid "Use account theme"
+msgstr ""
+
+#: pages/page_adminm.php
+msgid "The account theme is unavailable."
 msgstr ""
 
 #: pages/page_adminm.php
@@ -6882,6 +6910,32 @@ msgstr ""
 
 #: pages/page_adminm.php
 msgid "Authentication settings were successfully updated."
+msgstr ""
+
+#: pages/page_adminm.php pages/page_ip_release.php pages/page_login.php
+msgid "Invalid request"
+msgstr ""
+
+#: pages/page_adminm.php pages/page_userdata.php public/index.php
+msgid "Invalid input"
+msgstr ""
+
+#: pages/page_adminm.php
+msgid "Default theme saved."
+msgstr ""
+
+#: pages/page_adminm.php
+msgid "Could not save the account theme."
+msgstr ""
+
+#: pages/page_adminm.php public/index.php
+msgid "Token invalid"
+msgstr ""
+
+#: pages/page_adminm.php public/index.php
+msgid ""
+"Your security token is either invalid or expired. Please try to repeat the "
+"action, you will be given a new, valid token."
 msgstr ""
 
 #: pages/page_adminm.php
@@ -9019,10 +9073,6 @@ msgstr ""
 msgid "Action failed"
 msgstr ""
 
-#: pages/page_ip_release.php pages/page_login.php
-msgid "Invalid request"
-msgstr ""
-
 #: pages/page_ip_release.php
 msgid "Campaign closed"
 msgstr ""
@@ -9423,10 +9473,6 @@ msgstr ""
 msgid "Output"
 msgstr ""
 
-#: pages/page_userdata.php public/index.php
-msgid "Invalid input"
-msgstr ""
-
 #: pages/page_userdata.php
 msgid "User ID is required."
 msgstr ""
@@ -9540,18 +9586,6 @@ msgid "Theme"
 msgstr ""
 
 #: public/index.php
-msgid "Automatic theme"
-msgstr ""
-
-#: public/index.php
-msgid "Light theme"
-msgstr ""
-
-#: public/index.php
-msgid "Dark theme"
-msgstr ""
-
-#: public/index.php
 msgid "Maintenance mode"
 msgstr ""
 
@@ -9574,16 +9608,6 @@ msgstr ""
 msgid ""
 "An unhandled error occured in communication with the API. Please contact the "
 "support."
-msgstr ""
-
-#: public/index.php
-msgid "Token invalid"
-msgstr ""
-
-#: public/index.php
-msgid ""
-"Your security token is either invalid or expired. Please try to repeat the "
-"action, you will be given a new, valid token."
 msgstr ""
 
 #: public/index.php

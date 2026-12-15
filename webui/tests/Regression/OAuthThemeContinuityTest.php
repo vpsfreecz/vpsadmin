@@ -19,25 +19,27 @@ final class OAuthThemeContinuityTest extends TestCase
 
     public function testSuccessfulReturnCreatesAnExpiringOneUseHandoffAfterLoginInitialization(): void
     {
-        foreach (['light', 'dark', 'auto'] as $theme) {
-            $result = $this->flow('callback', $theme);
+        foreach (['light' => 'auto', 'dark' => 'light', 'auto' => 'dark'] as $theme => $initiating) {
+            $result = $this->flow('callback', $theme, $initiating);
             self::assertSame(['setup', 'token', 'current', 'language', 'description', 'csrf', 'touch', 'redirect'], $result['events']);
             self::assertSame('?page=about', $result['redirect']);
-            self::assertSame($theme, $result['handoff']['theme']);
+            self::assertSame($initiating, $result['handoff']['initiating']);
+            self::assertSame($theme, $result['handoff']['selected']);
             self::assertGreaterThanOrEqual(time() + 118, $result['handoff']['expires_at']);
             self::assertLessThanOrEqual(time() + 120, $result['handoff']['expires_at']);
-            self::assertSame($theme, $result['first']);
+            self::assertSame(['initiating' => $initiating, 'override' => $theme], $result['first']);
             self::assertNull($result['second']);
             self::assertArrayNotHasKey('login_theme', $result['session']);
             self::assertArrayNotHasKey('oauth_theme', $result['session']);
         }
     }
 
-    public function testOldProviderOrInvalidReturnRetainsTheInitiatingPreference(): void
+    public function testEchoOrMissingOrInvalidReturnProvidesOnlyATransientFallback(): void
     {
-        foreach ([null, ['light'], 'invalid'] as $value) {
-            self::assertSame('dark', $this->flow('callback', $value)['first']);
+        foreach ([null, ['light'], 'invalid', 'dark'] as $value) {
+            self::assertSame(['initiating' => 'dark', 'override' => null], $this->flow('callback', $value)['first']);
         }
+        self::assertSame(['initiating' => 'auto', 'override' => null], $this->flow('callback', 'auto', 'auto')['first']);
         foreach ([null, ['dark'], 'invalid'] as $pending) {
             $result = $this->flow('callback', 'light', $pending);
             self::assertNull($result['handoff']);
@@ -59,15 +61,16 @@ final class OAuthThemeContinuityTest extends TestCase
     public function testExpiredMalformedAndUnauthenticatedHandoffsAreDiscarded(): void
     {
         foreach ([
-            ['theme' => 'dark', 'expires_at' => time() - 1],
-            ['theme' => 'dark', 'expires_at' => (string) (time() + 120)],
-            ['theme' => ['dark'], 'expires_at' => time() + 120],
-            ['theme' => '</script>', 'expires_at' => time() + 120],
+            ['initiating' => 'dark', 'expires_at' => time() - 1],
+            ['initiating' => 'dark', 'expires_at' => (string) (time() + 120)],
+            ['initiating' => ['dark'], 'expires_at' => time() + 120],
+            ['initiating' => '</script>', 'expires_at' => time() + 120],
+            ['theme' => 'dark', 'expires_at' => time() + 120],
             null,
         ] as $handoff) {
             self::assertNull($this->flow('consume', $handoff)['first']);
         }
-        self::assertNull($this->flow('consume-guest', ['theme' => 'dark', 'expires_at' => time() + 120])['first']);
+        self::assertNull($this->flow('consume-guest', ['initiating' => 'dark', 'selected' => 'light', 'expires_at' => time() + 120])['first']);
     }
 
     private function flow(string $action, mixed $theme, mixed $pending = 'dark', string $failure = ''): array
@@ -141,6 +144,7 @@ final class OAuthThemeContinuityTest extends TestCase
                 function perex($title, $message = '') { $GLOBALS['messages'][] = [$title, $message]; }
             };
             require $root . '/lib/login.lib.php';
+            require $root . '/lib/theme.lib.php';
             if (str_starts_with($action, 'consume')) {
                 $_SESSION = ['logged_in' => $action === 'consume', 'login_theme' => $theme];
                 result(['first' => consume_login_theme(), 'second' => consume_login_theme()]);

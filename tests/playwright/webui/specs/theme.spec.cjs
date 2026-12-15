@@ -366,6 +366,7 @@ test('guest English and Czech controls fit in both themes', async ({ page }, tes
     await expect(page.locator('#content-in')).toContainText(fixtures.node.name);
     await expect(page.getByRole('group', { name: label, exact: true })).toBeVisible();
     await expect(page.getByRole('radio', { name: code === 'cs' ? 'Automatický vzhled' : 'Automatic theme', exact: true })).toHaveCount(1);
+    await expect(radio(page, 'account')).toHaveCount(0);
     if (code === 'en') await expectGeometryParity(page, '#content-in table td');
     for (const mode of ['light', 'dark']) {
       await choose(page, mode);
@@ -400,6 +401,12 @@ test('preference survives PHP OAuth, member language and logout; real surfaces r
     await switchLanguage(page, locale);
     await expect(page.locator('html')).toHaveAttribute('lang', code);
     await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(page.getByRole('radio', { name: code === 'cs' ? 'Podle nastavení účtu' : 'Use account theme' })).toHaveCount(1);
+    // This older API exposes no settings resource. Clearing still follows Auto.
+    await choose(page, 'account');
+    await expect(radio(page, 'account')).toBeChecked();
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme');
+    await expectHeaderFit(page, 'member');
     let menuBaseline;
     for (const mode of ['light', 'dark', 'auto']) {
       await choose(page, mode);
