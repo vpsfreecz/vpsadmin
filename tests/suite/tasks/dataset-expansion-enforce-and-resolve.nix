@@ -24,7 +24,13 @@ import ../../make-test.nix (
       "tasks"
     ];
 
-    machines = import ../../machines/cluster/1-node.nix args;
+    machines = import ../../machines/cluster/1-node.nix (
+      args
+      // {
+        # This case supplies referenced space for enforcement and resolution.
+        extraModules.nodes.node.vpsadmin.nodectld.settings.storage.update_status = false;
+      }
+    );
 
     testScript = common + ''
       configure_examples do |config|
@@ -76,10 +82,11 @@ import ../../make-test.nix (
             expected_handles: [storage_tx_types(services).fetch('storage_set_dataset')]
           )
 
+          overquota_referenced = original_refquota + 10
           set_dataset_referenced_for_task(
             services,
             dataset_id: info.fetch('dataset_id'),
-            value: original_refquota + 10
+            value: overquota_referenced
           )
           set_vps_current_status_for_task(
             services,
@@ -88,6 +95,11 @@ import ../../make-test.nix (
             uptime: 7200
           )
           before_stop = max_transaction_chain_id(services)
+          referenced = services.api_ruby_json(code: <<~RUBY)
+            puts JSON.dump(Dataset.find(#{Integer(info.fetch('dataset_id'))}).referenced)
+          RUBY
+          expect(referenced).to eq(overquota_referenced)
+
           run_api_rake_task(
             services,
             task: 'vpsadmin:dataset_expansion:enforce',
