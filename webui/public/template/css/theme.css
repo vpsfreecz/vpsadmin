@@ -28,7 +28,7 @@
     list-style: none;
     margin: 0;
     border: 1px solid var(--vpsadmin-border, #969678);
-    border-radius: 6px;
+    border-radius: 4px;
     background: var(--vpsadmin-surface, #f9f9f9);
   }
   #logout .account-menu > li {padding: 0;}
@@ -101,7 +101,7 @@
   #aside > .sidebar-fragments:has(> :not([hidden], .webui-tip-hidden, #vps-action-status:empty)) {
     background: var(--vpsadmin-surface, #ffffff);
     border: 1px solid var(--vpsadmin-border, #d4d4d4);
-    border-radius: 8px;
+    border-radius: 4px;
   }
   #content {width: 838px;}
   #content-in {padding: 14px;}
@@ -115,12 +115,12 @@
     padding-bottom: 5px;
     background-position: right 10px bottom 9px;
     border-bottom: 0;
-    border-radius: 8px 8px 0 0;
+    border-radius: 4px 4px 0 0;
   }
   #aside > .sidebar-menu {
     padding-top: 5px;
     border-top: 0;
-    border-radius: 0 0 8px 8px;
+    border-radius: 0 0 4px 4px;
   }
   #aside > .sidebar-menu > ul {margin-top: 0;}
 
@@ -147,7 +147,7 @@
     margin-top: 0;
     padding-top: 0;
     border-top: 0;
-    border-radius: 0 0 8px 8px;
+    border-radius: 0 0 4px 4px;
   }
   #aside > #transactions {
     container-type: inline-size;
@@ -159,8 +159,8 @@
     padding: 12px 25px 12px 10px;
     background-position: right 10px center;
   }
-  #perex {border-radius: 7px 7px 0 0;}
-  #content.perex-only #perex {margin-bottom: 0; border-bottom: 0; border-radius: 7px;}
+  #perex {border-radius: 3px 3px 0 0;}
+  #content.perex-only #perex {margin-bottom: 0; border-bottom: 0; border-radius: 3px;}
 
   :where(:is(#content, #aside) :is(button, input:is([type="submit"], [type="button"], [type="reset"]))) {
     padding: 2px 6px;
@@ -179,31 +179,31 @@
 @media screen, projection {
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --vpsadmin-page: #111f33;
-    --vpsadmin-surface: #1f3959;
-    --vpsadmin-raised: #294565;
+    --vpsadmin-page: #0a1220;
+    --vpsadmin-surface: #1b324c;
+    --vpsadmin-raised: #27435f;
     --vpsadmin-text: #f8fafc;
-    --vpsadmin-muted: #c3cede;
-    --vpsadmin-link: #8ab4f8;
-    --vpsadmin-link-hover: #bad3fa;
+    --vpsadmin-muted: #d0dbe8;
+    --vpsadmin-link: #ffe19a;
+    --vpsadmin-link-hover: #fff9e0;
     --vpsadmin-border: #7186a2;
-    --vpsadmin-control-border: #8fa2bb;
-    --vpsadmin-focus: #8ab4f8;
+    --vpsadmin-control-border: #a4b9d1;
+    --vpsadmin-focus: #9dd5ff;
     --vpsadmin-header-bg: #111f33;
     --vpsadmin-heading: #f8fafc;
-    --vpsadmin-table-heading-bg: #111f33;
+    --vpsadmin-table-heading-bg: #0d192b;
     --vpsadmin-table-heading-text: #f8fafc;
-    --vpsadmin-row-alt: #243f5e;
-    --vpsadmin-row-hover: #294565;
-    --vpsadmin-input-bg: #111f33;
+    --vpsadmin-row-alt: #27415d;
+    --vpsadmin-row-hover: #335471;
+    --vpsadmin-input-bg: #0d192b;
     --vpsadmin-input-text: #f8fafc;
     --vpsadmin-success-text: #86efac;
     --vpsadmin-success-bg: #163b2b;
     --vpsadmin-warning-text: #fcd34d;
     --vpsadmin-warning-bg: #493510;
-    --vpsadmin-danger-text: #fca5a5;
+    --vpsadmin-danger-text: #ffb6b6;
     --vpsadmin-danger-bg: #4b232b;
-    --vpsadmin-info-bg: #294565;
+    --vpsadmin-info-bg: #27435f;
     --vpsadmin-disabled-bg: #294565;
     --vpsadmin-activity-1-bg: #163b2b;
     --vpsadmin-activity-2-bg: #1d4531;
@@ -213,6 +213,16 @@
     --vpsadmin-aside-image: none;
     --vpsadmin-section-image: none;
   }
+
+  :root[data-theme="dark"] table.table-style01 th a,
+  :root[data-theme="dark"] .section h3 a:hover,
+  :root[data-theme="dark"] a.user-unpaid:hover,
+  :root[data-theme="dark"] #slogan a:hover,
+  :root[data-theme="dark"] #l_form > span a:hover {color: var(--vpsadmin-text);}
+
+  /* Paint hover on the row so PHP's inline status fills take precedence. */
+  :root[data-theme="dark"] table.table-style01 tr.bg {background: var(--vpsadmin-row-hover);}
+  :root[data-theme="dark"] table.table-style01 tr.bg > td {background: transparent;}
 
   /* Keep semantic rows recognizable when the ordinary hover rule also matches. */
   :root[data-theme="dark"] table.table-style01 tr:is(.ok, .done) > td,
@@ -230,7 +240,12 @@
   :root[data-theme="dark"] select,
   :root[data-theme="dark"] textarea,
   :root[data-theme="dark"] button {background-color: var(--vpsadmin-input-bg); color: var(--vpsadmin-input-text); border-color: var(--vpsadmin-control-border); accent-color: var(--vpsadmin-focus);}
-  :root[data-theme="dark"] #input {border-color: var(--vpsadmin-control-border);}
+  :root[data-theme="dark"] #input,
+  :root[data-theme="dark"] #button,
+  :root[data-theme="dark"] .button,
+  :root[data-theme="dark"] #logbox #logbox-submit {border-color: var(--vpsadmin-control-border);}
+  /* Native inset borders darken the top and left edges of text fields. */
+  :root[data-theme="dark"] :is(#content, #aside) input[type="text"] {border-style: solid;}
   :root[data-theme="dark"] input::placeholder,
   :root[data-theme="dark"] textarea::placeholder {color: var(--vpsadmin-muted); opacity: 1;}
   :root[data-theme="dark"] #content button,
@@ -238,8 +253,10 @@
   :root[data-theme="dark"] #content .button,
   :root[data-theme="dark"] #logbox #logbox-submit,
   :root[data-theme="dark"] #logbox input:is([type="submit"], [type="button"]) {background: var(--vpsadmin-raised); color: var(--vpsadmin-text);}
-  :root[data-theme="dark"] #content button:hover,
-  :root[data-theme="dark"] #content input:is([type="submit"], [type="button"], [type="reset"]):hover {background: var(--vpsadmin-row-hover);}
+  :root[data-theme="dark"] #content button:enabled:hover,
+  :root[data-theme="dark"] #content input:is([type="submit"], [type="button"], [type="reset"]):enabled:hover,
+  :root[data-theme="dark"] #logbox #logbox-submit:enabled:hover,
+  :root[data-theme="dark"] #logbox input:is([type="submit"], [type="button"]):enabled:hover {background: var(--vpsadmin-row-hover);}
   :root[data-theme="dark"] input:disabled,
   :root[data-theme="dark"] select:disabled,
   :root[data-theme="dark"] textarea:disabled,
@@ -248,9 +265,14 @@
   :root[data-theme="dark"] #content input:is([type="submit"], [type="button"], [type="reset"]):disabled,
   :root[data-theme="dark"] #content .button:disabled,
   :root[data-theme="dark"] #logbox #logbox-submit:disabled,
-  :root[data-theme="dark"] #logbox input:is([type="submit"], [type="button"]):disabled {color: var(--vpsadmin-muted);}
+  :root[data-theme="dark"] #logbox input:is([type="submit"], [type="button"]):disabled {
+    background: var(--vpsadmin-disabled-bg);
+    color: var(--vpsadmin-muted);
+    border-color: var(--vpsadmin-border);
+  }
   :root[data-theme="dark"] :focus-visible {outline: 2px solid var(--vpsadmin-focus); outline-offset: 2px;}
 
+  :root[data-theme="dark"] #theme-controls {--vpsadmin-border: var(--vpsadmin-control-border);}
   :root[data-theme="dark"] #header {background-color: #0d192b;}
   :root[data-theme="dark"] #nav {background-color: #172a43; box-shadow: inset 0 1px 0 var(--vpsadmin-border), inset 0 -1px 0 var(--vpsadmin-border);}
   :root[data-theme="dark"] #nav li a {border-left-color: transparent; border-right-color: transparent; color: var(--vpsadmin-muted); text-decoration: none;}
@@ -276,31 +298,31 @@
 @media screen and (prefers-color-scheme: dark), projection and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --vpsadmin-page: #111f33;
-    --vpsadmin-surface: #1f3959;
-    --vpsadmin-raised: #294565;
+    --vpsadmin-page: #0a1220;
+    --vpsadmin-surface: #1b324c;
+    --vpsadmin-raised: #27435f;
     --vpsadmin-text: #f8fafc;
-    --vpsadmin-muted: #c3cede;
-    --vpsadmin-link: #8ab4f8;
-    --vpsadmin-link-hover: #bad3fa;
+    --vpsadmin-muted: #d0dbe8;
+    --vpsadmin-link: #ffe19a;
+    --vpsadmin-link-hover: #fff9e0;
     --vpsadmin-border: #7186a2;
-    --vpsadmin-control-border: #8fa2bb;
-    --vpsadmin-focus: #8ab4f8;
+    --vpsadmin-control-border: #a4b9d1;
+    --vpsadmin-focus: #9dd5ff;
     --vpsadmin-header-bg: #111f33;
     --vpsadmin-heading: #f8fafc;
-    --vpsadmin-table-heading-bg: #111f33;
+    --vpsadmin-table-heading-bg: #0d192b;
     --vpsadmin-table-heading-text: #f8fafc;
-    --vpsadmin-row-alt: #243f5e;
-    --vpsadmin-row-hover: #294565;
-    --vpsadmin-input-bg: #111f33;
+    --vpsadmin-row-alt: #27415d;
+    --vpsadmin-row-hover: #335471;
+    --vpsadmin-input-bg: #0d192b;
     --vpsadmin-input-text: #f8fafc;
     --vpsadmin-success-text: #86efac;
     --vpsadmin-success-bg: #163b2b;
     --vpsadmin-warning-text: #fcd34d;
     --vpsadmin-warning-bg: #493510;
-    --vpsadmin-danger-text: #fca5a5;
+    --vpsadmin-danger-text: #ffb6b6;
     --vpsadmin-danger-bg: #4b232b;
-    --vpsadmin-info-bg: #294565;
+    --vpsadmin-info-bg: #27435f;
     --vpsadmin-disabled-bg: #294565;
     --vpsadmin-activity-1-bg: #163b2b;
     --vpsadmin-activity-2-bg: #1d4531;
@@ -310,6 +332,16 @@
     --vpsadmin-aside-image: none;
     --vpsadmin-section-image: none;
   }
+
+  :root:not([data-theme="light"]) table.table-style01 th a,
+  :root:not([data-theme="light"]) .section h3 a:hover,
+  :root:not([data-theme="light"]) a.user-unpaid:hover,
+  :root:not([data-theme="light"]) #slogan a:hover,
+  :root:not([data-theme="light"]) #l_form > span a:hover {color: var(--vpsadmin-text);}
+
+  /* Paint hover on the row so PHP's inline status fills take precedence. */
+  :root:not([data-theme="light"]) table.table-style01 tr.bg {background: var(--vpsadmin-row-hover);}
+  :root:not([data-theme="light"]) table.table-style01 tr.bg > td {background: transparent;}
 
   /* Keep semantic rows recognizable when the ordinary hover rule also matches. */
   :root:not([data-theme="light"]) table.table-style01 tr:is(.ok, .done) > td,
@@ -327,7 +359,12 @@
   :root:not([data-theme="light"]) select,
   :root:not([data-theme="light"]) textarea,
   :root:not([data-theme="light"]) button {background-color: var(--vpsadmin-input-bg); color: var(--vpsadmin-input-text); border-color: var(--vpsadmin-control-border); accent-color: var(--vpsadmin-focus);}
-  :root:not([data-theme="light"]) #input {border-color: var(--vpsadmin-control-border);}
+  :root:not([data-theme="light"]) #input,
+  :root:not([data-theme="light"]) #button,
+  :root:not([data-theme="light"]) .button,
+  :root:not([data-theme="light"]) #logbox #logbox-submit {border-color: var(--vpsadmin-control-border);}
+  /* Native inset borders darken the top and left edges of text fields. */
+  :root:not([data-theme="light"]) :is(#content, #aside) input[type="text"] {border-style: solid;}
   :root:not([data-theme="light"]) input::placeholder,
   :root:not([data-theme="light"]) textarea::placeholder {color: var(--vpsadmin-muted); opacity: 1;}
   :root:not([data-theme="light"]) #content button,
@@ -335,8 +372,10 @@
   :root:not([data-theme="light"]) #content .button,
   :root:not([data-theme="light"]) #logbox #logbox-submit,
   :root:not([data-theme="light"]) #logbox input:is([type="submit"], [type="button"]) {background: var(--vpsadmin-raised); color: var(--vpsadmin-text);}
-  :root:not([data-theme="light"]) #content button:hover,
-  :root:not([data-theme="light"]) #content input:is([type="submit"], [type="button"], [type="reset"]):hover {background: var(--vpsadmin-row-hover);}
+  :root:not([data-theme="light"]) #content button:enabled:hover,
+  :root:not([data-theme="light"]) #content input:is([type="submit"], [type="button"], [type="reset"]):enabled:hover,
+  :root:not([data-theme="light"]) #logbox #logbox-submit:enabled:hover,
+  :root:not([data-theme="light"]) #logbox input:is([type="submit"], [type="button"]):enabled:hover {background: var(--vpsadmin-row-hover);}
   :root:not([data-theme="light"]) input:disabled,
   :root:not([data-theme="light"]) select:disabled,
   :root:not([data-theme="light"]) textarea:disabled,
@@ -345,9 +384,14 @@
   :root:not([data-theme="light"]) #content input:is([type="submit"], [type="button"], [type="reset"]):disabled,
   :root:not([data-theme="light"]) #content .button:disabled,
   :root:not([data-theme="light"]) #logbox #logbox-submit:disabled,
-  :root:not([data-theme="light"]) #logbox input:is([type="submit"], [type="button"]):disabled {color: var(--vpsadmin-muted);}
+  :root:not([data-theme="light"]) #logbox input:is([type="submit"], [type="button"]):disabled {
+    background: var(--vpsadmin-disabled-bg);
+    color: var(--vpsadmin-muted);
+    border-color: var(--vpsadmin-border);
+  }
   :root:not([data-theme="light"]) :focus-visible {outline: 2px solid var(--vpsadmin-focus); outline-offset: 2px;}
 
+  :root:not([data-theme="light"]) #theme-controls {--vpsadmin-border: var(--vpsadmin-control-border);}
   :root:not([data-theme="light"]) #header {background-color: #0d192b;}
   :root:not([data-theme="light"]) #nav {background-color: #172a43; box-shadow: inset 0 1px 0 var(--vpsadmin-border), inset 0 -1px 0 var(--vpsadmin-border);}
   :root:not([data-theme="light"]) #nav li a {border-left-color: transparent; border-right-color: transparent; color: var(--vpsadmin-muted); text-decoration: none;}

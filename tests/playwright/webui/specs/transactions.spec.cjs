@@ -281,11 +281,13 @@ test('dashboard transaction updater uses localized concern labels', async ({ pag
     await expect(localizedRow).toHaveClass('done');
     await expect(localizedRow).toHaveCSS('background-color', 'rgb(22, 59, 43)');
     await expect(localizedRow).toHaveCSS('color', 'rgb(248, 250, 252)');
-    await expect(localizedRow.locator('a').first()).toHaveCSS('color', 'rgb(138, 180, 248)');
+    await expect(localizedRow.locator('a').first()).toHaveCSS('color', 'rgb(255, 225, 154)');
     await page.locator('#theme-controls input[value="light"]').check();
     await page.mouse.move(0, 0);
     await expect(localizedRow).toHaveCSS('background-color', 'rgb(170, 255, 170)');
     await expect(localizedRow).toHaveCSS('color', 'rgb(0, 0, 0)');
+    await expect(localizedRow.locator('a').first()).toHaveCSS('color', 'rgb(41, 152, 255)');
+    await expect(failedRow.locator('a').first()).toHaveCSS('color', 'rgb(41, 152, 255)');
     await expect(failedRow.locator('.transaction-action')).toHaveCSS('color', 'rgb(0, 0, 0)');
     await expect(pending.locator('img.theme-image-light')).toBeVisible();
     await expect(pending.locator('img.theme-image-dark')).toBeHidden();
