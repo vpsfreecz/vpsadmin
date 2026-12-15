@@ -37,15 +37,14 @@ module NodeCtld
     end
 
     # @param pool [StorageStatus::Pool]
-    def check(pool)
+    # @param root_budgets [Hash<String, Integer, nil>] remaining headroom by root for this pass
+    def check(pool, root_budgets: {})
       return if !enable? || pool.role != 'hypervisor' || !pool.refquota_check || pool.datasets.empty?
 
       min_avail_bytes = $CFG.get(:dataset_expander, :min_avail_bytes)
       min_avail_pct = $CFG.get(:dataset_expander, :min_avail_percent)
-      min_pool_avail_bytes = $CFG.get(:dataset_expander, :min_pool_avail_bytes)
-      min_pool_avail_pct = $CFG.get(:dataset_expander, :min_pool_avail_percent)
-
-      if pool.used_bytes.nil? || pool.available_bytes.nil?
+      managed_budget = expansion_budget(pool.used_bytes, pool.available_bytes)
+      if managed_budget.nil?
         log(
           :warn,
           "Skipping dataset auto-expansion on #{pool.fs}, pool space metrics are unavailable"
@@ -66,27 +65,20 @@ module NodeCtld
                     || ((avail_bytes.to_f / refquota_bytes) * 100) < min_avail_pct
 
         add_bytes = expansion_size(refquota_bytes)
-        pool_total = pool.used_bytes + pool.available_bytes
-        pool_min_avail = [
-          min_pool_avail_bytes,
-          ((min_pool_avail_pct / 100.0) * pool_total).round
-        ].max
-        remaining_after = pool.available_bytes - add_bytes
+        next if add_bytes > managed_budget
 
-        if remaining_after < pool_min_avail
-          log(
-            :info,
-            "Skipping expansion of #{ds.name}, pool #{pool.fs} would have " \
-            "#{humanize_data(remaining_after)} free, below minimum " \
-            "#{humanize_data(pool_min_avail)}"
-          )
-          next
+        root_budget = root_budgets.fetch(pool.name) do
+          root_budgets[pool.name] = backing_pool_budget(pool, managed_budget)
         end
+        break if root_budget.nil?
+        next if add_bytes > root_budget
 
-        if expand_dataset(ds, refquota_bytes:, add_bytes:)
-          pool.used_bytes += add_bytes
-          pool.available_bytes -= add_bytes
-        end
+        next unless expand_dataset(ds, refquota_bytes:, add_bytes:)
+
+        pool.used_bytes += add_bytes
+        pool.available_bytes -= add_bytes
+        managed_budget -= add_bytes
+        root_budgets[pool.name] -= add_bytes
       end
     end
 
@@ -95,6 +87,29 @@ module NodeCtld
     end
 
     protected
+
+    def backing_pool_budget(pool, managed_budget)
+      return managed_budget if pool.name == pool.fs
+
+      reader = OsCtl::Lib::Zfs::PropertyReader.new
+      root = reader.read([pool.name], StorageStatus::POOL_SPACE_PROPERTIES)[pool.name]
+      return if root.nil?
+
+      expansion_budget(*StorageStatus.parse_pool_space(root.properties))
+    rescue SystemCommandFailed => e
+      log(:warn, "Failed to get status of pool #{pool.name}: #{e.output}")
+      nil
+    end
+
+    def expansion_budget(used_bytes, available_bytes)
+      return if used_bytes.nil? || available_bytes.nil?
+
+      min_bytes = $CFG.get(:dataset_expander, :min_pool_avail_bytes)
+      min_pct = $CFG.get(:dataset_expander, :min_pool_avail_percent)
+      reserve = [min_bytes, ((min_pct / 100.0) * (used_bytes + available_bytes)).round].max
+
+      available_bytes - reserve
+    end
 
     def run_submitter
       loop do

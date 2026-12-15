@@ -51,9 +51,9 @@ RSpec.describe NodeCtld::DatasetExpander do
     )
   end
 
-  it 'skips expansion when pool headroom would fall below the minimum' do
+  it 'skips expansion when pool headroom would fall one byte below the minimum' do
     expander = described_class.new
-    pool = build_pool(used_bytes: 90 * one_gib, available_bytes: 10 * one_gib)
+    pool = build_pool(used_bytes: 88 * one_gib, available_bytes: (12 * one_gib) - 1)
 
     allow(expander).to receive(:zfs)
 
@@ -62,9 +62,9 @@ RSpec.describe NodeCtld::DatasetExpander do
     expect(expander).not_to have_received(:zfs)
   end
 
-  it 'updates the status snapshot and pool usage after a successful expansion' do
+  it 'updates the status snapshot and pool usage when growth leaves exactly the reserve' do
     expander = described_class.new
-    pool = build_pool(used_bytes: 80 * one_gib, available_bytes: 20 * one_gib)
+    pool = build_pool(used_bytes: 88 * one_gib, available_bytes: 12 * one_gib)
     dataset = pool.datasets.values.fetch(0)
     status = NodeCtld::StorageStatus.new(expander)
 
@@ -74,8 +74,8 @@ RSpec.describe NodeCtld::DatasetExpander do
     expander.check(pool)
     status.send(:save, 1 => pool)
 
-    expect(pool.used_bytes).to eq(84 * one_gib)
-    expect(pool.available_bytes).to eq(16 * one_gib)
+    expect(pool.used_bytes).to eq(92 * one_gib)
+    expect(pool.available_bytes).to eq(8 * one_gib)
     expect(dataset.properties.fetch('refquota').value).to eq(24 * one_gib)
     expect(NodeCtld::NodeBunny).to have_received(:publish_wait) do |_exchange, payload, **opts|
       next unless opts[:routing_key] == 'storage_statuses'
@@ -86,7 +86,7 @@ RSpec.describe NodeCtld::DatasetExpander do
     end
   end
 
-  it 'leaves the status snapshot and pool usage unchanged when expansion fails' do
+  it 'leaves the snapshot and both budgets unchanged when expansion fails' do
     expander = described_class.new
     pool = build_pool(used_bytes: 80 * one_gib, available_bytes: 20 * one_gib)
     dataset = pool.datasets.values.fetch(0)
@@ -98,12 +98,14 @@ RSpec.describe NodeCtld::DatasetExpander do
 
     allow(expander).to receive(:zfs).and_return(failed_result)
     allow(expander).to receive(:log)
+    root_budgets = {}
 
-    expander.check(pool)
+    expander.check(pool, root_budgets:)
 
     expect(pool.used_bytes).to eq(80 * one_gib)
     expect(pool.available_bytes).to eq(20 * one_gib)
     expect(dataset.properties.fetch('refquota').value).to eq(20 * one_gib)
+    expect(root_budgets).to eq('tank' => 12 * one_gib)
     expect(expander.instance_variable_get(:@submit_queue).length).to eq(0)
   end
 

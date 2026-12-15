@@ -1530,6 +1530,13 @@ select:
   - api/models/transaction_chains/vps/shrink_dataset.rb
   operations:
   - expansion
+- id: dataset-auto-expansion
+  paths:
+  - libnodectld/lib/nodectld/dataset_expander.rb
+  - libnodectld/lib/nodectld/storage_status.rb
+  operations:
+  - expansion
+  - supervisor
 - id: vps-update
   paths:
   - api/models/transaction_chains/vps/update.rb

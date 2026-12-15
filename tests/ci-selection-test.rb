@@ -625,6 +625,16 @@ class CiTestSelectionTest < Minitest::Test
     end
   end
 
+  def test_dataset_auto_expansion_selects_expansion_and_supervisor_backend_cases
+    expected = %w[supervisor/runtime-ingestion tasks/dataset-expansion-enforce-and-resolve vps/expand-and-shrink-dataset]
+    %w[dataset_expander storage_status].each do |name|
+      result = selected("libnodectld/lib/nodectld/#{name}.rb")
+      assert_empty result.fetch('unknown_paths'), name
+      assert_equal expected, result.fetch('required_ids'), name
+      assert_equal expected, result.fetch('required_by_layer').fetch('backend'), name
+    end
+  end
+
   def test_policy_identity_is_not_an_execution_duration_gate
     result = selected('tests/suite/dns/server-zone-lifecycle.nix')
     assert_equal 2, result.fetch('policy_version')

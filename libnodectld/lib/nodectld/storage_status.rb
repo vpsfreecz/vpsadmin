@@ -9,11 +9,20 @@ module NodeCtld
 
     SAVE_PROPERTIES = %w[used referenced available refquota compressratio refcompressratio].freeze
 
+    POOL_SPACE_PROPERTIES = %w[used available].freeze
+
     Pool = Struct.new(:name, :fs, :role, :refquota_check, :datasets, :used_bytes, :available_bytes)
 
     Dataset = Struct.new(:type, :name, :id, :dip_id, :vps_id, :properties)
 
     Property = Struct.new(:id, :name, :value)
+
+    def self.parse_pool_space(properties)
+      POOL_SPACE_PROPERTIES.map do |name|
+        value = properties[name].to_s
+        value.to_i if value.match?(/\A[0-9]+\z/)
+      end
+    end
 
     # @param dataset_expander [DatasetExpander]
     def initialize(dataset_expander)
@@ -155,7 +164,12 @@ module NodeCtld
     end
 
     def read(pools)
+      # Quota increases do not reserve ZFS blocks. Share the projected root
+      # headroom across managed filesystems, then remeasure on the next pass.
+      root_budgets = {}
+
       pools.each_value do |pool|
+        pool.used_bytes = pool.available_bytes = nil
         next if pool.datasets.empty?
 
         reader = OsCtl::Lib::Zfs::PropertyReader.new
@@ -177,14 +191,12 @@ module NodeCtld
           next if tree_ds.name.nil?
 
           if tree_ds.name == pool.fs
-            pool.used_bytes = parse_value('used', tree_ds.properties['used'])
-            pool.available_bytes = parse_value('available', tree_ds.properties['available'])
+            pool.used_bytes, pool.available_bytes = self.class.parse_pool_space(tree_ds.properties)
             next
           end
 
-          # Storage pools can live under a dataset like tank/ct while ZFS also
-          # returns the parent zpool root. That dataset is not tracked in the
-          # database and should not be treated as a missing dataset.
+          # libosctl constructs ancestor nodes for a nested pool like tank/ct.
+          # The tank node may have no properties and is not a managed dataset.
           next if tree_ds.name == pool.name
 
           # Skip pool's internal datasets
@@ -205,7 +217,7 @@ module NodeCtld
           end
         end
 
-        @dataset_expander.check(pool)
+        @dataset_expander.check(pool, root_budgets:)
       end
     end
 
