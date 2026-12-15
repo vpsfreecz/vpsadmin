@@ -2855,6 +2855,12 @@ en:
         a new preview and confirm it again.
       vps_already_marked_for_deletion: This VPS is already marked for deletion.
       vps_count_limit_reached: cannot create more VPSes in this environment
+      vps_storage_unavailable: The requested disk space for this VPS could not be
+        allocated. Try requesting less disk space or choosing another available location.
+        If neither is an option, contact support.
+      vps_storage_unavailable_on_node: The requested disk space for this VPS could
+        not be allocated on the selected node. Try another node or request less disk
+        space. If neither is an option, contact support.
     incident_reports:
       notices:
         stop_completed:

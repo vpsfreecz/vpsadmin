@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { consoleRoutes } = require('../console.cjs');
-const { ok, resourceRow } = require('../http.cjs');
+const { failure, ok, resourceRow } = require('../http.cjs');
 const { vpsFrame, createStep, powerStep, queryFields, wire } = require('./vps-lifecycle.cjs');
 
 function vpsUserCore() {
@@ -97,6 +97,32 @@ function vpsUserCore() {
         return { json: wire(ok({ user: f.userRows[2] }, { path_params: [2] })) };
       } });
   }
+
+  const storageRefusal = {
+    hostname: 'webui-storage-refusal',
+    diskspace: 327680,
+    message: 'Pro VPS se nepodařilo přidělit požadované místo na disku. '
+      + 'Zkus zadat menší velikost disku nebo vybrat jinou dostupnou lokaci. '
+      + 'Pokud ani jedna možnost nepřipadá v úvahu, obrať se na podporu.',
+  };
+  f.fixtures.vps.storageRefusal = storageRefusal;
+  f.write('create.storage-refusal', 'POST', '/v7.0/vpses', 'vps', {
+    ...f.fixtures.vps.resources,
+    hostname: storageRefusal.hostname,
+    diskspace: storageRefusal.diskspace,
+    os_template: f.fixtures.osTemplates.primary.id,
+    location: f.fixtures.location.id,
+    user_namespace_map: f.fixtures.user.userNamespaceMap.id,
+  }, () => failure(storageRefusal.message), {
+    after: ['locale.cs.update'],
+    query: {},
+    headers: {
+      authorization: 'Bearer fixture-access-2',
+      'accept-language': 'cs',
+      'content-type': (value) => typeof value === 'string' && value.split(';')[0] === 'application/json',
+    },
+  });
+
   const definition = f.definition();
   definition.session.actionsByRole.user = {
     ...definition.session.actionsByRole.user,
