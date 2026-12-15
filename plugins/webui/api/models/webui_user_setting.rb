@@ -3,6 +3,7 @@ class WebuiUserSetting < ApplicationRecord
   MAX_VALUE_BYTES = 8 * 1024
   MAX_TOTAL_VALUE_BYTES = 64 * 1024
   ALLOWED_NAMESPACES = %w[forms tips ui].freeze
+  THEME_VALUES = %w[auto light dark].freeze
   KEY_FORMAT = /\A[a-z0-9_.-]+\z/
 
   belongs_to :user
@@ -16,6 +17,7 @@ class WebuiUserSetting < ApplicationRecord
   validates :key, length: { maximum: 100 }
   validates :key, uniqueness: { scope: %i[user_id namespace] }
   validate :value_is_present
+  validate :theme_value_is_valid, if: -> { namespace == 'ui' && key == 'theme' }
   validate :value_size_is_within_limit
   validate :user_quota_is_within_limit
 
@@ -46,6 +48,12 @@ class WebuiUserSetting < ApplicationRecord
 
   def value_is_present
     errors.add(:value, 'must not be null') if value.nil?
+  end
+
+  def theme_value_is_valid
+    return if value.nil? || (value.is_a?(String) && THEME_VALUES.include?(value))
+
+    errors.add(:value, 'must be auto, light or dark')
   end
 
   def value_size_is_within_limit

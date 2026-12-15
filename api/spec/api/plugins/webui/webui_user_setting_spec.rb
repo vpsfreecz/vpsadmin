@@ -154,12 +154,13 @@ RSpec.describe 'VpsAdmin::API::Resources::WebuiUserSetting', requires_plugins: :
 
   describe 'Set' do
     it 'rejects unauthenticated access' do
-      json_put setting_path('tips', 'time_zone'), webui_user_setting: {
-        value: { dismissed: true }
+      json_put setting_path('ui', 'theme'), webui_user_setting: {
+        value: 'dark'
       }
 
       expect_status(401)
       expect(json['status']).to be(false)
+      expect(WebuiUserSetting.where(namespace: 'ui', key: 'theme')).to be_empty
     end
 
     it 'creates and updates a current user setting' do
@@ -259,6 +260,123 @@ RSpec.describe 'VpsAdmin::API::Resources::WebuiUserSetting', requires_plugins: :
       expect_status(200)
       expect(json['status']).to be(false)
       expect(response_errors.keys.map(&:to_s)).to include('base')
+    end
+  end
+
+  describe 'Account theme' do
+    def put_theme(value)
+      json_put setting_path('ui', 'theme'), webui_user_setting: { value: value }
+    end
+
+    def list_themes
+      json_get index_path, webui_user_setting: { namespace: 'ui', key: 'theme' }
+
+      expect_status(200)
+      expect(json['status']).to be(true)
+      webui_user_settings
+    end
+
+    it 'creates and updates the same setting with each exact string' do
+      setting_ids = %w[light dark auto].map do |value|
+        as(user) do
+          put_theme(value)
+
+          expect_status(200)
+          expect(json['status']).to be(true)
+          expect(webui_user_setting).to include('value' => value)
+
+          rows = list_themes
+          expect(rows.map { |row| row.values_at('namespace', 'key', 'value') }).to eq([['ui', 'theme', value]])
+          rows.first.fetch('id')
+        end
+      end
+
+      expect(setting_ids.uniq.size).to eq(1)
+    end
+
+    [['dark'], { 'theme' => 'dark' }, '"dark"', 'Dark', ' dark ', '', 'system', 1, false].each do |invalid_value|
+      it "rejects #{invalid_value.inspect} and keeps the saved value" do
+        WebuiUserSetting.set!(user: user, namespace: 'ui', key: 'theme', value: 'light')
+
+        as(user) do
+          put_theme(invalid_value)
+
+          expect_status(200)
+          expect(json['status']).to be(false)
+          expected_error = invalid_value == '' ? 'must be present and non-empty' : 'must be auto, light or dark'
+          expect(response_errors['value']).to include(expected_error)
+          expect(list_themes.map { |row| row['value'] }).to eq(['light'])
+        end
+      end
+    end
+
+    it 'keeps values stored by older API workers readable and replaceable' do
+      setting = WebuiUserSetting.new(user: user, namespace: 'ui', key: 'theme', value: 'system')
+      setting.save!(validate: false)
+
+      as(user) do
+        expect(list_themes.map { |row| row['value'] }).to eq(['system'])
+
+        put_theme('auto')
+        expect_status(200)
+        expect(json['status']).to be(true)
+        expect(list_themes.map { |row| row.values_at('id', 'value') }).to eq([[setting.id, 'auto']])
+      end
+    end
+
+    it 'scopes missing, saved and deleted themes to the current account' do
+      WebuiUserSetting.set!(user: other_user, namespace: 'ui', key: 'theme', value: 'dark')
+
+      as(user) do
+        expect(list_themes).to be_empty
+
+        json_get setting_path('ui', 'theme')
+        expect_status(404)
+
+        put_theme('auto')
+        expect_status(200)
+        expect(json['status']).to be(true)
+        expect(list_themes.map { |row| row['value'] }).to eq(['auto'])
+
+        json_delete setting_path('ui', 'theme')
+        expect_status(200)
+        expect(json['status']).to be(true)
+        expect(list_themes).to be_empty
+      end
+
+      as(other_user) { expect(list_themes.map { |row| row['value'] }).to eq(['dark']) }
+    end
+
+    it 'round trips legacy settings objects and encoded objects independently of the theme' do
+      legacy_settings = { 'theme' => 'system', 'dashboard' => ['news', false] }
+
+      as(user) do
+        put_theme('dark')
+        expect(json['status']).to be(true)
+
+        [legacy_settings, JSON.dump(legacy_settings)].each do |value|
+          json_put setting_path('ui', 'settings'), webui_user_setting: { value: value }
+          expect_status(200)
+          expect(json['status']).to be(true)
+
+          json_get setting_path('ui', 'settings')
+          expect_status(200)
+          expect(webui_user_setting).to include('value' => value)
+          expect(list_themes.map { |row| row['value'] }).to eq(['dark'])
+        end
+      end
+    end
+
+    it 'accepts arbitrary JSON for the same key in another namespace' do
+      value = ['compact', { 'enabled' => false }]
+
+      as(user) do
+        json_put setting_path('forms', 'theme'), webui_user_setting: { value: value }
+
+        expect_status(200)
+        expect(json['status']).to be(true)
+        expect(webui_user_setting).to include('value' => value)
+      end
     end
   end
 
