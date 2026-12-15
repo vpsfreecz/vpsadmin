@@ -304,10 +304,10 @@ let
     "sebastian/comparator" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "sebastian-comparator-3b070e608146cba00fd6fd1f0ffba89e5a8897fb";
+        name = "sebastian-comparator-30c8991bd39dfa61c4d6b55ea520441cd900c475";
         src = fetchurl {
-          url = "https://api.github.com/repos/sebastianbergmann/comparator/zipball/3b070e608146cba00fd6fd1f0ffba89e5a8897fb";
-          sha256 = "1xvvd5ccysh4w4lka05kiahrga4k1d0gpc0jz9ih41yyvmm1v8xb";
+          url = "https://api.github.com/repos/sebastianbergmann/comparator/zipball/30c8991bd39dfa61c4d6b55ea520441cd900c475";
+          sha256 = "13wp6cydjlnhqin2p3ghnf494yz156yivsg990ic676kv2pp353b";
         };
       };
     };
