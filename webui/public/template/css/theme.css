@@ -132,7 +132,8 @@
     padding: 10px;
   }
   #aside #vps-action-status:empty {margin: 0;}
-  #aside > .sidebar-fragments:not(:has(> :not([hidden], .webui-tip-hidden, #vps-action-status:empty))) {
+  #aside > .sidebar-fragments:not(:has(> :not([hidden], .webui-tip-hidden, #vps-action-status:empty))),
+  #aside > .sidebar-fragments:first-child:not(:has(> :not([hidden], .webui-tip-hidden, #vps-action-status:empty))) + .sidebar-card {
     margin-top: 0;
   }
   #aside > .sidebar-menu:has(+ .sidebar-fragments > :not([hidden], .webui-tip-hidden, #vps-action-status:empty)) {

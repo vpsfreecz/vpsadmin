@@ -161,8 +161,18 @@ test.describe.serial('user members self-service browser coverage', () => {
 
       const tip = timeZoneTip(page);
       await expect(tip).toBeVisible();
+      const transactions = page.locator('#aside > .sidebar-fragments:first-child + #transactions');
+      await expect(transactions).toBeVisible();
+      const gap = await transactions.evaluate((card) =>
+        card.getBoundingClientRect().top - card.previousElementSibling.getBoundingClientRect().bottom);
+      expect(gap).toBeCloseTo(10, 0);
+
       await tip.locator('button[data-webui-tip-action="dismiss"]').last().click();
       await expect(tip).toBeHidden();
+      await expect(tip).toHaveCount(1);
+      const offset = await transactions.evaluate((card) =>
+        card.getBoundingClientRect().top - document.querySelector('#content').getBoundingClientRect().top);
+      expect(Math.abs(offset), 'transaction log top offset after dismissal').toBeLessThanOrEqual(1);
 
       await page.reload({ waitUntil: 'domcontentloaded' });
       await expect(timeZoneTip(page)).toHaveCount(0);
