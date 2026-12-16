@@ -282,6 +282,30 @@ test('OAuth forgot-password link reaches the recovery form', async ({ page }) =>
   const forgotPassword = page.getByRole('link', { name: 'Forgot your password?' });
 
   await expect(forgotPassword).toBeVisible();
+  for (const [mode, colorScheme, dark] of [
+    ['dark', 'light', true],
+    ['auto', 'dark', true],
+    ['light', 'dark', false],
+    ['auto', 'light', false],
+  ]) {
+    await page.emulateMedia({ colorScheme });
+    const radio = page.locator(`.appearance-controls input[value="${mode}"]`);
+    await radio.check();
+    await page.mouse.move(0, 0);
+    await expect(page.locator('.card')).toHaveCSS('background-color', dark ? 'rgb(31, 57, 89)' : 'rgb(255, 255, 255)');
+    await expect(forgotPassword).toHaveCSS('color', dark ? 'rgb(255, 225, 154)' : 'rgb(154, 69, 11)');
+    if (dark) {
+      await expect(forgotPassword).toHaveCSS('text-decoration-line', 'underline');
+      await expect(page.locator('a.input-group-text')).toHaveCSS('color', 'rgb(138, 180, 248)');
+      await radio.focus();
+      await page.keyboard.press('Shift+Tab');
+      await expect(forgotPassword).toBeFocused();
+      await expect(forgotPassword).toHaveCSS('outline-color', 'rgb(138, 180, 248)');
+    }
+    await forgotPassword.hover();
+    await expect(forgotPassword).toHaveCSS('color', dark ? 'rgb(255, 249, 224)' : 'rgb(154, 69, 11)');
+  }
+  await page.emulateMedia({ colorScheme: null });
   await forgotPassword.click();
 
   await expect(page).toHaveURL(/auth\.vpsadmin\.test\/oauth2\/password-reset/);

@@ -9,6 +9,18 @@
     <style>
       body { margin-top: 24px; }
       .input-group-prepend span { min-width: 42px; }
+
+      :root[data-appearance="dark"] .authentication-help a { color: #ffe19a; text-decoration: underline; }
+      :root[data-appearance="dark"] .authentication-help a:hover { color: #fff9e0; }
+      @media (prefers-color-scheme: dark) {
+        :root:not([data-appearance="light"]):not([data-appearance="dark"]) .authentication-help a {
+          color: #ffe19a;
+          text-decoration: underline;
+        }
+        :root:not([data-appearance="light"]):not([data-appearance="dark"]) .authentication-help a:hover {
+          color: #fff9e0;
+        }
+      }
     </style>
     <%= Authentication::Appearance.head(appearance) %>
     <script type="text/javascript">
