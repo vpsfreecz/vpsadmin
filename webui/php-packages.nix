@@ -42,10 +42,10 @@ let
     "guzzlehttp/guzzle" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "guzzlehttp-guzzle-fbb22db4a1b4619163a68dc1a7e9ff24efac63f0";
+        name = "guzzlehttp-guzzle-03a172fa651c5c99bddd36c9c75e9fc0bcd75324";
         src = fetchurl {
-          url = "https://api.github.com/repos/guzzle/guzzle/zipball/fbb22db4a1b4619163a68dc1a7e9ff24efac63f0";
-          sha256 = "1a454ipjpgvr7nqirw8jr22wk040vwdgbgls886inw8lxnnpwkbx";
+          url = "https://api.github.com/repos/guzzle/guzzle/zipball/03a172fa651c5c99bddd36c9c75e9fc0bcd75324";
+          sha256 = "0p9wpz3k5awc3vy9jbf0gm3y9swa3y4hdydcws114wrwf3nkwvz4";
         };
       };
     };
@@ -62,10 +62,10 @@ let
     "guzzlehttp/psr7" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "guzzlehttp-psr7-efbd6638fa19e42cefbe89ed4f3467ed473991bb";
+        name = "guzzlehttp-psr7-18359f9bc85cd6827f5dc59fc820499fc2ddd9f3";
         src = fetchurl {
-          url = "https://api.github.com/repos/guzzle/psr7/zipball/efbd6638fa19e42cefbe89ed4f3467ed473991bb";
-          sha256 = "1w77frmhnzgr9kfjdwc3ijsxan4w98x7z2ar6wla3cdgk357bq6k";
+          url = "https://api.github.com/repos/guzzle/psr7/zipball/18359f9bc85cd6827f5dc59fc820499fc2ddd9f3";
+          sha256 = "05qmxl44dwlaiqk2rjjyhhndh1xn3qs1dvximcwgxlcm49q41b5h";
         };
       };
     };
@@ -314,10 +314,10 @@ let
     "sebastian/complexity" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "sebastian-complexity-c5651c795c98093480df79350cb050813fc7a2f3";
+        name = "sebastian-complexity-d05bccb05f67b04812d6a3194f7c9c839075c931";
         src = fetchurl {
-          url = "https://api.github.com/repos/sebastianbergmann/complexity/zipball/c5651c795c98093480df79350cb050813fc7a2f3";
-          sha256 = "0affzjx3m2z4dhmpnvflj1l61ykq51f0k5kh2m8sygp143rdhvhn";
+          url = "https://api.github.com/repos/sebastianbergmann/complexity/zipball/d05bccb05f67b04812d6a3194f7c9c839075c931";
+          sha256 = "004jkillz50as30fc5qhjqspykcw362y2nb76xxn85p97gm5blai";
         };
       };
     };
