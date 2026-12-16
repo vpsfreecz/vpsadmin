@@ -191,16 +191,6 @@ let
     };
   };
   devPackages = {
-    "myclabs/deep-copy" = {
-      targetDir = "";
-      src = composerEnv.buildZipPackage {
-        name = "myclabs-deep-copy-8680aa248f8e07bc8fb43f56f0f5fc77a0c96aae";
-        src = fetchurl {
-          url = "https://api.github.com/repos/myclabs/DeepCopy/zipball/8680aa248f8e07bc8fb43f56f0f5fc77a0c96aae";
-          sha256 = "1033kq4aip379m7vn8115lrfzzzy5mqjdk0z60c5ihca1pzmrgan";
-        };
-      };
-    };
     "nikic/php-parser" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
@@ -234,10 +224,10 @@ let
     "phpunit/php-code-coverage" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "phpunit-php-code-coverage-7fe35bb8f2c9ed84bd16f19860116f3be99d2054";
+        name = "phpunit-php-code-coverage-f8799c29217d9f8c91fa0948e68dc8ec67b0e0bf";
         src = fetchurl {
-          url = "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/7fe35bb8f2c9ed84bd16f19860116f3be99d2054";
-          sha256 = "0ilzb0rafyscck7vj29570h96jfm113jdv9bb54ddlww6zfbc01f";
+          url = "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/f8799c29217d9f8c91fa0948e68dc8ec67b0e0bf";
+          sha256 = "0n1bx6qx3aik4is1bjy9v7sxp7gj1s583q4bsmfkk45xyxbp2wqa";
         };
       };
     };
@@ -284,10 +274,10 @@ let
     "phpunit/phpunit" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "phpunit-phpunit-5fc75256d15540c8f5d5400e0959ddda7054c582";
+        name = "phpunit-phpunit-d46a7351358d328dc47c56555ff4c3a9bb03e692";
         src = fetchurl {
-          url = "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/5fc75256d15540c8f5d5400e0959ddda7054c582";
-          sha256 = "1kki5cgvqpaw2m3a1c027b2azkl5dqvsnk549acc81hq8nx0j92j";
+          url = "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/d46a7351358d328dc47c56555ff4c3a9bb03e692";
+          sha256 = "0hfqf496pi05q29yhligj1kyg7zjp1iwyzs5zf7xybxjagmlflss";
         };
       };
     };
