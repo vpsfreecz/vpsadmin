@@ -172,10 +172,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "02ja1wra7mhdf703jlm6jy23yhpn6cd8v3cfirrgghyni3bmdkwl";
+      sha256 = "015sjkdhjzl9zvxjfay95s2rbflzgcqgjxp174l6645iq6hy8jh0";
       type = "gem";
     };
-    version = "3.3.0";
+    version = "3.3.1";
   };
   logger = {
     groups = [ "default" ];
@@ -206,10 +206,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "11c17mfsm8k2f2ssw8nxhzgfziszyh80hns9l7gbgrblvqkrgfj0";
+      sha256 = "042639qdd6m9p009y65dxzl6dayxlkyasljhqqh7j8mcv62iaci3";
       type = "gem";
     };
-    version = "3.2026.1209";
+    version = "3.2026.1216";
   };
   minitest = {
     dependencies = [
