@@ -277,7 +277,7 @@
   :root[data-theme="dark"] #nav {background-color: #172a43; box-shadow: inset 0 1px 0 var(--vpsadmin-border), inset 0 -1px 0 var(--vpsadmin-border);}
   :root[data-theme="dark"] #nav li a {border-left-color: transparent; border-right-color: transparent; color: var(--vpsadmin-muted); text-decoration: none;}
   :root[data-theme="dark"] #nav li a:hover {background: transparent; color: var(--vpsadmin-text);}
-  :root[data-theme="dark"] #nav li#nav-active a {background: transparent; color: var(--vpsadmin-text); box-shadow: inset 0 -2px 0 var(--vpsadmin-focus);}
+  :root[data-theme="dark"] #nav li#nav-active a {background: linear-gradient(transparent 1px, var(--vpsadmin-row-hover) 1px); color: var(--vpsadmin-text); box-shadow: inset 0 -3px 0 var(--vpsadmin-link);}
   :root[data-theme="dark"] #logo {border-bottom-color: transparent;}
   :root[data-theme="dark"] .theme-image > .theme-image-light {display: none;}
   :root[data-theme="dark"] .theme-image > .theme-image-dark {display: inline;}
@@ -396,7 +396,7 @@
   :root:not([data-theme="light"]) #nav {background-color: #172a43; box-shadow: inset 0 1px 0 var(--vpsadmin-border), inset 0 -1px 0 var(--vpsadmin-border);}
   :root:not([data-theme="light"]) #nav li a {border-left-color: transparent; border-right-color: transparent; color: var(--vpsadmin-muted); text-decoration: none;}
   :root:not([data-theme="light"]) #nav li a:hover {background: transparent; color: var(--vpsadmin-text);}
-  :root:not([data-theme="light"]) #nav li#nav-active a {background: transparent; color: var(--vpsadmin-text); box-shadow: inset 0 -2px 0 var(--vpsadmin-focus);}
+  :root:not([data-theme="light"]) #nav li#nav-active a {background: linear-gradient(transparent 1px, var(--vpsadmin-row-hover) 1px); color: var(--vpsadmin-text); box-shadow: inset 0 -3px 0 var(--vpsadmin-link);}
   :root:not([data-theme="light"]) #logo {border-bottom-color: transparent;}
   :root:not([data-theme="light"]) .theme-image > .theme-image-light {display: none;}
   :root:not([data-theme="light"]) .theme-image > .theme-image-dark {display: inline;}

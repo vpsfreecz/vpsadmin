@@ -78,6 +78,19 @@ async function expectHeaderFit(page, role) {
   }
 }
 
+async function expectActiveTab(page, dark) {
+  const active = page.locator('#nav li#nav-active a');
+  for (const hover of [false, true]) {
+    if (hover) await active.hover();
+    await expect(active).toHaveCSS('background-color', dark ? 'rgba(0, 0, 0, 0)' : 'rgb(150, 150, 120)');
+    await expect(active).toHaveCSS('background-image', dark
+      ? 'linear-gradient(rgba(0, 0, 0, 0) 1px, rgb(51, 84, 113) 1px)' : 'none');
+    await expect(active).toHaveCSS('color', dark ? palette.dark.text : 'rgb(255, 255, 255)');
+    await expect(active).toHaveCSS('box-shadow', dark ? 'rgb(255, 225, 154) 0px -3px 0px 0px inset' : 'none');
+  }
+  await page.mouse.move(0, 0);
+}
+
 async function expectChrome(page, dark) {
   const nav = page.locator('#nav'), footer = page.locator('#footer');
   await expect(footer).toHaveCSS('padding-top', '15px');
@@ -115,8 +128,11 @@ async function expectChrome(page, dark) {
   await expect(link).toHaveCSS('border-left-color', 'rgba(0, 0, 0, 0)');
   await expect(link).toHaveCSS('text-decoration-line', 'none');
   await expect(link).toHaveCSS('color', palette.dark.muted);
+  await expect(link).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(link).toHaveCSS('box-shadow', 'none');
   await link.hover();
   await expect(link).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(link).toHaveCSS('box-shadow', 'none');
   await expect(nav).toHaveCSS('box-shadow', band);
   await expect(link).toHaveCSS('color', palette.dark.text);
   await page.mouse.move(0, 0);
@@ -315,6 +331,7 @@ for (const system of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: system });
     await page.goto('/');
     await expectTheme(page, 'auto', system);
+    await expectActiveTab(page, system === 'dark');
     expect(await page.evaluate((key) => localStorage.getItem(key), storageKey)).toBeNull();
     const opposite = system === 'light' ? 'dark' : 'light';
     await page.emulateMedia({ colorScheme: opposite });
@@ -468,6 +485,7 @@ test('preference survives PHP OAuth, member language and logout; real surfaces r
     await choose(page, mode);
     await page.goto('/');
     await expectTheme(page, mode);
+    await expectActiveTab(page, mode === 'dark');
     await expect(page.locator('#content-in')).toContainText(fixtures.node.name);
     await expect(page.locator('#content-in table')).not.toHaveCount(0);
     if (mode === 'dark') {
