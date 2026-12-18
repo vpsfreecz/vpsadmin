@@ -182,10 +182,10 @@ let
     "whichbrowser/parser" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "whichbrowser-parser-bd5e538391b1fb12949d765208d76992f29b9b4a";
+        name = "whichbrowser-parser-f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62";
         src = fetchurl {
-          url = "https://api.github.com/repos/WhichBrowser/Parser-PHP/zipball/bd5e538391b1fb12949d765208d76992f29b9b4a";
-          sha256 = "0z99fjyk0yi5xbpm3x6f57bij9wbs8zjs3qfb536fg6600n11y7z";
+          url = "https://api.github.com/repos/WhichBrowser/Parser-PHP/zipball/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62";
+          sha256 = "0ig7r900gb29vyy2n0xxj52p0ckq80csww4yll9d7600wrazm9ac";
         };
       };
     };
@@ -224,10 +224,10 @@ let
     "phpunit/php-code-coverage" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "phpunit-php-code-coverage-f8799c29217d9f8c91fa0948e68dc8ec67b0e0bf";
+        name = "phpunit-php-code-coverage-76fdb2b43a41ddef1ed7cb99383a987b3088ebe0";
         src = fetchurl {
-          url = "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/f8799c29217d9f8c91fa0948e68dc8ec67b0e0bf";
-          sha256 = "0n1bx6qx3aik4is1bjy9v7sxp7gj1s583q4bsmfkk45xyxbp2wqa";
+          url = "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/76fdb2b43a41ddef1ed7cb99383a987b3088ebe0";
+          sha256 = "1g27vkdlcbcb6c4s0gna85k0jjbn3ah8p9vgp2i8n7w2wrnyf56s";
         };
       };
     };
