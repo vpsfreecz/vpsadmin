@@ -265,10 +265,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1g2h17q3qv2dp43z5iz3axgsfvkhnpgks5j0wdpipl4zczmc2whr";
+      sha256 = "1xy56pz3jm14yxwbr8j021zfgan8ai1h55h44yvphdi9g8d9bqws";
       type = "gem";
     };
-    version = "0.6.9";
+    version = "0.7.0";
   };
   net-pop = {
     dependencies = [ "net-protocol" ];
