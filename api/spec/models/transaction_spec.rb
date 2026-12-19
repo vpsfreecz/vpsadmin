@@ -101,6 +101,36 @@ RSpec.describe Transaction do
       expect(transaction.node_id).to eq(node.id)
     end
 
+    context 'when destroying a storage snapshot' do
+      let(:snapshot_in_pool) do
+        pool = create_pool!(node: node, role: :primary)
+        dataset, dip = create_dataset_with_pool!(user: SpecSeed.user, pool: pool, name: 'staged-destroy')
+        _, sip = create_snapshot!(dataset: dataset, dip: dip, name: 'snap-1')
+        sip
+      end
+
+      it 'persists the class queue before confirmations and on the waiting row' do
+        transaction_model = described_class
+        staged = nil
+        transaction = Transactions::Storage::DestroySnapshot.fire_chained(
+          build_chain, nil, args: [snapshot_in_pool], urgent: false
+        ) do |tx|
+          staged = transaction_model.find(tx.id)
+        end
+
+        expect(staged).to have_attributes(done: 'staged', queue: 'zfs_destroy')
+        expect(transaction.reload).to have_attributes(done: 'waiting', queue: 'zfs_destroy')
+      end
+
+      it 'persists an explicit queue override instead of the class default' do
+        transaction = Transactions::Storage::DestroySnapshot.fire_chained(
+          build_chain, nil, args: [snapshot_in_pool], urgent: false, queue: :storage
+        )
+
+        expect(transaction.reload.queue).to eq('storage')
+      end
+    end
+
     it 'stores relational options inside the signed input payload' do
       chain = build_chain
 
