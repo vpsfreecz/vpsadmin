@@ -845,6 +845,19 @@ select:
   - backup-local
   - restore
   - history
+- id: storage-zfs-destroy-queue
+  paths:
+  - api/models/transaction.rb
+  - api/models/transactions/storage/destroy_branch.rb
+  - api/models/transactions/storage/destroy_snapshot.rb
+  - api/models/transactions/storage/destroy_tree.rb
+  - libnodectld/lib/nodectld/config.rb
+  - libnodectld/lib/nodectld/daemon.rb
+  - libnodectld/lib/nodectld/queues.rb
+  cases:
+  - storage/backup-full-incremental-remote
+  - storage/backup-remote-interrupted-recv
+  - storage/source-rotation-after-backup-prune
 - id: storage-transfer
   paths:
   - api/models/transaction_chains/dataset/transfer*
