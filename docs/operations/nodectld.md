@@ -28,9 +28,9 @@ can take longer than 900 seconds without stalling the loop. A healthy paused
 loop can stay paused indefinitely. Use `nodectl resume` to resume work.
 Restarting the process clears the pause.
 
-During an explicit stop or restart, the wrapper lets the child finish active
-work. It keeps checking local control and cancels any pending watchdog restart
-for a transaction or AMQP stall.
+When the daemon reports that it is stopping after `nodectl stop` or
+`nodectl restart`, the wrapper keeps checking local control but cancels pending
+watchdog restarts for transaction or AMQP stalls.
 
 The AMQP timer covers Bunny recovery and blocked operations that the daemon
 requires, including channel setup, publishing, and RPC setup and cleanup.
@@ -92,7 +92,10 @@ watchdog recovery. `KillMode=mixed` lets the wrapper stop its child first;
 systemd kills any remaining service processes after the 90-second stop timeout.
 The vpsAdminOS runit service also runs the wrapper.
 
-Use the service manager to keep nodectld stopped:
+Use the service manager to keep nodectld stopped. Its stop sends TERM through
+the wrapper to the daemon child and can interrupt active work. Follow the
+[pre-stop procedure](#before-stopping-a-daemon-for-upgrade-or-downgrade) for
+planned maintenance.
 
 ```sh
 # NixOS
@@ -104,11 +107,14 @@ sv down nodectld
 sv up nodectld
 ```
 
-`nodectl restart` asks the wrapper to replace its daemon child after active work
-finishes. `nodectl stop` asks the daemon to exit, but the service manager can
-start it again. `nodectl update` refreshes selected VPS information; it does not
-update the running software. In minimal mode, OS-release and export-mount
-updates are disabled.
+Ordinary `nodectl stop` stops polling for new work and waits for workers and
+tracked subprocesses before exiting. It does not drain queued chains or wait
+for reservations to clear. `nodectl restart` uses the same exit checks and asks
+the wrapper to replace the child. Both require the global pause to be clear.
+The service manager can start nodectld again after `nodectl stop`.
+`nodectl update` refreshes selected VPS information; it does not update the
+running software. In minimal mode, OS-release and export-mount updates are
+disabled.
 
 ## Package inputs and service restarts
 
@@ -183,17 +189,30 @@ also holds unrelated work, including transfer verification.
 
 ### Before stopping a daemon for upgrade or downgrade
 
-Quiesce new work for the node and let in-flight chains finish, including
-remote transfers that still need to verify or release reservations. Keep every
-queue those chains need available until they finish. Then pause admission on
-the node and verify that no workers, subprocesses, or active reservations
-remain. Use `nodectl status --workers --subtasks --reservations` and check
-chain completion separately. If you cannot verify that work has drained,
-defer the stop and resume only the queues you paused for maintenance.
-
-A service stop does not replace these checks. After sending TERM, the default
-wrapper can send SIGKILL after 60 seconds. On NixOS the service manager also
-has a 90-second stop timeout.
+1. Quiesce producers of work for the node, including retries, and let pending
+   writes and chains finish. Keep every queue those chains need available,
+   including for rollback and for remote transfers that still need to verify
+   or release reservations. Verify chain completion separately from worker
+   status. Keep the daemon out of global pause during this procedure:
+   `nodectl resume` clears a global pause but does not reopen individual queues.
+2. With producers still quiesced, use `nodectl status` to list all queues,
+   including `rollback`. Run `nodectl queue pause QUEUE` without a duration
+   for each queue not already marked `paused`. Run `nodectl status` again
+   and check that every queue shows `paused`, not a timed pause.
+   This blocks new workers without canceling those already running. A global
+   `nodectl pause` is different: it suspends daemon polling and prevents an
+   ordinary `nodectl stop` from completing while the pause remains set.
+3. Check `nodectl status --workers --subtasks --reservations` and verify that
+   there are no workers, tracked subprocesses, or queue reservations left.
+   An empty status listing alone does not establish chain completion. If you
+   cannot verify the drain or the queue pauses, defer the stop. To continue
+   draining, use `nodectl queue resume QUEUE` only for queues you paused for
+   maintenance.
+4. Keep producers quiesced and the verified queue pauses in effect through
+   the stop. Use the service-manager stop command above and confirm the
+   service is down before changing the daemon or its settings. TERM does not
+   drain work. The wrapper can send SIGKILL after 60 seconds, and NixOS has a
+   90-second service stop timeout.
 
 ### Upgrade: daemon first
 
@@ -224,9 +243,10 @@ has a 90-second stop timeout.
    accounted for. Inventory persisted rows by node and chain state, including
    dependency-blocked rows. Let the queues needed by those chains continue to
    run during the drain. An empty worker list or a limited queue listing does
-   not establish a drain. Once the affected chains have drained, use the
-   pre-stop checks above before restoring the old daemon and matching settings
-   together. Keep the capable daemon if either drain cannot be verified.
+   not establish a drain. Once the affected chains have drained, follow the
+   [pre-stop procedure](#before-stopping-a-daemon-for-upgrade-or-downgrade)
+   before restoring the old daemon and matching settings together. Keep the
+   capable daemon if either drain cannot be verified.
 3. Keep the retry fence after the downgrade. Finished rows retain their queue;
    retrying or reopening a chain can make it runnable again with that same
    name. Restore capable consumers before retrying, replaying, or restoring
