@@ -5,11 +5,12 @@ require 'nodectld/command'
 require 'nodectld/daemon'
 
 RSpec.describe NodeCtld::Daemon do
+  let(:queue_limit) { 50 }
   let(:daemon) do
     described_class.allocate.tap do |d|
       d.instance_variable_set(
         :@queues,
-        instance_double(NodeCtld::Queues, total_limit: 50)
+        instance_double(NodeCtld::Queues, total_limit: queue_limit)
       )
       d.instance_variable_set(:@cmd_counter, 0)
     end
@@ -93,6 +94,10 @@ RSpec.describe NodeCtld::Daemon do
     end
 
     ids
+  end
+
+  def insert_poll_transaction(queue:, priority:, chain_id: nil, handle: NodeCtldSpec::TestHandles::OK, **attrs)
+    insert_transaction(transaction_chain_id: chain_id || insert_chain, handle:, queue:, priority:, **attrs)
   end
 
   def insert_node(name:, ip_addr:)
@@ -256,6 +261,87 @@ RSpec.describe NodeCtld::Daemon do
     end
 
     expect(selected_ids(2)).to eq(ids.first(2))
+  end
+
+  describe 'worker poll windows' do
+    let(:queue_limit) { 2 }
+
+    before do
+      daemon.resume
+      allow(daemon).to receive(:check_commands?).with(shared_db).and_return(true)
+    end
+
+    def polled_ids
+      ids = []
+      allow(daemon).to receive(:do_command) { |cmd| ids << cmd.id.to_i }
+      daemon.do_commands(shared_db)
+      ids
+    end
+
+    %w[zfs_destroy storage].each do |deep_queue|
+      it "polls both queues in priority order with a deep #{deep_queue} backlog" do
+        other_queue = deep_queue == 'zfs_destroy' ? 'storage' : 'zfs_destroy'
+        front = insert_poll_transaction(queue: deep_queue, priority: 12, handle: 5212)
+        other = insert_poll_transaction(queue: other_queue, priority: 10, handle: 5212)
+        tied = Array.new(3) { insert_poll_transaction(queue: deep_queue, priority: 10, handle: 5212) }
+        second_other = insert_poll_transaction(queue: other_queue, priority: 2)
+
+        expect(polled_ids).to eq([front, other, tied.first, second_other])
+        expect(selected_ids).to eq([front, other])
+        expect(selected_ids(3)).to eq([front, other, tied.first])
+      end
+    end
+
+    it 'matches the queue name exactly rather than folding case' do
+      # Only probe selection; an unsupported queue name is not safe to dispatch.
+      uppercase = insert_poll_transaction(queue: 'ZFS_DESTROY', priority: 20)
+      storage = insert_poll_transaction(queue: 'storage', priority: 15)
+      destroy = insert_poll_transaction(queue: 'zfs_destroy', priority: 10)
+      another_destroy = insert_poll_transaction(queue: 'zfs_destroy', priority: 8)
+
+      expect(polled_ids).to eq([uppercase, storage, destroy, another_destroy])
+    end
+
+    it 'keeps one representative per chain and priority before partitioning eligible roots and followers' do
+      mixed_chain = insert_chain(size: 2)
+      siblings = %w[storage zfs_destroy].map do |queue|
+        insert_poll_transaction(queue:, priority: 20, chain_id: mixed_chain)
+      end
+      finished = insert_chain(state: NodeCtldSpec::TxState::CHAIN_DONE)
+      local_chain = insert_chain(size: 3, progress: 1)
+      predecessor = insert_poll_transaction(queue: 'storage', priority: 50, chain_id: local_chain,
+                                            done: NodeCtldSpec::TxState::TX_DONE_DONE)
+      ready = insert_poll_transaction(queue: 'zfs_destroy', priority: 30, chain_id: local_chain,
+                                      depends_on_id: predecessor)
+      insert_poll_transaction(queue: 'zfs_destroy', priority: 100, chain_id: local_chain, depends_on_id: ready)
+      insert_poll_transaction(queue: 'zfs_destroy', priority: 100, chain_id: finished)
+      remote_node = insert_node(name: 'window-remote', ip_addr: '192.0.2.103')
+      insert_poll_transaction(queue: 'zfs_destroy', priority: 100, node_id: remote_node)
+      storage = insert_poll_transaction(queue: 'storage', priority: 10)
+
+      ids = polled_ids
+      expect(ids.first).to eq(ready)
+      expect(ids.last).to eq(storage)
+      expect(siblings).to include(ids[1])
+      expect(ids.length).to eq(3)
+    end
+
+    it 'retains a separate bounded rollback window with reverse ID ordering' do
+      forward = %w[zfs_destroy storage].flat_map do |queue|
+        Array.new(3) { insert_poll_transaction(queue:, priority: 20) }.first(2)
+      end
+      reverse = Array.new(3) do
+        chain = insert_chain(state: NodeCtldSpec::TxState::CHAIN_ROLLBACKING, size: 2)
+        predecessor = insert_poll_transaction(queue: 'zfs_destroy', priority: 10, chain_id: chain,
+                                              done: NodeCtldSpec::TxState::TX_DONE_DONE,
+                                              status: NodeCtldSpec::TxState::TX_STATUS_OK)
+        insert_poll_transaction(queue: 'storage', priority: 10, chain_id: chain, depends_on_id: predecessor,
+                                done: NodeCtldSpec::TxState::TX_DONE_ROLLED_BACK)
+        predecessor
+      end
+
+      expect(polled_ids).to eq(forward + reverse.reverse.first(2))
+    end
   end
 
   it 'stops enqueuing selected commands after the daemon is paused' do

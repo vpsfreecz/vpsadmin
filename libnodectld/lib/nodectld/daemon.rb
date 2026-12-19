@@ -215,13 +215,12 @@ module NodeCtld
       end
     end
 
-    def select_commands(db, limit = nil)
+    def select_commands(db, limit = nil, split_forward: false)
       limit ||= @queues.total_limit
 
       db.union do |u|
         # Transactions for execution
-        u.query(
-          "SELECT * FROM (
+        forward_groups = "FROM (
             (SELECT t1.*, 1 AS depencency_success,
                     ch1.state AS chain_state, ch1.progress AS chain_progress,
                     ch1.size AS chain_size
@@ -250,10 +249,29 @@ module NodeCtld
 
             ORDER BY priority DESC, id ASC
           ) tmp
-          GROUP BY transaction_chain_id, priority
-          ORDER BY priority DESC, id ASC
-          LIMIT #{limit}"
-        )
+          GROUP BY transaction_chain_id, priority"
+
+        if split_forward
+          # Rank the existing group representatives by their persisted queue.
+          # Match the exact name used by dispatch even on case-insensitive databases.
+          u.query(
+            "SELECT * FROM (
+              SELECT tmp.*, ROW_NUMBER() OVER (
+                PARTITION BY (BINARY queue = 'zfs_destroy')
+                ORDER BY priority DESC, id ASC
+              ) AS forward_rank
+              #{forward_groups}
+            ) ranked_forward
+            WHERE forward_rank <= #{limit}
+            ORDER BY priority DESC, id ASC"
+          )
+        else
+          u.query(
+            "SELECT * #{forward_groups}
+            ORDER BY priority DESC, id ASC
+            LIMIT #{limit}"
+          )
+        end
 
         # Transactions for rollback.
         # It is the same query, only transactions are in reverse order.
@@ -314,7 +332,7 @@ module NodeCtld
       return unless run?
       return unless check_commands?(db)
 
-      rs = select_commands(db)
+      rs = select_commands(db, split_forward: true)
       cmds = []
 
       # Once again, sometimes we get invalid results
