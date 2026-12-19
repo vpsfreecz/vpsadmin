@@ -155,6 +155,86 @@ or persisted-state migration is involved. See the
 [source-isolation check](../agent-instructions/testing.md#node-package-source-isolation)
 for the input and restart-classifier evidence.
 
+## ZFS destruction queue
+
+Nodectld uses the queue
+[assigned by the API](../transactions.md#queues-and-concurrency).
+`zfs_destroy` defaults to one active worker per daemon, shared by ordinary and
+urgent work, with no startup delay. The limit is not per pool or cluster-wide.
+Previously queued destroys stay on `storage` and can run alongside
+`zfs_destroy` workers. The new queue does not cap that combined workload or
+relieve an existing `storage` backlog immediately. A backlog on `zfs_destroy`
+does not consume the polling window for other forward work, but dependencies,
+resource locks, and available workers still determine what can run.
+
+Use `nodectl status` to check the running daemon's queue registry and capacity,
+and `nodectl status --workers` to list active workers. Slot counts and the
+aggregate queue size do not show how much work is waiting on a specific queue.
+For persistent settings, use
+`vpsadmin.queues.zfs_destroy` in nodectld YAML, or
+`vpsadmin.nodectld.settings.vpsadmin.queues.zfs_destroy` on NixOS. Adding
+urgent slots increases the total concurrency limit.
+`nodectl queue resize zfs_destroy THREADS` changes ordinary capacity at runtime
+without canceling active workers. The change does not persist across restart.
+Use `nodectl queue pause zfs_destroy` and
+`nodectl queue resume zfs_destroy` to control admission. Pausing only
+`zfs_destroy` does not stop legacy destroys on `storage`. Pausing `storage`
+also holds unrelated work, including transfer verification.
+
+### Before stopping a daemon for upgrade or downgrade
+
+Quiesce new work for the node and let in-flight chains finish, including
+remote transfers that still need to verify or release reservations. Keep every
+queue those chains need available until they finish. Then pause admission on
+the node and verify that no workers, subprocesses, or active reservations
+remain. Use `nodectl status --workers --subtasks --reservations` and check
+chain completion separately. If you cannot verify that work has drained,
+defer the stop and resume only the queues you paused for maintenance.
+
+A service stop does not replace these checks. After sending TERM, the default
+wrapper can send SIGKILL after 60 seconds. On NixOS the service manager also
+has a 90-second stop timeout.
+
+### Upgrade: daemon first
+
+1. Keep all transaction producers on the `storage` declarations while
+   upgrading nodectld. Verify the running registry, effective capacity, and
+   healthy progress on every eligible consumer, including storage and
+   hypervisor nodes. Prevent offline, returning, standby, and replacement
+   nodes from consuming with an older binary. Hold producers back if any
+   eligible consumer is unverified. A YAML entry cannot register the queue on
+   an older daemon. Such a daemon can crash when it dispatches a forward
+   `zfs_destroy` row and encounter the same row again on restart.
+2. Then activate the new declarations in all API instances, schedulers, and
+   background or other processes that build transaction chains. Account for
+   in-flight writes and old processes. Check persisted assignments, progress
+   of the remaining `storage` work, worker load, and normal transfer
+   verification and release. Earlier producers may still write `storage`
+   during this phase. Once any producer can write `zfs_destroy`, keep all
+   eligible consumers on daemon versions that support it.
+
+### Downgrade: producers first, then drain
+
+1. Stop all writes that could introduce or reopen `zfs_destroy` work,
+   including delayed writes, retries, and imports. Let in-flight writes
+   settle and restore producers that write `storage` before downgrading any
+   consumer.
+2. Keep capable daemons running until staged, queued, and rolling-back chains
+   containing `zfs_destroy` have drained and outstanding failures are
+   accounted for. Inventory persisted rows by node and chain state, including
+   dependency-blocked rows. Let the queues needed by those chains continue to
+   run during the drain. An empty worker list or a limited queue listing does
+   not establish a drain. Once the affected chains have drained, use the
+   pre-stop checks above before restoring the old daemon and matching settings
+   together. Keep the capable daemon if either drain cannot be verified.
+3. Keep the retry fence after the downgrade. Finished rows retain their queue;
+   retrying or reopening a chain can make it runnable again with that same
+   name. Restore capable consumers before retrying, replaying, or restoring
+   `zfs_destroy` work. If a new-name row reaches an older daemon, stop new
+   emissions, keep the old consumer out of service, restore a capable daemon,
+   and reconcile interrupted work before resuming. Do not edit stored queue
+   names, force locks open, or blindly retry chains.
+
 ## Investigating stalled work
 
 Check both service state and transaction progression. On NixOS, inspect

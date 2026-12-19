@@ -28,17 +28,27 @@ Source: [chain construction](../api/models/transaction_chain.rb),
 
 ## Queues and concurrency
 
-Transactions select a queue, such as `general`, `storage`, `vps`, `zfs_send`,
-or `zfs_recv`. Each queue has configured worker capacity, additional urgent
-capacity, and an optional startup delay. An urgent transaction still needs an
-available slot.
+The API persists each transaction's queue when it builds the chain. An
+explicit queue override takes precedence over the API transaction class's
+default; if neither is set, the API uses `general`. Nodectld uses the stored
+queue for forward work and the `rollback` queue for rollback work. Each queue
+has configured worker capacity, additional urgent capacity, and an optional
+startup delay. An urgent transaction still needs an available slot.
+
+New `DestroySnapshot`, `DestroyBranch`, and `DestroyTree` transactions default
+to `zfs_destroy`. `DestroyDataset`, transfer verification, and clone removal
+stay on `storage`. Existing transactions keep their queues, so previously
+queued destroys can still run on `storage` alongside `zfs_destroy` work.
+See [nodectld queue operations](operations/nodectld.md#zfs-destruction-queue)
+for capacity and version compatibility.
 
 Chains can reserve queue capacity for operations that must coordinate workers,
 including storage transfers. Dependencies order the steps of a chain;
 resource locks protect objects shared by different chains. Code that modifies
 a VPS or dataset must acquire the corresponding locks.
 
-Source: [transaction queues](../libnodectld/lib/nodectld/transaction_queue.rb).
+Sources: [queue assignment](../api/models/transaction.rb) and
+[worker admission](../libnodectld/lib/nodectld/transaction_queue.rb).
 
 ## Resource locks
 
