@@ -26,6 +26,7 @@ RSpec.describe TransactionChains::SnapshotInPool::Destroy do
         Transactions::Storage::DestroySnapshot
       ]
     )
+    expect(transactions_for(chain).map(&:queue)).to eq(%w[general zfs_destroy])
     expect(confirmations_for(chain).map(&:class_name)).to include('SnapshotInPool', 'Snapshot')
     expect(snap.name).to eq('snap-1')
   end
@@ -69,6 +70,18 @@ RSpec.describe TransactionChains::SnapshotInPool::Destroy do
     expect(snap.reload.confirmed).to eq(:confirm_destroy)
     expect(branch.reload.confirmed).to eq(:confirm_destroy)
     expect(tree.reload.confirmed).to eq(:confirm_destroy)
+    expect(transactions_for(chain).map(&:queue)).to eq(%w[general zfs_destroy zfs_destroy zfs_destroy])
+  end
+
+  it 'keeps NoOp replacements on the general queue when physical deletion is disabled' do
+    pool = create_pool!(node: SpecSeed.node, role: :primary)
+    dataset, dip = create_dataset_with_pool!(user: user, pool: pool, name: "snap-destroy-#{SecureRandom.hex(4)}")
+    _, sip = create_snapshot!(dataset: dataset, dip: dip, name: 'snap-1')
+
+    chain, = described_class.fire(sip, destroy: false)
+
+    expect(tx_classes(chain)).to eq([Transactions::Utils::NoOp, Transactions::Utils::NoOp])
+    expect(transactions_for(chain).map(&:queue)).to eq(%w[general general])
   end
 
   it 'keeps a shared SnapshotInPool while another live branch entry references it' do

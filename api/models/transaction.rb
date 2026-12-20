@@ -18,7 +18,7 @@ class Transaction < ApplicationRecord
   before_save :set_init_values
 
   validates :queue, inclusion: {
-    in: %w[general storage network vps zfs_send zfs_recv mail dns outage queue]
+    in: %w[general storage network vps zfs_send zfs_recv zfs_destroy mail dns outage queue]
   }
 
   class << self
