@@ -23,6 +23,15 @@ module NodeCtld
   class Daemon
     include OsCtl::Lib::Utils::Log
 
+    # Positive keys are registered forward queues. Keep unsupported names and
+    # defensive NULLs in separate partitions so neither can hide the other.
+    FORWARD_QUEUE_KEY = begin
+      names = Queues::QUEUES.reject { |queue| queue == :rollback }
+      branches = names.map.with_index(1) { |queue, key| "WHEN X'#{queue.to_s.unpack1('H*')}' THEN #{key}" }
+      "CASE BINARY queue #{branches.join(' ')} ELSE IF(queue IS NULL, -1, 0) END".freeze
+    end
+    private_constant :FORWARD_QUEUE_KEY
+
     @@run = true
     @@exitstatus = EXIT_OK
     @@mutex = Mutex.new
@@ -215,13 +224,12 @@ module NodeCtld
       end
     end
 
-    def select_commands(db, limit = nil)
+    def select_commands(db, limit = nil, per_queue: false)
       limit ||= @queues.total_limit
 
       db.union do |u|
         # Transactions for execution
-        u.query(
-          "SELECT * FROM (
+        forward_groups = "FROM (
             (SELECT t1.*, 1 AS depencency_success,
                     ch1.state AS chain_state, ch1.progress AS chain_progress,
                     ch1.size AS chain_size
@@ -250,10 +258,30 @@ module NodeCtld
 
             ORDER BY priority DESC, id ASC
           ) tmp
-          GROUP BY transaction_chain_id, priority
-          ORDER BY priority DESC, id ASC
-          LIMIT #{limit}"
-        )
+          GROUP BY transaction_chain_id, priority"
+
+        if per_queue
+          # The window ranks after GROUP BY, without another wide derived table
+          # just to name the partition key. BINARY matches dispatch byte for byte.
+          u.query(
+            "SELECT * FROM (
+              SELECT tmp.*, #{FORWARD_QUEUE_KEY} AS forward_queue_key,
+              ROW_NUMBER() OVER (
+                PARTITION BY #{FORWARD_QUEUE_KEY}
+                ORDER BY priority DESC, id ASC
+              ) AS forward_rank
+              #{forward_groups}
+            ) ranked_forward
+            WHERE forward_rank <= #{limit} AND (forward_queue_key > 0 OR forward_rank = 1)
+            ORDER BY priority DESC, id ASC"
+          )
+        else
+          u.query(
+            "SELECT * #{forward_groups}
+            ORDER BY priority DESC, id ASC
+            LIMIT #{limit}"
+          )
+        end
 
         # Transactions for rollback.
         # It is the same query, only transactions are in reverse order.
@@ -314,7 +342,7 @@ module NodeCtld
       return unless run?
       return unless check_commands?(db)
 
-      rs = select_commands(db)
+      rs = select_commands(db, per_queue: true)
       cmds = []
 
       # Once again, sometimes we get invalid results
@@ -327,10 +355,31 @@ module NodeCtld
       cmds.each do |row|
         break unless run?
 
+        # Only the forward query adds a partition key. Rollback uses its own
+        # lane regardless of the stored queue on the predecessor.
+        if row['forward_queue_key'] == 0
+          warn_unsupported_forward_queue(row)
+          next
+        end
+
         c = Command.new(row)
         do_command(c)
       end
     end
+
+    def warn_unsupported_forward_queue(row)
+      now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      return if @last_unsupported_forward_queue_warning && now - @last_unsupported_forward_queue_warning < 60
+
+      @last_unsupported_forward_queue_warning = now
+      name = row['queue'].byteslice(0, 120).unpack1('H*')
+      log(
+        :warn, :daemon,
+        "Unsupported forward queue (hex=#{name}) for transaction #{row['id'].to_i}, " \
+        "chain #{row['transaction_chain_id'].to_i}; work left pending"
+      )
+    end
+    private :warn_unsupported_forward_queue
 
     def do_command(cmd)
       wid = cmd.worker_id

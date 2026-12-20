@@ -28,9 +28,9 @@ can take longer than 900 seconds without stalling the loop. A healthy paused
 loop can stay paused indefinitely. Use `nodectl resume` to resume work.
 Restarting the process clears the pause.
 
-During an explicit stop or restart, the wrapper lets the child finish active
-work. It keeps checking local control and cancels any pending watchdog restart
-for a transaction or AMQP stall.
+When the daemon reports that it is stopping after `nodectl stop` or
+`nodectl restart`, the wrapper keeps checking local control but cancels pending
+watchdog restarts for transaction or AMQP stalls.
 
 The AMQP timer covers Bunny recovery and blocked operations that the daemon
 requires, including channel setup, publishing, and RPC setup and cleanup.
@@ -92,7 +92,10 @@ watchdog recovery. `KillMode=mixed` lets the wrapper stop its child first;
 systemd kills any remaining service processes after the 90-second stop timeout.
 The vpsAdminOS runit service also runs the wrapper.
 
-Use the service manager to keep nodectld stopped:
+Use the service manager to keep nodectld stopped. Its stop sends TERM through
+the wrapper to the daemon child and can interrupt active work. Follow the
+[pre-stop procedure](#before-stopping-a-daemon-for-upgrade-or-downgrade) for
+planned maintenance.
 
 ```sh
 # NixOS
@@ -104,11 +107,14 @@ sv down nodectld
 sv up nodectld
 ```
 
-`nodectl restart` asks the wrapper to replace its daemon child after active work
-finishes. `nodectl stop` asks the daemon to exit, but the service manager can
-start it again. `nodectl update` refreshes selected VPS information; it does not
-update the running software. In minimal mode, OS-release and export-mount
-updates are disabled.
+Ordinary `nodectl stop` stops polling for new work and waits for workers and
+tracked subprocesses before exiting. It does not drain queued chains or wait
+for reservations to clear. `nodectl restart` uses the same exit checks and asks
+the wrapper to replace the child. Both require the global pause to be clear.
+The service manager can start nodectld again after `nodectl stop`.
+`nodectl update` refreshes selected VPS information; it does not update the
+running software. In minimal mode, OS-release and export-mount updates are
+disabled.
 
 ## Package inputs and service restarts
 
@@ -154,6 +160,138 @@ resolved command paths and ordinary daemon health. No API, protocol, database
 or persisted-state migration is involved. See the
 [source-isolation check](../agent-instructions/testing.md#node-package-source-isolation)
 for the input and restart-classifier evidence.
+
+## Queue visibility and limits
+
+Nodectld selects a batch of candidates from each registered forward queue.
+Each batch has the same limit: the total number of configured ordinary and
+urgent slots across the daemon, including `rollback`. The limit holds even
+when a queue has no free slots. The daemon considers the combined forward
+candidates first, then a separate rollback batch with the same limit.
+
+After nodectld groups eligible steps by chain and priority, a backlog in one
+queue cannot fill another queue's candidate window. Later work in the same
+queue can still wait. Selection does not guarantee that a candidate starts or
+finishes. Worker limits and shared resources such as pool I/O are unchanged. See
+[queues and concurrency](../transactions.md#queues-and-concurrency).
+
+`nodectl get queue` uses one limit for all forward work and another for
+rollback. After applying these limits, it removes active transactions without
+filling their places. An empty listing does not mean the node has drained its
+work.
+
+### Unsupported forward queue names
+
+Nodectld warns when it finds eligible forward work with a stored queue name
+that does not exactly match a registered forward queue. It leaves the
+transaction pending without changing its state or locks. It can still process
+work from registered queues and rollback. A missing queue value is a polling
+error, not an unsupported-name warning.
+
+The warning identifies one transaction and its chain and shows the queue name
+in hex, truncated to 120 bytes before encoding if necessary. Each poll that
+selects work samples at most one unsupported name, and each daemon logs at
+most one warning per minute across all names. Stop the writer that assigned
+the name from creating more affected rows. Check which nodes and chains still
+have affected work, then restore compatible consumers or investigate invalid
+data. Do not edit stored queue names to clear the warning. Older daemons may
+not skip unsupported work safely.
+
+## ZFS destruction queue
+
+Nodectld uses the queue
+[assigned by the API](../transactions.md#queues-and-concurrency).
+`zfs_destroy` defaults to one active worker per daemon, shared by ordinary and
+urgent work, with no startup delay. The limit is not per pool or cluster-wide.
+Destroys already assigned to `storage` keep that assignment and can run alongside
+`zfs_destroy` workers. The queue does not cap that combined workload or relieve
+an existing `storage` backlog immediately. Work that remains on `storage`,
+including transfer verification, shares that queue's window and capacity.
+
+Use `nodectl status` to check the running daemon's queue registry and capacity,
+and `nodectl status --workers` to list active workers. Slot counts and the
+aggregate queue size do not show how much work is waiting on a specific queue.
+For persistent settings, use
+`vpsadmin.queues.zfs_destroy` in nodectld YAML, or
+`vpsadmin.nodectld.settings.vpsadmin.queues.zfs_destroy` on NixOS. Adding
+urgent slots increases the total concurrency limit.
+`nodectl queue resize zfs_destroy THREADS` changes ordinary capacity at runtime
+without canceling active workers. The change does not persist across restart.
+Use `nodectl queue pause zfs_destroy` and
+`nodectl queue resume zfs_destroy` to control admission. Pausing only
+`zfs_destroy` does not stop legacy destroys on `storage`. Pausing `storage`
+also holds unrelated work, including transfer verification.
+
+### Before stopping a daemon for upgrade or downgrade
+
+1. Quiesce producers of work for the node, including retries, and let pending
+   writes and chains finish. Keep every queue those chains need available,
+   including for rollback and for remote transfers that still need to verify
+   or release reservations. Verify chain completion separately from worker
+   status. Keep the daemon out of global pause during this procedure:
+   `nodectl resume` clears a global pause but does not reopen individual queues.
+2. With producers still quiesced, use `nodectl status` to list all queues,
+   including `rollback`. Run `nodectl queue pause QUEUE` without a duration
+   for each queue not already marked `paused`. Run `nodectl status` again
+   and check that every queue shows `paused`, not a timed pause.
+   This blocks new workers without canceling those already running. A global
+   `nodectl pause` is different: it suspends daemon polling and prevents an
+   ordinary `nodectl stop` from completing while the pause remains set.
+3. Check `nodectl status --workers --subtasks --reservations` and verify that
+   there are no workers, tracked subprocesses, or queue reservations left.
+   An empty status listing alone does not establish chain completion. If you
+   cannot verify the drain or the queue pauses, defer the stop. To continue
+   draining, use `nodectl queue resume QUEUE` only for queues you paused for
+   maintenance.
+4. Keep producers quiesced and the verified queue pauses in effect through
+   the stop. Use the service-manager stop command above and confirm the
+   service is down before changing the daemon or its settings. TERM does not
+   drain work. The wrapper can send SIGKILL after 60 seconds, and NixOS has a
+   90-second service stop timeout.
+
+### Upgrade: daemon first
+
+1. Keep all transaction producers on the `storage` declarations while
+   upgrading nodectld. Verify the running registry, effective capacity, and
+   healthy progress on every eligible consumer, including storage and
+   hypervisor nodes. Prevent offline, returning, standby, and replacement
+   nodes from consuming with an older binary. Hold producers back if any
+   eligible consumer is unverified. A YAML entry cannot register the queue on
+   an older daemon. Such a daemon can crash when it dispatches a forward
+   `zfs_destroy` row and encounter the same row again on restart.
+   A compatible daemon can run with storage-only producers, but their work
+   stays on `storage`. Verify support for independent forward windows before
+   relying on them; registration of `zfs_destroy` alone does not establish it.
+2. Then activate the new declarations in all API instances, schedulers, and
+   background or other processes that build transaction chains. Account for
+   in-flight writes and old processes. Check persisted assignments, progress
+   of the remaining `storage` work, worker load, and normal transfer
+   verification and release. Earlier producers may still write `storage`
+   during this phase. Once any producer can write `zfs_destroy`, keep all
+   eligible consumers on daemon versions that support it.
+
+### Downgrade: producers first, then drain
+
+1. Stop all writes that could introduce or reopen `zfs_destroy` work,
+   including delayed writes, retries, imports, and replays. Let in-flight
+   writes settle and restore producers that write `storage` before downgrading
+   any consumer.
+2. Keep capable daemons running until staged, queued, and rolling-back chains
+   containing `zfs_destroy` have drained and outstanding failures are
+   accounted for. Inventory persisted rows by node and chain state, including
+   dependency-blocked rows. Let the queues needed by those chains continue to
+   run during the drain. An empty worker list or a limited queue listing does
+   not establish a drain. Once the affected chains have drained, follow the
+   [pre-stop procedure](#before-stopping-a-daemon-for-upgrade-or-downgrade)
+   before restoring the old daemon and matching settings together. Keep the
+   capable daemon if either drain cannot be verified.
+3. Keep the retry fence after the downgrade. Finished rows retain their queue;
+   retrying or reopening a chain can make it runnable again with that same
+   name. Restore capable consumers before retrying, replaying, or restoring
+   `zfs_destroy` work. If a new-name row reaches an older daemon, stop new
+   emissions, keep the old consumer out of service, restore a capable daemon,
+   and reconcile interrupted work before resuming. Do not edit stored queue
+   names, force locks open, or blindly retry chains.
 
 ## Investigating stalled work
 

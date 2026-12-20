@@ -1,15 +1,20 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
+require 'time'
 require 'nodectld/command'
 require 'nodectld/daemon'
+require 'nodectld/remote_control'
+require 'nodectld/remote_commands/base'
+require 'nodectld/remote_commands/get'
 
 RSpec.describe NodeCtld::Daemon do
+  let(:queue_limit) { 50 }
   let(:daemon) do
     described_class.allocate.tap do |d|
       d.instance_variable_set(
         :@queues,
-        instance_double(NodeCtld::Queues, total_limit: 50)
+        instance_double(NodeCtld::Queues, total_limit: queue_limit)
       )
       d.instance_variable_set(:@cmd_counter, 0)
     end
@@ -85,14 +90,20 @@ RSpec.describe NodeCtld::Daemon do
     end
   end
 
-  def selected_ids(limit = nil)
-    ids = []
+  def selected_ids(limit = nil, per_queue: false)
+    selected_rows(limit, per_queue:).map { |row| row['id'].to_i }
+  end
 
-    daemon.select_commands(shared_db, limit).each do |row|
-      ids << row['id'].to_i
-    end
+  def selected_rows(limit = nil, per_queue: false)
+    rows = []
 
-    ids
+    daemon.select_commands(shared_db, limit, per_queue:).each { |row| rows << row }
+
+    rows
+  end
+
+  def insert_poll_transaction(queue:, priority:, chain_id: nil, handle: NodeCtldSpec::TestHandles::OK, **attrs)
+    insert_transaction(transaction_chain_id: chain_id || insert_chain, handle:, queue:, priority:, **attrs)
   end
 
   def insert_node(name:, ip_addr:)
@@ -256,6 +267,194 @@ RSpec.describe NodeCtld::Daemon do
     end
 
     expect(selected_ids(2)).to eq(ids.first(2))
+  end
+
+  describe 'worker poll windows' do
+    let(:queue_limit) { 2 }
+
+    before do
+      daemon.resume
+      allow(daemon).to receive(:check_commands?).with(shared_db).and_return(true)
+    end
+
+    def polled_commands
+      commands = []
+      allow(daemon).to receive(:do_command) { |cmd| commands << cmd }
+      daemon.do_commands(shared_db)
+      commands
+    end
+
+    def polled_ids
+      polled_commands.map { |cmd| cmd.id.to_i }
+    end
+
+    def insert_rollback_predecessor(queue:, priority: 10, urgent: 0)
+      chain = insert_chain(state: NodeCtldSpec::TxState::CHAIN_ROLLBACKING, size: 2, urgent_rollback: 1)
+      predecessor = insert_poll_transaction(queue:, priority:, chain_id: chain, urgent:,
+                                            done: NodeCtldSpec::TxState::TX_DONE_DONE,
+                                            status: NodeCtldSpec::TxState::TX_STATUS_OK)
+      insert_poll_transaction(queue: 'storage', priority:, chain_id: chain, depends_on_id: predecessor,
+                              done: NodeCtldSpec::TxState::TX_DONE_ROLLED_BACK)
+      predecessor
+    end
+
+    [%w[general storage], %w[storage general], %w[zfs_destroy storage], %w[storage zfs_destroy]].each do |hot, other|
+      it "keeps lower-priority #{other} visible behind a #{hot} backlog" do
+        leaders = Array.new(3) { insert_poll_transaction(queue: hot, priority: 12) }
+        others = Array.new(2) { insert_poll_transaction(queue: other, priority: 10) }
+
+        expect(polled_ids).to eq(leaders.first(2) + others)
+      end
+    end
+
+    it 'orders the combined windows by priority and ID, not queue registry order' do
+      front = insert_poll_transaction(queue: 'general', priority: 12)
+      other = insert_poll_transaction(queue: 'storage', priority: 10)
+      tied = Array.new(3) { insert_poll_transaction(queue: 'general', priority: 10) }
+      more_other = Array.new(2) { insert_poll_transaction(queue: 'storage', priority: 10) }
+
+      expect(polled_ids).to eq([front, other, tied.first, more_other.first])
+    end
+
+    it 'uses two statements and recomputes the window for every registered forward queue on the next poll' do
+      queues = NodeCtld::Queues::QUEUES - [:rollback]
+      rounds = Array.new(3) do
+        queues.reverse.map { |queue| insert_poll_transaction(queue: queue.to_s, priority: 10) }
+      end
+      allow(shared_db).to receive(:query).and_call_original
+      allow(daemon.queues).to receive(:total_limit).and_return(2, 1, 0)
+
+      expect(polled_ids).to eq(rounds.first(2).flatten)
+      expect(shared_db).to have_received(:query).twice
+      expect(polled_ids).to eq(rounds.first)
+      expect(polled_ids).to eq([])
+      expect(daemon.queues).to have_received(:total_limit).exactly(3).times
+    end
+
+    it 'preserves diagnostic limits, fields and filtering after the limits without refill' do
+      active = insert_poll_transaction(queue: 'general', priority: 30)
+      chain = insert_chain
+      invalid = insert_poll_transaction(queue: 'GENERAL', priority: 20, chain_id: chain, urgent: 1, input: '{}')
+      later = insert_poll_transaction(queue: 'storage', priority: 10)
+      reverse = Array.new(3) { insert_rollback_predecessor(queue: 'general') }.reverse
+      allow(NodeCtld::Db).to receive(:new).and_return(shared_db)
+      allow(daemon.queues).to receive(:has_transaction?) { |id| id == active }
+
+      [nil, 3].each do |limit|
+        result = NodeCtld::RemoteCommands::Get.new({ resource: 'queue', limit: }, daemon).exec
+        rows = result.fetch(:output).fetch(:queue)
+        forward = limit ? [invalid, later] : [invalid]
+        expect(result[:ret]).to eq(:ok)
+        expect(rows.map { |row| row.fetch(:id) }).to eq(forward + reverse.first(limit || 2))
+        expect(rows.first).to match({
+          id: invalid, chain:, state: NodeCtldSpec::TxState::CHAIN_QUEUED,
+          type: NodeCtldSpec::TestHandles::OK, time: kind_of(Integer), m_id: 0, vps_id: 0,
+          depends_on: 0, urgent: true, priority: 20, params: '{}'
+        })
+      end
+    end
+
+    it 'samples unsupported names by priority and ID, leaves them untouched and throttles across names' do
+      chain = insert_chain
+      name = "future\nqueue"
+      earlier = insert_poll_transaction(queue: 'earlier-low', priority: 19)
+      sample = insert_poll_transaction(queue: name, priority: 20, chain_id: chain)
+      invalid_names = ['ZFS_DESTROY', 'storage ', '', 'rollback'] + (1..12).map { |i| "future-#{i}" }
+      invalid = [earlier, sample] + invalid_names.map do |queue|
+        insert_poll_transaction(queue:, priority: 20)
+      end
+      forward = %w[storage zfs_destroy].flat_map do |queue|
+        Array.new(3) { insert_poll_transaction(queue:, priority: 10) }.first(2)
+      end
+      reverse = insert_rollback_predecessor(queue: 'future-rollback')
+      before = sql_rows("SELECT * FROM transactions WHERE id IN (#{invalid.join(',')}) ORDER BY id")
+      expect(selected_ids(per_queue: true)).to eq([sample] + forward + [reverse])
+
+      allow(NodeCtld::Command).to receive(:new).and_call_original
+      allow(daemon).to receive(:log)
+      allow(Process).to receive(:clock_gettime).with(Process::CLOCK_MONOTONIC).and_return(100.0, 159.0, 160.0)
+      expect(polled_ids).to eq(forward + [reverse])
+
+      new_chain = insert_chain
+      new_sample = insert_poll_transaction(queue: 'next', priority: 21, chain_id: new_chain)
+      expect(polled_ids).to eq(forward + [reverse])
+      expect(daemon).to have_received(:log).with(:warn, :daemon, anything).once
+      expect(polled_ids).to eq(forward + [reverse])
+
+      expect(NodeCtld::Command).to have_received(:new).exactly(3 * (forward.length + 1)).times
+      expect(daemon).to have_received(:log).with(
+        :warn, :daemon,
+        "Unsupported forward queue (hex=#{name.unpack1('H*')}) for transaction #{sample}, chain #{chain}; work left pending"
+      ).once
+      expect(daemon).to have_received(:log).with(
+        :warn, :daemon,
+        "Unsupported forward queue (hex=6e657874) for transaction #{new_sample}, chain #{new_chain}; work left pending"
+      ).once
+      expect(sql_rows("SELECT * FROM transactions WHERE id IN (#{invalid.join(',')}) ORDER BY id")).to eq(before)
+    end
+
+    %i[forward rollback].each do |direction|
+      it "rejects a nil #{direction} queue before constructing commands, dispatching, or warning" do
+        rows = [
+          { 'queue' => 'storage', 'forward_queue_key' => 1 },
+          { 'queue' => 'unknown', 'forward_queue_key' => 0 }
+        ]
+        rows << { 'queue' => nil, 'forward_queue_key' => -1 } if direction == :forward
+        rows << { 'queue' => 'storage' }
+        rows << { 'queue' => nil } if direction == :rollback
+        allow(daemon).to receive(:select_commands).with(shared_db, per_queue: true).and_return(rows)
+        allow(NodeCtld::Command).to receive(:new)
+        allow(daemon).to receive(:do_command)
+        allow(daemon).to receive(:log)
+
+        expect { daemon.do_commands(shared_db) }.to raise_error(NodeCtld::TransactionCheckError)
+        expect(NodeCtld::Command).not_to have_received(:new)
+        expect(daemon).not_to have_received(:do_command)
+        expect(daemon).not_to have_received(:log)
+      end
+    end
+
+    it 'keeps one representative per chain and priority before partitioning eligible roots and followers' do
+      mixed_chain = insert_chain(size: 2)
+      siblings = %w[storage zfs_destroy].map do |queue|
+        insert_poll_transaction(queue:, priority: 20, chain_id: mixed_chain)
+      end
+      finished = insert_chain(state: NodeCtldSpec::TxState::CHAIN_DONE)
+      local_chain = insert_chain(size: 3, progress: 1)
+      predecessor = insert_poll_transaction(queue: 'storage', priority: 50, chain_id: local_chain,
+                                            done: NodeCtldSpec::TxState::TX_DONE_DONE,
+                                            status: NodeCtldSpec::TxState::TX_STATUS_FAILED)
+      ready = insert_poll_transaction(queue: 'zfs_destroy', priority: 30, chain_id: local_chain,
+                                      depends_on_id: predecessor)
+      root = insert_poll_transaction(queue: 'general', priority: 25, chain_id: local_chain)
+      insert_poll_transaction(queue: 'zfs_destroy', priority: 100, chain_id: local_chain, depends_on_id: ready)
+      insert_poll_transaction(queue: 'zfs_destroy', priority: 100, chain_id: finished)
+      insert_poll_transaction(queue: 'storage', priority: 100, done: NodeCtldSpec::TxState::TX_DONE_DONE)
+      remote_node = insert_node(name: 'window-remote', ip_addr: '192.0.2.103')
+      insert_poll_transaction(queue: 'zfs_destroy', priority: 100, node_id: remote_node)
+      storage = insert_poll_transaction(queue: 'storage', priority: 10)
+
+      ids = polled_ids
+      expect(ids.first(2)).to eq([ready, root])
+      expect(ids.last).to eq(storage)
+      expect(siblings).to include(ids[2])
+      expect(ids.length).to eq(4)
+    end
+
+    it 'retains a separate bounded rollback window with reverse ID ordering' do
+      forward = %w[zfs_destroy storage].flat_map do |queue|
+        Array.new(3) { insert_poll_transaction(queue:, priority: 20) }.first(2)
+      end
+      insert_rollback_predecessor(queue: 'zfs_destroy')
+      unsupported = insert_rollback_predecessor(queue: 'future-queue')
+      literal = insert_rollback_predecessor(queue: 'rollback', urgent: 1)
+
+      commands = polled_commands
+      expect(commands.map(&:id)).to eq(forward + [literal, unsupported])
+      expect(commands.last(2).map(&:original_chain_direction)).to eq(%i[rollback rollback])
+      expect(commands.last(2).map(&:urgent?)).to eq([true, false])
+      expect(selected_rows(per_queue: true).last(2)).to all(include('chain_urgent_rollback' => 1))
+    end
   end
 
   it 'stops enqueuing selected commands after the daemon is paused' do

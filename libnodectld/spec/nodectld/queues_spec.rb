@@ -6,7 +6,6 @@ require 'nodectld/queues'
 
 RSpec.describe NodeCtld::Queues do
   def build_queues
-    $CFG = runtime_cfg
     described_class.new(instance_double(NodeCtldSpec::FakeDaemon, start_time: Time.now - 10))
   end
 
@@ -18,6 +17,13 @@ RSpec.describe NodeCtld::Queues do
       urgent: false,
       priority: priority,
       current_chain_direction: direction
+    )
+  end
+
+  def destroy_cmd(id, queue: 'zfs_destroy', chain_id: id + 100, urgent: 0, chain_state: NodeCtldSpec::TxState::CHAIN_QUEUED)
+    NodeCtld::Command.new(
+      'id' => id, 'transaction_chain_id' => chain_id, 'handle' => 5212,
+      'queue' => queue, 'urgent' => urgent, 'chain_state' => chain_state
     )
   end
 
@@ -48,6 +54,51 @@ RSpec.describe NodeCtld::Queues do
     expect(queues.has_transaction?(cmd.id)).to be(true)
   end
 
+  describe 'destroy queue admission' do
+    let(:queues) { build_queues }
+
+    before do
+      allow(NodeCtld::Worker).to receive(:new) { |cmd| NodeCtldSpec::FakeWorker.new(cmd) }
+    end
+
+    it 'dispatches the same handle using its persisted queue, with rollback taking precedence' do
+      legacy = destroy_cmd(1, queue: 'storage')
+      destroy = destroy_cmd(2)
+      rollback = destroy_cmd(3, chain_state: NodeCtldSpec::TxState::CHAIN_ROLLBACKING)
+
+      expect(queues.execute(legacy)).to be_truthy
+      expect(queues.execute(destroy)).to be_truthy
+      expect(queues.execute(rollback)).to be_truthy
+      expect(queues[:storage].busy?(legacy.chain_id)).to be(true)
+      expect(queues[:zfs_destroy].busy?(destroy.chain_id)).to be(true)
+      expect(queues[:rollback].busy?(rollback.chain_id)).to be(true)
+    end
+
+    [0, 1].each do |urgent|
+      it "admits only one destroy when the active command has urgent=#{urgent}" do
+        expect(queues.execute(destroy_cmd(1, urgent:))).to be_truthy
+        expect(queues.execute(destroy_cmd(2))).to be(false)
+        expect(queues.execute(destroy_cmd(3, urgent: 1))).to be(false)
+        expect(queues[:zfs_destroy].used).to eq(1)
+      end
+    end
+
+    it 'pauses destroy admission without pausing storage or bypassing cross-queue chain exclusion' do
+      queues[:zfs_destroy].pause
+      legacy = destroy_cmd(1, queue: 'storage')
+      destroy = destroy_cmd(2, urgent: 1)
+
+      expect(queues.execute(destroy)).to be(false)
+      expect(queues.execute(legacy)).to be_truthy
+      expect(queues[:zfs_destroy].used).to eq(0)
+
+      queues[:zfs_destroy].resume
+      expect(queues.execute(destroy_cmd(3, chain_id: legacy.chain_id))).to be(false)
+      expect(queues.execute(destroy)).to be_truthy
+      expect(queues[:zfs_destroy].used).to eq(1)
+    end
+  end
+
   it 'reserves queues and prunes finished chain reservations' do
     queues = build_queues
     cmd = fake_cmd(1, queue: :vps, priority: 9)
@@ -71,7 +122,8 @@ RSpec.describe NodeCtld::Queues do
     queues.execute(fake_cmd(1, queue: :vps))
     queues.execute(fake_cmd(2, queue: :network))
 
+    other_slots = (NodeCtld::Queues::QUEUES.length - 1) * 3
     expect(queues.worker_count).to eq(2)
-    expect(queues.total_limit).to eq(NodeCtld::Queues::QUEUES.length * 3)
+    expect(queues.total_limit).to eq(other_slots + 1)
   end
 end
