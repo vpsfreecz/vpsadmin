@@ -9,6 +9,7 @@ module NodeCtld
       vps
       zfs_send
       zfs_recv
+      zfs_destroy
       mail
       dns
       outage
