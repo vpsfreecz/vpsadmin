@@ -1,3 +1,4 @@
+require 'digest/sha2'
 require 'libosctl'
 require 'nodectld/db'
 require 'nodectld/command'
@@ -25,12 +26,19 @@ module NodeCtld
 
     # Positive keys are registered forward queues. Keep unsupported names and
     # defensive NULLs in separate partitions so neither can hide the other.
+    FORWARD_QUEUES = (Queues::QUEUES - [:rollback]).freeze
     FORWARD_QUEUE_KEY = begin
-      names = Queues::QUEUES.reject { |queue| queue == :rollback }
-      branches = names.map.with_index(1) { |queue, key| "WHEN X'#{queue.to_s.unpack1('H*')}' THEN #{key}" }
+      branches = FORWARD_QUEUES.map.with_index(1) { |queue, key| "WHEN X'#{queue.to_s.unpack1('H*')}' THEN #{key}" }
       "CASE BINARY queue #{branches.join(' ')} ELSE IF(queue IS NULL, -1, 0) END".freeze
     end
-    private_constant :FORWARD_QUEUE_KEY
+    FORWARD_COLUMNS = %w[
+      id transaction_chain_id depends_on_id node_id done status priority queue urgent
+      handle reversible user_id vps_id created_at started_at finished_at
+    ].freeze
+    FORWARD_PAYLOAD_COLUMNS = %w[input signature output].freeze
+    FORWARD_VALIDATION_COLUMNS = (FORWARD_COLUMNS + %w[depencency_success chain_state chain_progress chain_size]).freeze
+    private_constant :FORWARD_QUEUES, :FORWARD_QUEUE_KEY, :FORWARD_COLUMNS,
+                     :FORWARD_PAYLOAD_COLUMNS, :FORWARD_VALIDATION_COLUMNS
 
     @@run = true
     @@exitstatus = EXIT_OK
@@ -230,7 +238,7 @@ module NodeCtld
       db.union do |u|
         # Transactions for execution
         forward_groups = "FROM (
-            (SELECT t1.*, 1 AS depencency_success,
+            (SELECT #{forward_projection('t1', per_queue)}, 1 AS depencency_success,
                     ch1.state AS chain_state, ch1.progress AS chain_progress,
                     ch1.size AS chain_size
             FROM transactions t1
@@ -243,7 +251,7 @@ module NodeCtld
 
             UNION ALL
 
-            (SELECT t2.*, d.status AS dependency_success,
+            (SELECT #{forward_projection('t2', per_queue)}, d.status AS dependency_success,
                     ch2.state AS chain_state, ch2.progress AS chain_progress,
                     ch2.size AS chain_size
             FROM transactions t2
@@ -309,6 +317,16 @@ module NodeCtld
       end
     end
 
+    def forward_projection(table, per_queue)
+      return "#{table}.*" unless per_queue
+
+      columns = FORWARD_COLUMNS.map { |column| "#{table}.#{column}" }
+      columns.concat(FORWARD_PAYLOAD_COLUMNS.map do |column|
+        "UNHEX(SHA2(BINARY #{table}.#{column}, 256)) AS #{column}_digest"
+      end).join(', ')
+    end
+    private :forward_projection
+
     # Only the transaction loop can report progress, after a successful poll or
     # an intentional skip. A responsive control thread must not hide a stall.
     def record_transaction_progress
@@ -340,32 +358,151 @@ module NodeCtld
 
     def do_commands(db)
       return unless run?
-      return unless check_commands?(db)
 
-      rs = select_commands(db, per_queue: true)
-      cmds = []
+      lane_open = {}
+      # Metadata cannot report a lane reopening. Only remember lane names;
+      # their previously omitted rows never survive the poll.
+      return unless check_commands?(db) || @omitted_forward_queues&.any? { |name| forward_lane_open?(name, lane_open) }
 
-      # Once again, sometimes we get invalid results
-      rs.each do |row|
-        raise TransactionCheckError if row['queue'].nil?
+      rows = []
+      select_commands(db, per_queue: true).each { |row| rows << row }
+      rows.each { |row| check_poll_queue(row) }
+      requested, omitted = precheck_forward_rows(rows, lane_open)
+      payloads = load_forward_payloads(db, requested)
+      @omitted_forward_queues = omitted
+      @last_transaction_update = nil if payloads.size != requested.size
 
-        cmds << row
-      end
-
-      cmds.each do |row|
+      rows.each do |row|
         break unless run?
 
         # Only the forward query adds a partition key. Rollback uses its own
         # lane regardless of the stored queue on the predecessor.
-        if row['forward_queue_key'] == 0
-          warn_unsupported_forward_queue(row)
-          next
+        if row.has_key?('forward_queue_key')
+          if row['forward_queue_key'] == 0
+            warn_unsupported_forward_queue(row)
+            next
+          end
+
+          row = payloads[row['id']]
+          next unless row
         end
 
-        c = Command.new(row)
-        do_command(c)
+        do_command(Command.new(row))
+      end
+    rescue TransactionCheckError
+      @last_transaction_update = nil
+      raise
+    end
+
+    def check_poll_queue(row)
+      raise TransactionCheckError unless row.is_a?(Hash) && row['queue'].is_a?(String)
+    end
+    private :check_poll_queue
+
+    def forward_lane_open?(name, lane_open)
+      lane_open.fetch(name) do
+        queue = @queues[name]
+        lane_open[name] = queue.open? && queue.started?
       end
     end
+    private :forward_lane_open?
+
+    def precheck_forward_rows(rows, lane_open)
+      requested = {}
+      omitted = {}
+
+      rows.each do |row|
+        next unless row.has_key?('forward_queue_key')
+
+        key = row['forward_queue_key']
+        raise TransactionCheckError unless key.is_a?(Integer) && key.between?(0, FORWARD_QUEUES.size)
+        next if key == 0
+
+        id = row['id']
+        chain_id = row['transaction_chain_id']
+        raise TransactionCheckError unless positive_poll_id?(id) && positive_poll_id?(chain_id)
+
+        name = FORWARD_QUEUES[key - 1]
+        if !forward_lane_open?(name, lane_open)
+          omitted[name] = true
+        elsif !@queues.busy?(chain_id)
+          raise TransactionCheckError if requested.has_key?(id)
+
+          requested[id] = row
+        end
+      end
+
+      [requested, omitted.keys]
+    end
+    private :precheck_forward_rows
+
+    def positive_poll_id?(id)
+      id.is_a?(Integer) && id > 0
+    end
+    private :positive_poll_id?
+
+    def load_forward_payloads(db, requested)
+      return {} if requested.empty?
+
+      # The precheck is not admission. No lane or blocker lock spans this read,
+      # and READ-COMMITTED can expose changes since the header statement.
+      result = db.query(
+        "SELECT t.*, IF(t.depends_on_id IS NULL, 1, d.status) AS depencency_success,
+                ch.state AS chain_state, ch.progress AS chain_progress, ch.size AS chain_size
+        FROM transactions t
+        INNER JOIN transaction_chains ch ON ch.id = t.transaction_chain_id
+        LEFT JOIN transactions d ON d.id = t.depends_on_id
+        WHERE t.id IN (#{requested.keys.join(',')}) AND t.node_id = #{$CFG.get(:vpsadmin, :node_id)}
+          AND t.done = 0 AND ch.state = 1 AND (t.depends_on_id IS NULL OR d.done = 1)"
+      )
+      raise TransactionCheckError unless result.valid?
+
+      loaded = {}
+      result.each do |row|
+        check_poll_queue(row)
+        id = row['id']
+        raise TransactionCheckError unless positive_poll_id?(id) && requested.has_key?(id) && !loaded.has_key?(id)
+        raise TransactionCheckError unless complete_forward_payload?(row)
+
+        loaded[id] = row
+      end
+
+      # Keep only revalidated rows, and replay using the header order, not the
+      # order returned by the PK lookup. Missing rows never get substituted.
+      loaded.delete_if do |id, row|
+        header = requested.fetch(id)
+        next true unless same_forward_payload?(header, row)
+
+        row['forward_queue_key'] = header['forward_queue_key']
+        row['forward_rank'] = header['forward_rank']
+        false
+      end
+    end
+    private :load_forward_payloads
+
+    def complete_forward_payload?(row)
+      FORWARD_VALIDATION_COLUMNS.all? { |column| row.has_key?(column) } &&
+        FORWARD_PAYLOAD_COLUMNS.all? { |column| row.has_key?(column) && (row[column].nil? || row[column].is_a?(String)) }
+    end
+    private :complete_forward_payload?
+
+    def same_forward_payload?(header, row)
+      key = header['forward_queue_key']
+      queue = row['queue'].b
+      return false unless queue == FORWARD_QUEUES[key - 1].to_s.b && queue == header['queue'].b
+
+      return false unless FORWARD_VALIDATION_COLUMNS.all? do |column|
+        column == 'queue' || (header.has_key?(column) && header[column] == row[column])
+      end
+
+      FORWARD_PAYLOAD_COLUMNS.all? do |column|
+        value = row[column]
+        digest = value.nil? ? nil : Digest::SHA256.digest(value)
+        digest_key = "#{column}_digest"
+        header.has_key?(digest_key) && header[digest_key] == digest
+      end
+    end
+    private :same_forward_payload?
 
     def warn_unsupported_forward_queue(row)
       now = Process.clock_gettime(Process::CLOCK_MONOTONIC)
