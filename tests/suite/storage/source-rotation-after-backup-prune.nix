@@ -47,6 +47,7 @@ import ../../make-test.nix (
 
         it 'rotates away obsolete source snapshots after their old backup copy is pruned' do
           storage_types = storage_tx_types(services)
+          payload_path = 'var/tmp/source-rotation-marker'
           snap1 = create_and_backup_snapshot(
             services,
             admin_user_id: admin_user_id,
@@ -62,6 +63,12 @@ import ../../make-test.nix (
             src_dip_id: @setup.fetch('src_dip_id'),
             dst_dip_id: @setup.fetch('dst_dip_id'),
             label: 'source-rotation-after-prune-s2'
+          )
+          retained_content = write_dataset_text(
+            node1,
+            dataset_path: @setup.fetch('primary_dataset_path'),
+            relative_path: payload_path,
+            content: "retained before backup prune\n"
           )
           snap3 = create_and_backup_snapshot(
             services,
@@ -119,6 +126,12 @@ import ../../make-test.nix (
           expect(source_names).not_to include(snap1.fetch('name'))
           expect(shared_names).to include(snap3.fetch('name'))
 
+          incremental_content = write_dataset_text(
+            node1,
+            dataset_path: @setup.fetch('primary_dataset_path'),
+            relative_path: payload_path,
+            content: "updated after source rotation\n"
+          )
           snap4 = create_and_backup_snapshot(
             services,
             admin_user_id: admin_user_id,
@@ -137,6 +150,16 @@ import ../../make-test.nix (
           expect(backup_names_after).to include(snap3.fetch('name'))
           expect(backup_names_after).to include(snap4.fetch('name'))
           expect(handles).not_to include(storage_types.fetch('create_tree'))
+
+          head_branch = head_branch_row(services, @setup.fetch('dst_dip_id'))
+          backup_path = branch_dataset_path(backup_pool_fs, @setup.fetch('dataset_full_name'), head_branch)
+          [[snap3, retained_content], [snap4, incremental_content]].each do |snapshot, content|
+            expect(read_dataset_text(
+              node2,
+              dataset_path: backup_path,
+              relative_path: ".zfs/snapshot/#{snapshot.fetch('name')}/#{payload_path}"
+            )).to eq(content)
+          end
         end
 
         it 'keeps a source snapshot when newer backup copies are only in a non-head tree' do
