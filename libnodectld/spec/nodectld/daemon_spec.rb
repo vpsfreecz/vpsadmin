@@ -3,10 +3,13 @@
 require 'spec_helper'
 require 'time'
 require 'nodectld/command'
+require 'nodectld/confirmations'
 require 'nodectld/daemon'
 require 'nodectld/remote_control'
 require 'nodectld/remote_commands/base'
 require 'nodectld/remote_commands/get'
+require 'nodectld/transaction_verifier'
+require 'nodectld/worker'
 
 RSpec.describe NodeCtld::Daemon do
   let(:queue_limit) { 50 }
@@ -271,10 +274,12 @@ RSpec.describe NodeCtld::Daemon do
 
   describe 'worker poll windows' do
     let(:queue_limit) { 2 }
+    let(:available_lane) { instance_double(NodeCtld::TransactionQueue, open?: true, started?: true) }
 
     before do
       daemon.resume
       allow(daemon).to receive(:check_commands?).with(shared_db).and_return(true)
+      allow(daemon.queues).to receive_messages('[]': available_lane, busy?: false)
     end
 
     def polled_commands
@@ -286,6 +291,28 @@ RSpec.describe NodeCtld::Daemon do
 
     def polled_ids
       polled_commands.map { |cmd| cmd.id.to_i }
+    end
+
+    def interpose_payload_query(before_read: nil)
+      allow(shared_db).to receive(:query).and_wrap_original do |query, sql|
+        next query.call(sql) unless sql.start_with?('SELECT t.*, IF(t.depends_on_id IS NULL')
+
+        before_read&.call
+        result = query.call(sql)
+        if block_given?
+          rows = []
+          result.each { |row| rows << row }
+          NodeCtldSpec::MaterializedResult.new(yield(rows))
+        else
+          result
+        end
+      end
+    end
+
+    def use_constant_poll_timestamp
+      allow(daemon).to receive(:check_commands?).with(shared_db).and_call_original
+      allow(shared_db).to receive(:prepared).with(/SELECT update_time/, anything, 'transactions')
+                                            .and_return(NodeCtldSpec::MaterializedResult.new([{ 'update_time' => Time.at(123) }]))
     end
 
     def insert_rollback_predecessor(queue:, priority: 10, urgent: 0)
@@ -316,7 +343,7 @@ RSpec.describe NodeCtld::Daemon do
       expect(polled_ids).to eq([front, other, tied.first, more_other.first])
     end
 
-    it 'uses two statements and recomputes the window for every registered forward queue on the next poll' do
+    it 'uses two selection statements and one batch only for a nonempty payload set, sampling L once per poll' do
       queues = NodeCtld::Queues::QUEUES - [:rollback]
       rounds = Array.new(3) do
         queues.reverse.map { |queue| insert_poll_transaction(queue: queue.to_s, priority: 10) }
@@ -325,10 +352,289 @@ RSpec.describe NodeCtld::Daemon do
       allow(daemon.queues).to receive(:total_limit).and_return(2, 1, 0)
 
       expect(polled_ids).to eq(rounds.first(2).flatten)
-      expect(shared_db).to have_received(:query).twice
+      expect(shared_db).to have_received(:query).exactly(3).times
       expect(polled_ids).to eq(rounds.first)
+      expect(shared_db).to have_received(:query).exactly(6).times
       expect(polled_ids).to eq([])
+      expect(shared_db).to have_received(:query).exactly(8).times
       expect(daemon.queues).to have_received(:total_limit).exactly(3).times
+    end
+
+    it 'returns narrow forward headers with NULL, empty and byte digests but full rollback and diagnostic rows' do
+      id = insert_poll_transaction(queue: 'general', priority: 20, input: "é\x00\r\n", signature: '')
+      reverse = insert_rollback_predecessor(queue: 'storage')
+
+      header, rollback = selected_rows(per_queue: true)
+      expect(header).to include(
+        'id' => id, 'depencency_success' => 1, 'forward_rank' => 1,
+        'input_digest' => Digest::SHA256.digest("é\x00\r\n"),
+        'signature_digest' => Digest::SHA256.digest(''), 'output_digest' => nil
+      )
+      expect(header.keys).not_to include(*%w[input signature output])
+      expect(rollback).to include('id' => reverse, 'signature' => nil, 'output' => nil)
+      expect(rollback.keys).not_to include('forward_queue_key', 'input_digest')
+      expect(selected_rows.first).to include('id' => id, 'input' => "é\x00\r\n", 'signature' => '', 'output' => nil)
+    end
+
+    it 'replays the selected order from complete fresh rows even when the batch result is reversed' do
+      first = insert_poll_transaction(queue: 'storage', priority: 30, input: "{\r\n}")
+      second = insert_poll_transaction(queue: 'general', priority: 20)
+      reverse = insert_rollback_predecessor(queue: 'storage')
+      interpose_payload_query(&:reverse)
+
+      commands = polled_commands
+      expect(commands.map(&:id)).to eq([first, second, reverse])
+      expect(commands.first.trans).to include('input' => "{\r\n}", 'signature' => nil, 'output' => nil, 'forward_rank' => 1)
+      expect(commands.first.trans.keys).not_to include(*%w[input_digest signature_digest output_digest])
+    end
+
+    it 'excludes paused and already busy forward rows without touching unsupported or rollback lanes' do
+      paused = instance_double(NodeCtld::TransactionQueue, open?: false)
+      allow(daemon.queues).to receive(:[]).with(:storage).and_return(paused)
+      allow(daemon.queues).to receive(:busy?).with(kind_of(Integer)).and_return(true)
+      2.times { insert_poll_transaction(queue: 'storage', priority: 30) }
+      insert_poll_transaction(queue: 'future', priority: 25)
+      insert_poll_transaction(queue: 'general', priority: 20)
+      rollback = insert_rollback_predecessor(queue: 'future')
+      allow(daemon).to receive(:log)
+      allow(shared_db).to receive(:query).and_call_original
+      allow(NodeCtld::Command).to receive(:new).and_call_original
+
+      expect(polled_ids).to eq([rollback])
+      expect(shared_db).to have_received(:query).twice
+      expect(paused).to have_received(:open?).once
+      expect(daemon.queues).to have_received(:busy?).once
+      expect(daemon.queues).to have_received(:[]).with(:storage).once
+      expect(daemon.queues).to have_received(:[]).with(:general).once
+      expect(daemon.queues).to have_received(:[]).twice
+      expect(NodeCtld::Command).to have_received(:new).once
+    end
+
+    %i[open? started?].each do |gate|
+      it "reselects on #{gate} becoming true without a metadata change or reselection while gated" do
+        lane = instance_double(NodeCtld::TransactionQueue, open?: true, started?: true)
+        allow(lane).to receive(gate).and_return(false, false, true)
+        allow(daemon.queues).to receive(:[]).with(:storage).and_return(lane)
+        allow(daemon).to receive(:select_commands).and_call_original
+        use_constant_poll_timestamp
+        id = insert_poll_transaction(queue: 'storage', priority: 20)
+
+        expect(polled_ids).to be_empty
+        expect(polled_ids).to be_empty
+        expect(daemon).to have_received(:select_commands).once
+        expect(polled_ids).to eq([id])
+        expect(polled_ids).to be_empty
+        expect(daemon).to have_received(:select_commands).twice
+        expect(daemon).to have_received(:check_commands?).with(shared_db).exactly(4).times
+        expect(lane).to have_received(gate).exactly(3).times
+      end
+    end
+
+    it 'retains the normal forced cadence if the omitted lane stays paused' do
+      lane = instance_double(NodeCtld::TransactionQueue, open?: false)
+      allow(daemon.queues).to receive(:[]).with(:storage).and_return(lane)
+      allow(daemon).to receive(:select_commands).and_call_original
+      use_constant_poll_timestamp
+      insert_poll_transaction(queue: 'storage', priority: 20)
+
+      expect(polled_ids).to be_empty
+      expect(polled_ids).to be_empty
+      expect(daemon).to have_received(:select_commands).once
+      daemon.instance_variable_set(:@skipped_transaction_checks, (60 / $CFG.get(:vpsadmin, :check_interval)) + 1)
+      expect(polled_ids).to be_empty
+      expect(daemon).to have_received(:select_commands).twice
+    end
+
+    {
+      'deleted' => [:transaction, nil],
+      'chain state' => [:chain, { state: NodeCtldSpec::TxState::CHAIN_DONE }],
+      'chain progress' => [:chain, { progress: 0 }],
+      'chain size' => [:chain, { size: 3 }],
+      'predecessor readiness' => [:predecessor, { done: NodeCtldSpec::TxState::TX_DONE_WAITING }],
+      'predecessor result' => [:predecessor, { status: NodeCtldSpec::TxState::TX_STATUS_WARNING }],
+      'queue bytes' => [:transaction, { queue: 'STORAGE' }],
+      'priority' => [:transaction, { priority: 19 }],
+      'urgency' => [:transaction, { urgent: 1 }],
+      'node' => %i[transaction other_node],
+      'signed option' => [:transaction, { reversible: NodeCtldSpec::TxState::TX_NOT_REVERSIBLE }],
+      'input only' => [:transaction, { input: "{\r\n}" }],
+      'signature only' => [:transaction, { signature: '' }],
+      'output only' => [:transaction, { output: '' }]
+    }.each do |change, (target, attrs)|
+      it "does not dispatch after a real #{change} change between reads, and resamples next poll" do
+        chain = insert_chain(size: 2, progress: 1)
+        parent = insert_poll_transaction(queue: 'general', priority: 10, chain_id: chain,
+                                         done: NodeCtldSpec::TxState::TX_DONE_DONE,
+                                         status: NodeCtldSpec::TxState::TX_STATUS_OK)
+        changed = insert_poll_transaction(queue: 'storage', priority: 20, chain_id: chain, depends_on_id: parent)
+        stable = insert_poll_transaction(queue: 'general', priority: 10)
+        reverse = insert_rollback_predecessor(queue: 'storage')
+        use_constant_poll_timestamp
+        allow(daemon).to receive(:select_commands).and_call_original
+        mutate = lambda do
+          case target
+          when :chain then sql_update('transaction_chains', attrs, 'id = ?', chain)
+          when :predecessor then sql_update('transactions', attrs, 'id = ?', parent)
+          else
+            if attrs.nil?
+              sql_rows('DELETE FROM transactions WHERE id = ?', changed)
+            elsif attrs == :other_node
+              node = insert_node(name: 'drift-node', ip_addr: '192.0.2.104')
+              sql_update('transactions', { node_id: node }, 'id = ?', changed)
+            else
+              sql_update('transactions', attrs, 'id = ?', changed)
+            end
+          end
+        end
+        interpose_payload_query(before_read: lambda {
+          mutate&.call
+          mutate = nil
+        })
+
+        expect(polled_ids).to eq([stable, reverse])
+        expect(sql_value('SELECT done FROM transactions WHERE id = ?', changed)).to eq(attrs ? 0 : nil)
+        polled_ids
+        expect(daemon).to have_received(:select_commands).twice
+      end
+    end
+
+    {
+      'duplicate' => ->(row) { row },
+      'unrequested' => ->(row) { row.merge('id' => row['id'] + 100_000) },
+      'noninteger' => ->(row) { row.merge('id' => row['id'].to_s) },
+      'missing column' => ->(row) { row.except('output') },
+      'nil queue' => ->(row) { row.merge('queue' => nil) }
+    }.each do |defect, corrupt|
+      it "raises before any warning or dispatch for a late #{defect} payload row" do
+        insert_poll_transaction(queue: 'future', priority: 30)
+        insert_poll_transaction(queue: 'general', priority: 20)
+        insert_rollback_predecessor(queue: 'general')
+        interpose_payload_query { |rows| rows + [corrupt.call(rows.first)] }
+        allow(NodeCtld::Command).to receive(:new)
+        allow(daemon).to receive(:do_command)
+        allow(daemon).to receive(:log)
+        use_constant_poll_timestamp
+
+        expect { daemon.do_commands(shared_db) }.to raise_error(NodeCtld::TransactionCheckError)
+        expect(NodeCtld::Command).not_to have_received(:new)
+        expect(daemon).not_to have_received(:do_command)
+        expect(daemon).not_to have_received(:log)
+        expect(daemon.check_commands?(shared_db)).to be(true)
+      end
+    end
+
+    it 'rejects a malformed requested ID before issuing a batch or replaying rollback' do
+      id = insert_poll_transaction(queue: 'general', priority: 20)
+      insert_rollback_predecessor(queue: 'general')
+      rows = selected_rows(per_queue: true)
+      rows.first['id'] = id.to_s
+      allow(daemon).to receive(:select_commands).with(shared_db, per_queue: true).and_return(rows)
+      allow(shared_db).to receive(:query).and_call_original
+      allow(daemon).to receive(:do_command)
+
+      expect { daemon.do_commands(shared_db) }.to raise_error(NodeCtld::TransactionCheckError)
+      expect(shared_db).not_to have_received(:query)
+      expect(daemon).not_to have_received(:do_command)
+    end
+
+    it 'keeps live admission authoritative for blocked, busy, gated, semaphore-rejected, urgent and reserved rows' do
+      $CFG.patch(vpsadmin: { queues: { storage: { threads: 1, urgent: 1 }, zfs_send: { threads: 1, urgent: 0 } } })
+      semaphore_threads = []
+      allow(NodeCtld::TransactionQueue::Semaphore).to receive(:new).and_wrap_original do |build, size|
+        build.call(size).tap do |sem|
+          allow(sem).to receive(:start).and_wrap_original do |start|
+            start.call.tap { |thread| semaphore_threads << thread }
+          end
+        end
+      end
+      daemon.instance_variable_set(:@start_time, Time.now - 10)
+      queues = NodeCtld::Queues.new(daemon)
+      daemon.instance_variable_set(:@queues, queues)
+      allow(queues).to receive(:total_limit).and_return(20)
+      busy_chain = insert_chain(size: 2)
+      existing = instance_double(NodeCtld::Command, chain_id: busy_chain, current_chain_direction: :execute,
+                                                    urgent?: false, queue: :network, id: -1)
+      started = []
+      allow(NodeCtld::Worker).to receive(:new) do |command|
+        started << command.id
+        instance_double(NodeCtld::Worker, cmd: command)
+      end
+      expect(queues.execute(existing)).to be_truthy
+      started.clear
+      insert_poll_transaction(queue: 'storage', priority: 60, chain_id: busy_chain)
+      blocked_chain = insert_chain
+      blocked = insert_poll_transaction(queue: 'storage', priority: 50, chain_id: blocked_chain)
+      gated = insert_poll_transaction(queue: 'vps', priority: 40)
+      refused = insert_poll_transaction(queue: 'storage', priority: 35)
+      ordinary = insert_poll_transaction(queue: 'storage', priority: 30)
+      urgent = insert_poll_transaction(queue: 'storage', priority: 20, urgent: 1)
+      reservation = insert_chain
+      reserved = insert_poll_transaction(queue: 'zfs_send', priority: 10, chain_id: reservation)
+      rollback = insert_rollback_predecessor(queue: 'future-rollback')
+      rollback_chain = sql_value('SELECT transaction_chain_id FROM transactions WHERE id = ?', rollback)
+      expect(queues[:zfs_send].reserve(reservation)).to be(true)
+      allow(daemon).to receive(:chain_blocked?) { |id| [blocked_chain, rollback_chain].include?(id) }
+      storage_sem = queues[:storage].instance_variable_get(:@sem)
+      refuse_next = true
+      allow(storage_sem).to receive(:down_now).and_wrap_original do |down|
+        if refuse_next
+          refuse_next = false
+          raise ThreadError, 'fixture semaphore refusal'
+        end
+
+        down.call
+      end
+      interpose_payload_query(before_read: -> { queues[:vps].pause })
+
+      daemon.do_commands(shared_db)
+
+      expect(started).to eq([ordinary, urgent, reserved, rollback])
+      expect(daemon.instance_variable_get(:@cmd_counter)).to eq(4)
+      expect(storage_sem).to have_received(:down_now).twice
+      expect(queues[:zfs_send].reservations).to eq([reservation])
+      expect(shared_db).to have_received(:query).with(/t\.id IN \(#{[blocked, gated, refused, ordinary, urgent, reserved].join(',')}\)/).once
+    ensure
+      semaphore_threads&.each { |thread| thread.kill.join }
+    end
+
+    it 'continues to execute valid signed and unsigned rows and persists an unchanged invalid signature error' do
+      ids = %i[valid unsigned invalid].map do |signature_kind|
+        chain = insert_chain
+        payload, signature = NodeCtldSpec::SigningHelpers.signed_input(
+          chain_id: chain, depends_on_id: nil, handle: NodeCtldSpec::TestHandles::OK,
+          node_id: NodeCtldSpec::BaselineSeed.ids.fetch(:node_id), reversible: NodeCtldSpec::TxState::TX_REVERSIBLE
+        )
+        payload = "#{payload}\n" if signature_kind == :invalid
+        insert_poll_transaction(queue: signature_kind == :unsigned ? 'general' : 'storage', priority: 10,
+                                chain_id: chain, input: payload, signature: signature_kind == :unsigned ? nil : signature)
+      end
+      commands = polled_commands
+
+      expect(commands.map(&:id)).to eq(ids)
+      commands.each do |command|
+        command.execute
+        command.save(shared_db)
+      end
+      expect(ids.first(2).map { |id| sql_value('SELECT status FROM transactions WHERE id = ?', id) }).to eq([1, 1])
+      expect(transaction_output(ids.last).fetch('execute')).to include('status' => 'failed', 'error' => 'Invalid signature')
+      expect(sql_value('SELECT done FROM transactions WHERE id = ?', ids.last)).to eq(2)
+    end
+
+    it 'stops replay before constructing the next command if the daemon pauses mid-batch' do
+      first = insert_poll_transaction(queue: 'storage', priority: 30)
+      insert_poll_transaction(queue: 'general', priority: 20)
+      insert_rollback_predecessor(queue: 'storage')
+      started = []
+      allow(NodeCtld::Command).to receive(:new).and_call_original
+      allow(daemon).to receive(:do_command) do |command|
+        started << command.id
+        daemon.pause(true)
+      end
+
+      daemon.do_commands(shared_db)
+
+      expect(started).to eq([first])
+      expect(NodeCtld::Command).to have_received(:new).once
     end
 
     it 'preserves diagnostic limits, fields and filtering after the limits without refill' do
@@ -455,28 +761,6 @@ RSpec.describe NodeCtld::Daemon do
       expect(commands.last(2).map(&:urgent?)).to eq([true, false])
       expect(selected_rows(per_queue: true).last(2)).to all(include('chain_urgent_rollback' => 1))
     end
-  end
-
-  it 'stops enqueuing selected commands after the daemon is paused' do
-    rows = [
-      { 'queue' => 'vps' },
-      { 'queue' => 'vps' }
-    ]
-    cmd1 = instance_double(NodeCtld::Command)
-    cmd2 = instance_double(NodeCtld::Command)
-
-    daemon.resume
-    allow(daemon).to receive_messages(check_commands?: true, select_commands: rows)
-    allow(NodeCtld::Command).to receive(:new).and_return(cmd1, cmd2)
-    allow(daemon).to receive(:do_command) do
-      daemon.pause(true)
-    end
-
-    daemon.do_commands(shared_db)
-
-    expect(daemon).to have_received(:do_command).with(cmd1)
-    expect(daemon).not_to have_received(:do_command).with(cmd2)
-    expect(NodeCtld::Command).to have_received(:new).once
   end
 
   it 'records a successful transaction metadata poll using both clocks' do
