@@ -44,6 +44,7 @@ RSpec.describe TransactionChains::Dataset::Rotate do
     chain, = described_class.fire(primary)
 
     expect(tx_classes(chain)).to eq([Transactions::Storage::DestroySnapshot])
+    expect(transactions_for(chain).map(&:queue)).to eq(['zfs_destroy'])
     expect(sip1.reload.confirmed).to eq(:confirm_destroy)
     expect(sip2.reload.confirmed).to eq(:confirmed)
   end
@@ -65,7 +66,8 @@ RSpec.describe TransactionChains::Dataset::Rotate do
 
     chain, = described_class.fire(backup)
 
-    expect(tx_classes(chain)).to include(Transactions::Storage::DestroySnapshot)
+    destroy = chain.transactions.find_by!(handle: Transactions::Storage::DestroySnapshot.t_type)
+    expect(destroy.queue).to eq('zfs_destroy')
     expect(sip1.reload.confirmed).to eq(:confirmed)
     expect(sip2.reload.confirmed).to eq(:confirm_destroy)
     expect(snap1.reload.name).to eq('snap-1')

@@ -73,6 +73,7 @@ RSpec.describe TransactionChains::Dataset::Send do
         confirmations_for(chain).where(transaction_id: tx.id).count
       end
     ).to eq([0, 0, 1, 0, 0, 2])
+    expect(transactions_for(chain).map(&:queue)).to eq(%w[zfs_recv zfs_send storage zfs_recv zfs_send storage])
   end
 
   it 'creates confirmations only for snapshots after the common base on incremental sends' do
@@ -196,5 +197,9 @@ RSpec.describe TransactionChains::Dataset::Send do
                                       Transactions::Queue::Release,
                                       Transactions::Queue::Release
                                     ])
+    expect(transactions_for(chain).map(&:queue)).to eq(%w[queue queue zfs_send zfs_send general general])
+    expect(tx_payloads(chain).values_at(0, 1, 4, 5).map { |payload| payload.fetch('queue') }).to eq(
+      %w[zfs_send zfs_recv zfs_recv zfs_send]
+    )
   end
 end
