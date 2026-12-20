@@ -314,10 +314,10 @@ let
     "sebastian/diff" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "sebastian-diff-a2df6626c1baf31d5a88674882a3072f151b5a26";
+        name = "sebastian-diff-c5e302c86672a6b553d10100c558553583dc22de";
         src = fetchurl {
-          url = "https://api.github.com/repos/sebastianbergmann/diff/zipball/a2df6626c1baf31d5a88674882a3072f151b5a26";
-          sha256 = "03ixrw8rkp878rbvnxhr5gxz4d65ijs6hhm2pzpm625nqvgr9j8p";
+          url = "https://api.github.com/repos/sebastianbergmann/diff/zipball/c5e302c86672a6b553d10100c558553583dc22de";
+          sha256 = "1yq6z2dbhlypsivfgbj83dnma15ys5m6msla483rvh3789cs93rg";
         };
       };
     };
