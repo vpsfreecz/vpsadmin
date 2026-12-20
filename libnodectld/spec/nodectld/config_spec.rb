@@ -63,6 +63,43 @@ RSpec.describe NodeCtld::AppConfig do
     expect(cfg.get(:mbuffer, :send, :command)).to eq('/run/test/faulty-mbuffer')
   end
 
+  describe 'ZFS destruction queue settings' do
+    let(:config_dir) { Dir.mktmpdir('nodectld-config-') }
+    let(:cfg) { described_class.new(File.join(config_dir, 'nodectld.yml')) }
+
+    after { FileUtils.remove_entry(config_dir) }
+
+    before { stub_const('NodeCtld::SECRET_CONFIGS', []) }
+
+    it 'loads the destroy queue defaults without changing storage or transfer defaults' do
+      File.write(cfg.file, "{}\n")
+
+      expect(cfg.load(false)).to be(true)
+      expect(cfg.get(:vpsadmin, :queues)).to include(
+        zfs_destroy: { threads: 1, urgent: 0, start_delay: 0 },
+        storage: { threads: 2, urgent: 2, start_delay: 0 },
+        zfs_send: { threads: 3, urgent: 0, start_delay: 90 * 60 },
+        zfs_recv: { threads: 3, urgent: 0, start_delay: 90 * 60 }
+      )
+    end
+
+    it 'merges a partial YAML override and a partial runtime patch' do
+      File.write(cfg.file, <<~YAML)
+        vpsadmin:
+          queues:
+            zfs_destroy:
+              threads: 2
+      YAML
+
+      expect(cfg.load(false)).to be(true)
+      expect(cfg.get(:vpsadmin, :queues, :zfs_destroy)).to eq(threads: 2, urgent: 0, start_delay: 0)
+
+      cfg.patch(vpsadmin: { queues: { zfs_destroy: { urgent: 1 } } })
+
+      expect(cfg.get(:vpsadmin, :queues, :zfs_destroy)).to eq(threads: 2, urgent: 1, start_delay: 0)
+    end
+  end
+
   describe 'runtime modes' do
     let(:config_dir) { Dir.mktmpdir('nodectld-config-') }
     let(:cfg) { described_class.new(File.join(config_dir, 'nodectld.yml')) }
