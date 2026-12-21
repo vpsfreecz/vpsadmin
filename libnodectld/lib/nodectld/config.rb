@@ -76,7 +76,7 @@ module NodeCtld
         },
         zfs_destroy: {
           threads: 1,
-          urgent: 0,
+          urgent: 2,
           start_delay: 0
         },
         mail: {

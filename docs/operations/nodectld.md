@@ -201,8 +201,11 @@ not skip unsupported work safely.
 
 Nodectld uses the queue
 [assigned by the API](../transactions.md#queues-and-concurrency).
-`zfs_destroy` defaults to one active worker per daemon, shared by ordinary and
-urgent work, with no startup delay. The limit is not per pool or cluster-wide.
+`zfs_destroy` defaults to `threads: 1`, `urgent: 2`, and `start_delay: 0` per
+daemon. Every active worker counts toward the ordinary allowance. Once one
+worker starts, only commands marked urgent can use the two additional slots.
+Queue reservations reduce ordinary capacity; a chain with a reservation can
+still use it to start. These settings are not per pool or cluster-wide.
 Destroys already assigned to `storage` keep that assignment and can run alongside
 `zfs_destroy` workers. The queue does not cap that combined workload or relieve
 an existing `storage` backlog immediately. Work that remains on `storage`,
@@ -213,8 +216,8 @@ and `nodectl status --workers` to list active workers. Slot counts and the
 aggregate queue size do not show how much work is waiting on a specific queue.
 For persistent settings, use
 `vpsadmin.queues.zfs_destroy` in nodectld YAML, or
-`vpsadmin.nodectld.settings.vpsadmin.queues.zfs_destroy` on NixOS. Adding
-urgent slots increases the total concurrency limit.
+`vpsadmin.nodectld.settings.vpsadmin.queues.zfs_destroy` on NixOS. Set
+`urgent: 0` to disable the additional urgent capacity.
 `nodectl queue resize zfs_destroy THREADS` changes ordinary capacity at runtime
 without canceling active workers. The change does not persist across restart.
 Use `nodectl queue pause zfs_destroy` and

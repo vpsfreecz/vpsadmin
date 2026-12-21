@@ -78,7 +78,7 @@ module NodeCtldSpec
               vps: { threads: 2, urgent: 1, start_delay: 0 },
               zfs_send: { threads: 2, urgent: 1, start_delay: 0 },
               zfs_recv: { threads: 2, urgent: 1, start_delay: 0 },
-              zfs_destroy: { threads: 1, urgent: 0, start_delay: 0 },
+              zfs_destroy: { threads: 1, urgent: 2, start_delay: 0 },
               mail: { threads: 2, urgent: 1, start_delay: 0 },
               dns: { threads: 2, urgent: 1, start_delay: 0 },
               outage: { threads: 2, urgent: 1, start_delay: 0 },
