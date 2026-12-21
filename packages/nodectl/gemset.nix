@@ -459,10 +459,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "0qk10a02wdjv2y3xhwc8mh3z206xra2azqh144qk9yqa14m7qhd4";
+      sha256 = "1z64f52zhzik6n35f31lzmsacnx99nnaa9gks5p51rv7ys7ic0s4";
       type = "gem";
     };
-    version = "3.4.9";
+    version = "3.5.1";
   };
   ruby-progressbar = {
     groups = [ "default" ];

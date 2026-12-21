@@ -229,10 +229,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1y5rf6g10xb9yp526j84ag7in0r2gx767ssmsij8dni8crpz38qm";
+      sha256 = "01wapw4nq0z6q4qyrk6cxps4gwrqpas3m5a37z2l9kmar0ijkb0w";
       type = "gem";
     };
-    version = "3.3.7";
+    version = "3.3.8";
   };
   date = {
     groups = [ "default" ];
@@ -340,15 +340,19 @@
     version = "1.1.9";
   };
   fio_api = {
-    dependencies = [ "httparty" ];
+    dependencies = [
+      "httparty"
+      "multi_xml"
+      "nokogiri"
+    ];
     groups = [ "default" ];
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1k76lfrkv0p72v1bs16m7wgvzxcv4ba0icggnicr4ffcms6mzmsk";
+      sha256 = "1iccvm7fgxypik54qwakggrizjjlggva8dcvqa7wqjdsksazg5i7";
       type = "gem";
     };
-    version = "0.0.11";
+    version = "0.1.1";
   };
   haveapi = {
     dependencies = [
@@ -799,6 +803,17 @@
       type = "gem";
     };
     version = "2.7.5";
+  };
+  nokogiri = {
+    dependencies = [ "racc" ];
+    groups = [ "default" ];
+    platforms = [ ];
+    source = {
+      remotes = [ "https://rubygems.org" ];
+      sha256 = "0jn8ni723qifin0ix0920wxb7kkc8prsj0qzdr05c930k791aplg";
+      type = "gem";
+    };
+    version = "1.19.7";
   };
   openssl = {
     groups = [ "default" ];

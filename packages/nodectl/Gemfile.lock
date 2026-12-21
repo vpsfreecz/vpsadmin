@@ -104,7 +104,7 @@ GEM
     reline (0.8.0)
       io-console (~> 0.9)
     require_all (2.0.0)
-    rexml (3.4.9)
+    rexml (3.5.1)
     ruby-progressbar (1.13.0)
     slop (3.6.0)
     sorted_set (1.1.0)
