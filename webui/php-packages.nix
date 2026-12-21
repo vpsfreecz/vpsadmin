@@ -444,10 +444,10 @@ let
     "staabm/side-effects-detector" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "staabm-side-effects-detector-d8334211a140ce329c13726d4a715adbddd0a163";
+        name = "staabm-side-effects-detector-8436dff88fffa0ad10c9cb00adc79d2ce258032f";
         src = fetchurl {
-          url = "https://api.github.com/repos/staabm/side-effects-detector/zipball/d8334211a140ce329c13726d4a715adbddd0a163";
-          sha256 = "04kvzfgwpgncn3wm316l24a02lzds05z3nf83wrm9kk2vg52rn4h";
+          url = "https://api.github.com/repos/staabm/side-effects-detector/zipball/8436dff88fffa0ad10c9cb00adc79d2ce258032f";
+          sha256 = "1vkmvk1c6lisw7pzbymnb50zg3291aq4dzhsb8bssmwa2ks0g2rw";
         };
       };
     };
