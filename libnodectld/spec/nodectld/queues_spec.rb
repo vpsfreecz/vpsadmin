@@ -75,12 +75,35 @@ RSpec.describe NodeCtld::Queues do
     end
 
     [0, 1].each do |urgent|
-      it "admits only one destroy when the active command has urgent=#{urgent}" do
+      it "admits two additional urgent destroys when the first command has urgent=#{urgent}" do
         expect(queues.execute(destroy_cmd(1, urgent:))).to be_truthy
         expect(queues.execute(destroy_cmd(2))).to be(false)
-        expect(queues.execute(destroy_cmd(3, urgent: 1))).to be(false)
-        expect(queues[:zfs_destroy].used).to eq(1)
+        expect(queues.execute(destroy_cmd(3, urgent: 1))).to be_truthy
+        expect(queues.execute(destroy_cmd(4, urgent: 1))).to be_truthy
+        expect(queues.execute(destroy_cmd(5, urgent: 1))).to be(false)
+        expect(queues[:zfs_destroy].used).to eq(3)
       end
+    end
+
+    it 'counts urgent workers against four configured ordinary slots before using the urgent allowance' do
+      $CFG.patch(vpsadmin: { queues: { zfs_destroy: { threads: 4, urgent: 2 } } })
+
+      expect(queues.execute(destroy_cmd(1, urgent: 1))).to be_truthy
+      (2..4).each { |id| expect(queues.execute(destroy_cmd(id))).to be_truthy }
+      expect(queues.execute(destroy_cmd(5))).to be(false)
+      expect(queues.execute(destroy_cmd(6, urgent: 1))).to be_truthy
+      expect(queues.execute(destroy_cmd(7, urgent: 1))).to be_truthy
+      expect(queues.execute(destroy_cmd(8, urgent: 1))).to be(false)
+      expect(queues[:zfs_destroy].used).to eq(6)
+    end
+
+    it 'shares a single slot when urgent capacity is set to zero' do
+      $CFG.patch(vpsadmin: { queues: { zfs_destroy: { urgent: 0 } } })
+
+      expect(queues.execute(destroy_cmd(1, urgent: 1))).to be_truthy
+      expect(queues.execute(destroy_cmd(2))).to be(false)
+      expect(queues.execute(destroy_cmd(3, urgent: 1))).to be(false)
+      expect(queues[:zfs_destroy].used).to eq(1)
     end
 
     it 'pauses destroy admission without pausing storage or bypassing cross-queue chain exclusion' do
@@ -124,6 +147,6 @@ RSpec.describe NodeCtld::Queues do
 
     other_slots = (NodeCtld::Queues::QUEUES.length - 1) * 3
     expect(queues.worker_count).to eq(2)
-    expect(queues.total_limit).to eq(other_slots + 1)
+    expect(queues.total_limit).to eq(other_slots + 3)
   end
 end

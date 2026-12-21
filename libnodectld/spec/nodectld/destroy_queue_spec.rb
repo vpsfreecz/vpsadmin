@@ -218,12 +218,12 @@ RSpec.describe NodeCtld::Daemon, '#work' do
     end
   end
 
-  it 'admits storage and receive verification through a saturated destroy backlog, then drains it' do
+  it 'admits storage and receive verification through an ordinary destroy backlog, then drains it' do
     destroy = insert_destroy(priority: 20)
     gates[destroy] = Queue.new
     daemon.work
     expect(next_activation).to eq(destroy)
-    expect(queues[:zfs_destroy].total_size).to eq(1)
+    expect(queues[:zfs_destroy].total_size).to eq(3)
     expect(active_ids(:zfs_destroy)).to eq([destroy])
 
     chain, reserve_send, reserve_recv, recv, send_id, check, release_recv, release_send = insert_transfer
