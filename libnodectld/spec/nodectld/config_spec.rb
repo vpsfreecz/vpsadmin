@@ -76,7 +76,7 @@ RSpec.describe NodeCtld::AppConfig do
 
       expect(cfg.load(false)).to be(true)
       expect(cfg.get(:vpsadmin, :queues)).to include(
-        zfs_destroy: { threads: 1, urgent: 0, start_delay: 0 },
+        zfs_destroy: { threads: 1, urgent: 2, start_delay: 0 },
         storage: { threads: 2, urgent: 2, start_delay: 0 },
         zfs_send: { threads: 3, urgent: 0, start_delay: 90 * 60 },
         zfs_recv: { threads: 3, urgent: 0, start_delay: 90 * 60 }
@@ -88,15 +88,27 @@ RSpec.describe NodeCtld::AppConfig do
         vpsadmin:
           queues:
             zfs_destroy:
-              threads: 2
+              threads: 4
       YAML
 
       expect(cfg.load(false)).to be(true)
-      expect(cfg.get(:vpsadmin, :queues, :zfs_destroy)).to eq(threads: 2, urgent: 0, start_delay: 0)
+      expect(cfg.get(:vpsadmin, :queues, :zfs_destroy)).to eq(threads: 4, urgent: 2, start_delay: 0)
 
-      cfg.patch(vpsadmin: { queues: { zfs_destroy: { urgent: 1 } } })
+      cfg.patch(vpsadmin: { queues: { zfs_destroy: { urgent: 0 } } })
 
-      expect(cfg.get(:vpsadmin, :queues, :zfs_destroy)).to eq(threads: 2, urgent: 1, start_delay: 0)
+      expect(cfg.get(:vpsadmin, :queues, :zfs_destroy)).to eq(threads: 4, urgent: 0, start_delay: 0)
+    end
+
+    it 'keeps an explicit urgent limit of zero in YAML' do
+      File.write(cfg.file, <<~YAML)
+        vpsadmin:
+          queues:
+            zfs_destroy:
+              urgent: 0
+      YAML
+
+      expect(cfg.load(false)).to be(true)
+      expect(cfg.get(:vpsadmin, :queues, :zfs_destroy)).to eq(threads: 1, urgent: 0, start_delay: 0)
     end
   end
 
