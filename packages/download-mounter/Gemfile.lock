@@ -47,14 +47,6 @@ GEM
       prism (>= 1.5, < 3)
     netrc (0.11.0)
     prism (2.3.0)
-    prism (2.3.0-aarch64-linux-gnu)
-    prism (2.3.0-aarch64-linux-musl)
-    prism (2.3.0-arm-linux-gnu)
-    prism (2.3.0-arm-linux-musl)
-    prism (2.3.0-arm64-darwin)
-    prism (2.3.0-x86_64-darwin)
-    prism (2.3.0-x86_64-linux-gnu)
-    prism (2.3.0-x86_64-linux-musl)
     reline (0.8.0)
       io-console (~> 0.9)
     require_all (2.0.0)
@@ -83,15 +75,7 @@ GEM
     uri (1.1.4)
 
 PLATFORMS
-  aarch64-linux-gnu
-  aarch64-linux-musl
-  arm-linux-gnu
-  arm-linux-musl
-  arm64-darwin
   ruby
-  x86_64-darwin
-  x86_64-linux-gnu
-  x86_64-linux-musl
 
 DEPENDENCIES
   haveapi-client (~> 0.33.0)

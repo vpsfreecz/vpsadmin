@@ -657,6 +657,16 @@
     };
     version = "1.1.5";
   };
+  mini_portile2 = {
+    groups = [ "default" ];
+    platforms = [ ];
+    source = {
+      remotes = [ "https://rubygems.org" ];
+      sha256 = "12f2830x7pq3kj0v8nz0zjvaw02sv01bqs1zwdrc04704kwcgmqc";
+      type = "gem";
+    };
+    version = "2.8.9";
+  };
   minitest = {
     dependencies = [
       "drb"
@@ -805,12 +815,15 @@
     version = "2.7.5";
   };
   nokogiri = {
-    dependencies = [ "racc" ];
+    dependencies = [
+      "mini_portile2"
+      "racc"
+    ];
     groups = [ "default" ];
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "0jn8ni723qifin0ix0920wxb7kkc8prsj0qzdr05c930k791aplg";
+      sha256 = "1f4jz6yhzj7i8gl2zif4pld2plxalkf6pcbp4y3qzcacql3lbsdb";
       type = "gem";
     };
     version = "1.19.7";
