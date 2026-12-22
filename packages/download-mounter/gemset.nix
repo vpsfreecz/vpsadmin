@@ -91,10 +91,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "06315ss5q40233kalvl1hphah4ajvi8w1k63k4ag8fppls350mpr";
+      sha256 = "0ggnr8wsim1mccfpj78289pdalk2sljfwnlq0jx9d9z92ilymg4p";
       type = "gem";
     };
-    version = "2.3.0";
+    version = "2.3.1";
   };
   haveapi-client = {
     dependencies = [
@@ -172,10 +172,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "015sjkdhjzl9zvxjfay95s2rbflzgcqgjxp174l6645iq6hy8jh0";
+      sha256 = "0nbpy5zjskqvrpqwbb3820607608kdv10k9qi55z84i0m179ify0";
       type = "gem";
     };
-    version = "3.3.1";
+    version = "3.3.2";
   };
   logger = {
     groups = [ "default" ];

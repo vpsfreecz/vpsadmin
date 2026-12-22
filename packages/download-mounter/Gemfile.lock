@@ -20,7 +20,7 @@ GEM
     connection_pool (3.0.3)
     diff-lcs (1.6.2)
     domain_name (0.7.20261117)
-    drb (2.3.0)
+    drb (2.3.1)
     haveapi-client (0.33.0)
       activesupport (>= 7.0)
       highline (~> 3.1)
@@ -36,7 +36,7 @@ GEM
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
     io-console (0.9.6)
-    json (3.3.1)
+    json (3.3.2)
     logger (1.7.0)
     mime-types (3.7.1)
       logger

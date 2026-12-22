@@ -287,10 +287,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "06315ss5q40233kalvl1hphah4ajvi8w1k63k4ag8fppls350mpr";
+      sha256 = "0ggnr8wsim1mccfpj78289pdalk2sljfwnlq0jx9d9z92ilymg4p";
       type = "gem";
     };
-    version = "2.3.0";
+    version = "2.3.1";
   };
   faraday = {
     dependencies = [
@@ -302,10 +302,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "19k62rqyvcd8k1a4jxm8rjwsjlrzany0mpjrssaiv9ik5pzrw4k1";
+      sha256 = "0788dhywx17mp98vc03iyv928c4jbh5k19zcc70jqi4ipxckn4q3";
       type = "gem";
     };
-    version = "2.16.0";
+    version = "2.17.0";
   };
   faraday-follow_redirects = {
     dependencies = [ "faraday" ];
@@ -845,10 +845,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "118w09wvy4s7jykv5b7j5ac9nkx158g853lh2mqclx1q3l344a0w";
+      sha256 = "1njn14sfv4kqp2qf2pqxznw3cy0rwhmrggaalpl6vz1v7fxckkn7";
       type = "gem";
     };
-    version = "17.0.0";
+    version = "17.0.1";
   };
   parallel = {
     groups = [
