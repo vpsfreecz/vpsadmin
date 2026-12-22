@@ -76,6 +76,7 @@ select:
   - flake.lock
   - VERSION
   - ".ruby-version"
+  - tasks/gem_updates.rb
   - packages/**
   - nixos/**
   - api/Gemfile*

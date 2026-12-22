@@ -131,9 +131,18 @@ module Vpsadmin
       )
     end
 
-    def format_gemset(dir)
+    def check_and_format_gemset(dir)
       gemset = File.join(dir, 'gemset.nix')
-      run!('nixfmt', gemset) if File.exist?(gemset)
+      # Bundix can leave an incomplete entry and exit successfully when a
+      # gem download fails. Do not publish that result in the daily update.
+      gems = capture_json!('nix', 'eval', '--json', '--file', gemset)
+      gems.each do |name, spec|
+        source = spec['source']
+        next if source && source['type'] && (source['type'] == 'path' || source['sha256'])
+
+        abort "Missing source metadata for #{name} in #{gemset}"
+      end
+      run!('nixfmt', gemset)
     end
 
     def update_plain_package(task_name)
@@ -149,9 +158,11 @@ module Vpsadmin
         copy_source_gemfile(package, 'download_mounter/Gemfile')
       end
 
-      FileUtils.rm_f(File.join(dir, 'Gemfile.lock'))
-      run!('bundix', '-l', chdir: dir, env: { 'TMPDIR' => '/tmp' })
-      format_gemset(dir)
+      # Nix fetches source gems. Bundix reuses hashes by name and version
+      # even when the previous gemset described a precompiled platform gem.
+      FileUtils.rm_f(%w[Gemfile.lock gemset.nix].map { |file| File.join(dir, file) })
+      run!('bundix', '-l', chdir: dir, env: { 'TMPDIR' => '/tmp', 'BUNDLE_FORCE_RUBY_PLATFORM' => 'true' })
+      check_and_format_gemset(dir)
     end
 
     def source_paths

@@ -45,6 +45,13 @@ class CiTestSelectionTest < Minitest::Test
     end
   end
 
+  def test_packaged_gem_updates_keep_their_shared_consumers
+    result = selected('tasks/gem_updates.rb')
+    assert_empty result.fetch('unknown_paths')
+    assert_equal selected('packages/api/gemset.nix').fetch('required_ids'), result.fetch('required_ids')
+    assert_includes result.fetch('required_ids'), 'services-up'
+  end
+
   def test_global_configuration_and_catalog_keep_shared_consumers
     expected = (selector.inventory.core_ids + selector.inventory.ids_for_layers(%w[mock wire])).uniq.sort
     %w[api/models/sys_config.rb api/lib/vpsadmin/api/i18n/catalog.rb].each do |path|
