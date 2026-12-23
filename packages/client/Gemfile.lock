@@ -30,7 +30,7 @@ GEM
     connection_pool (3.0.3)
     curses (1.7.0)
     domain_name (0.7.20261117)
-    drb (2.3.1)
+    drb (2.3.2)
     haveapi-client (0.33.0)
       activesupport (>= 7.0)
       highline (~> 3.1)
@@ -51,7 +51,7 @@ GEM
     mime-types (3.7.1)
       logger
       mime-types-data (~> 3.2025, >= 3.2025.0507)
-    mime-types-data (3.2026.1216)
+    mime-types-data (3.2026.1222)
     minitest (6.1.0)
       drb (~> 2.0)
       prism (>= 1.5, < 3)

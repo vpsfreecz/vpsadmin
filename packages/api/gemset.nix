@@ -287,10 +287,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "0ggnr8wsim1mccfpj78289pdalk2sljfwnlq0jx9d9z92ilymg4p";
+      sha256 = "1vqqwc4q38dwjpx57kxcsri5gmbvd4q1vdp5mkmkw2jwqbfkbi8l";
       type = "gem";
     };
-    version = "2.3.1";
+    version = "2.3.2";
   };
   faraday = {
     dependencies = [
@@ -642,10 +642,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "042639qdd6m9p009y65dxzl6dayxlkyasljhqqh7j8mcv62iaci3";
+      sha256 = "157s3ffrbxf0wcf1x5wnih2dk9v56sdy1dbg2qpvml6z8il89n09";
       type = "gem";
     };
-    version = "3.2026.1216";
+    version = "3.2026.1222";
   };
   mini_mime = {
     groups = [ "default" ];
