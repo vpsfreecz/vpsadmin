@@ -224,10 +224,10 @@ let
     "phpunit/php-code-coverage" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "phpunit-php-code-coverage-230cfdb723b368f9447e52d923ca5b87d5b8540e";
+        name = "phpunit-php-code-coverage-022e3b1a89074124fb67c4f5fb64bfe93ba6b3b1";
         src = fetchurl {
-          url = "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/230cfdb723b368f9447e52d923ca5b87d5b8540e";
-          sha256 = "00ls41mcfrp3yxwqlvb4qk3knr1r7dkzkyldnvrmqp51hjlrz434";
+          url = "https://api.github.com/repos/sebastianbergmann/php-code-coverage/zipball/022e3b1a89074124fb67c4f5fb64bfe93ba6b3b1";
+          sha256 = "17rx9cyiim4qa2s5haf6ijfnnfc5w5bfzbf3ssqq1yj739q8z7lx";
         };
       };
     };
@@ -274,10 +274,10 @@ let
     "phpunit/phpunit" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "phpunit-phpunit-a2cdcf8075540c754c30e74dfa1bb0d42713dca5";
+        name = "phpunit-phpunit-cec4af361fc0d39ea676e0320d8a74806c2730f7";
         src = fetchurl {
-          url = "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/a2cdcf8075540c754c30e74dfa1bb0d42713dca5";
-          sha256 = "0nq8njg7hyghi1qhd3rvpl5bpy1psm8iw9srm72kdj1iprscl935";
+          url = "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/cec4af361fc0d39ea676e0320d8a74806c2730f7";
+          sha256 = "0d803kyvdkiiyabpfizr0javl2chazfdspz5a9s7mm6pkkikbj1k";
         };
       };
     };
@@ -364,10 +364,10 @@ let
     "sebastian/global-state" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "sebastian-global-state-ba68ba79da690cf7eddefd3ce5b78b20b9ba9945";
+        name = "sebastian-global-state-4ea9e9a1af3cdab9ed0129c6e96fe10af5e0a946";
         src = fetchurl {
-          url = "https://api.github.com/repos/sebastianbergmann/global-state/zipball/ba68ba79da690cf7eddefd3ce5b78b20b9ba9945";
-          sha256 = "1v7v3smnb565mri4lwdzcfkk1vi7hkxrj3yf8sfmc71npwjzphs0";
+          url = "https://api.github.com/repos/sebastianbergmann/global-state/zipball/4ea9e9a1af3cdab9ed0129c6e96fe10af5e0a946";
+          sha256 = "0pa01fi25zhbcb8chhn4xr36jncr1nbyyjiv6i8qdwaihj0v2bzm";
         };
       };
     };
