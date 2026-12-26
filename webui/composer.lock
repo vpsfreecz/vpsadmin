@@ -312,16 +312,16 @@
         },
         {
             "name": "guzzlehttp/promises",
-            "version": "2.6.2",
+            "version": "2.6.3",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/promises.git",
-                "reference": "72e93ed2b1f3d8c09d1460c950bd5726face7ccd"
+                "reference": "3cecfccb76385ca591302f0b1ee66f57e1b63652"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/promises/zipball/72e93ed2b1f3d8c09d1460c950bd5726face7ccd",
-                "reference": "72e93ed2b1f3d8c09d1460c950bd5726face7ccd",
+                "url": "https://api.github.com/repos/guzzle/promises/zipball/3cecfccb76385ca591302f0b1ee66f57e1b63652",
+                "reference": "3cecfccb76385ca591302f0b1ee66f57e1b63652",
                 "shasum": ""
             },
             "require": {
@@ -376,7 +376,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/promises/issues",
-                "source": "https://github.com/guzzle/promises/tree/2.6.2"
+                "source": "https://github.com/guzzle/promises/tree/2.6.3"
             },
             "funding": [
                 {
@@ -392,7 +392,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-21T03:45:23+00:00"
+            "time": "2026-12-25T19:48:14+00:00"
         },
         {
             "name": "guzzlehttp/psr7",
@@ -1146,16 +1146,16 @@
         },
         {
             "name": "whichbrowser/parser",
-            "version": "v2.3.1",
+            "version": "v2.3.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/WhichBrowser/Parser-PHP.git",
-                "reference": "f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62"
+                "reference": "d410d4d6cfeebc828e45277f126704a93e464617"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/WhichBrowser/Parser-PHP/zipball/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62",
-                "reference": "f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62",
+                "url": "https://api.github.com/repos/WhichBrowser/Parser-PHP/zipball/d410d4d6cfeebc828e45277f126704a93e464617",
+                "reference": "d410d4d6cfeebc828e45277f126704a93e464617",
                 "shasum": ""
             },
             "require": {
@@ -1203,9 +1203,9 @@
             ],
             "support": {
                 "issues": "https://github.com/WhichBrowser/Parser-PHP/issues",
-                "source": "https://github.com/WhichBrowser/Parser-PHP/tree/v2.3.1"
+                "source": "https://github.com/WhichBrowser/Parser-PHP/tree/v2.3.2"
             },
-            "time": "2026-12-17T14:00:26+00:00"
+            "time": "2026-12-25T17:55:15+00:00"
         }
     ],
     "packages-dev": [

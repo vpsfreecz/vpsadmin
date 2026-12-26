@@ -52,10 +52,10 @@ let
     "guzzlehttp/promises" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "guzzlehttp-promises-72e93ed2b1f3d8c09d1460c950bd5726face7ccd";
+        name = "guzzlehttp-promises-3cecfccb76385ca591302f0b1ee66f57e1b63652";
         src = fetchurl {
-          url = "https://api.github.com/repos/guzzle/promises/zipball/72e93ed2b1f3d8c09d1460c950bd5726face7ccd";
-          sha256 = "1dwrkk02yxhjra8wj2z92d02ab6ij7pp6zwr24a14q4gvd0q944b";
+          url = "https://api.github.com/repos/guzzle/promises/zipball/3cecfccb76385ca591302f0b1ee66f57e1b63652";
+          sha256 = "12j4s0m4wr546b304i86qqqpjq5pfc31firyraxy88h52pd452nc";
         };
       };
     };
@@ -182,10 +182,10 @@ let
     "whichbrowser/parser" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "whichbrowser-parser-f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62";
+        name = "whichbrowser-parser-d410d4d6cfeebc828e45277f126704a93e464617";
         src = fetchurl {
-          url = "https://api.github.com/repos/WhichBrowser/Parser-PHP/zipball/f80fe3a3f5fb9ec9a3e520f08d4f51abb58e6a62";
-          sha256 = "0ig7r900gb29vyy2n0xxj52p0ckq80csww4yll9d7600wrazm9ac";
+          url = "https://api.github.com/repos/WhichBrowser/Parser-PHP/zipball/d410d4d6cfeebc828e45277f126704a93e464617";
+          sha256 = "1r1bfpmccpdslccy0ikwja2ghqccnprsgscpygijlxbmpmgqm1vf";
         };
       };
     };
