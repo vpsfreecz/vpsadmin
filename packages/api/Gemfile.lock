@@ -155,7 +155,7 @@ GEM
       net-protocol
     netrc (0.11.0)
     nio4r (2.8.1)
-    nokogiri (1.19.8)
+    nokogiri (1.20.0)
       mini_portile2 (~> 2.8.2)
       racc (~> 1.4)
     openssl (4.1.0)
@@ -164,7 +164,7 @@ GEM
     paper_trail (17.0.1)
       activerecord (>= 7.1)
       request_store (~> 1.4)
-    parallel (2.3.0)
+    parallel (2.3.1)
     parser (3.3.14.0)
       ast (~> 2.4.1)
       racc
@@ -296,7 +296,7 @@ GEM
       safety_net_attestation (~> 0.5.0)
       tpm-key_attestation (~> 0.14.0)
     webrick (1.9.2)
-    yard (0.9.47)
+    yard (0.9.49)
 
 PLATFORMS
   ruby
