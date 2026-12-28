@@ -81,10 +81,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "17i6g4fv30vvspyrj44whsyyqn5kpy86sq0v0isjm2chc76adxhk";
+      sha256 = "1pa74schhmdwrgm302s35hxzb40rgj930z9kns3rdz3vra99bxhk";
       type = "gem";
     };
-    version = "0.7.20261117";
+    version = "0.7.20261223";
   };
   drb = {
     groups = [ "default" ];
