@@ -152,6 +152,57 @@ RSpec.describe 'VpsAdmin::Supervisor::Node::Rpc::Handler' do
   end
 
   describe '#list_vps_status_check' do
+    def create_status_vps!(**attributes)
+      _, dip = create_dataset_with_pool!(
+        user: user,
+        pool: SpecSeed.pool,
+        name: "status-#{SecureRandom.hex(4)}"
+      )
+      create_vps!(dataset_in_pool: dip).tap { |vps| vps.update!(attributes) }
+    end
+
+    it 'returns exact shared polling and manual-hook targets without arguments' do
+      active = create_status_vps!(manage_hostname: false, autostart_enable: true)
+      suspended = create_status_vps!(object_state: :suspended, manage_hostname: true, autostart_enable: false)
+      retained = create_status_vps!(object_state: :soft_delete, manage_hostname: false, autostart_enable: true)
+      retained_disabled = create_status_vps!(object_state: :soft_delete, manage_hostname: true, autostart_enable: false)
+
+      expect(handler.list_vps_status_check).to contain_exactly(
+        { id: active.id, read_hostname: true, autostart_enable: true, pool_fs: SpecSeed.pool.filesystem },
+        { id: suspended.id, read_hostname: false, autostart_enable: false, pool_fs: SpecSeed.pool.filesystem },
+        { id: retained.id, read_hostname: false, autostart_enable: true, pool_fs: SpecSeed.pool.filesystem },
+        { id: retained_disabled.id, read_hostname: false, autostart_enable: false, pool_fs: SpecSeed.pool.filesystem }
+      )
+    end
+
+    it 'excludes unconfirmed, destroyed and foreign-node VPSes without dropping eligible peers' do
+      eligible = create_status_vps!
+      create_status_vps!(object_state: :hard_delete)
+      create_status_vps!(object_state: :deleted)
+      create_status_vps!(object_state: :soft_delete, confirmed: :confirm_create)
+      create_status_vps!(object_state: :soft_delete, confirmed: :confirm_destroy)
+      create_status_vps!(object_state: :soft_delete, node: SpecSeed.other_node)
+
+      expect(handler.list_vps_status_check).to eq(
+        [{ id: eligible.id, read_hostname: false, autostart_enable: false, pool_fs: SpecSeed.pool.filesystem }]
+      )
+    end
+
+    it 'warns and skips a retained VPS with a missing pool without dropping eligible peers' do
+      eligible = create_status_vps!(object_state: :soft_delete)
+      invalid = create_status_vps!(object_state: :soft_delete)
+      invalid.dataset_in_pool.update_column(:pool_id, Pool.maximum(:id) + 10_000)
+
+      allow(handler).to receive(:warn)
+      expect(handler.list_vps_status_check).to eq(
+        [{ id: eligible.id, read_hostname: false, autostart_enable: false, pool_fs: SpecSeed.pool.filesystem }]
+      )
+      expect(handler).to have_received(:warn).with(
+        "Node::Rpc#list_vps_status_check: skipping VPS #{invalid.id} " \
+        "on node #{node.id}, missing dataset_in_pool/pool"
+      )
+    end
+
     it 'skips vpses with a missing dataset_in_pool' do
       _, valid_dip = create_dataset_with_pool!(
         user: user,
@@ -170,9 +221,16 @@ RSpec.describe 'VpsAdmin::Supervisor::Node::Rpc::Handler' do
       invalid_vps.update_column(:dataset_in_pool_id, nil)
       result = nil
 
+      allow(handler).to receive(:warn)
+
       expect do
         result = handler.list_vps_status_check
       end.not_to raise_error
+
+      expect(handler).to have_received(:warn).with(
+        "Node::Rpc#list_vps_status_check: skipping VPS #{invalid_vps.id} " \
+        "on node #{node.id}, missing dataset_in_pool/pool"
+      )
 
       expect(result).to contain_exactly(
         {

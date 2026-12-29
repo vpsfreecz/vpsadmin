@@ -116,6 +116,49 @@ The service manager can start nodectld again after `nodectl stop`.
 running software. In minimal mode, OS-release and export-mount updates are
 disabled.
 
+## VPS status and script-hook refreshes
+
+Status polling and `nodectl update script-hooks [vps...]` share the supervisor's
+[list of confirmed VPSes](../../api/lib/vpsadmin/supervisor/node/rpc.rb)
+assigned to the requesting node. Eligible states are active, suspended and
+soft-deleted; hard-deleted and deleted VPSes are excluded. The supervisor logs
+a warning and skips a VPS with a missing dataset/pool filesystem, without
+dropping other eligible VPSes.
+
+A soft-deleted VPS retains its dataset and can run again without revival. Status
+reports record its observed running or stopped state and available metrics, but
+do not revive it, enable resource uses, synchronize its hostname or disable its
+autostart setting after a halt. The displayed state is the last saved sample,
+not a live probe. Missing, ambiguous or transitional container observations do
+not imply a stop. Check sample freshness before relying on the displayed state.
+
+Polling does not install hooks. An explicit `nodectl update script-hooks` with
+no IDs refreshes every eligible VPS on that node, including stopped or running
+soft-deleted VPSes. With IDs, it refreshes only those on the eligible list.
+The [hook updater](../../libnodectld/lib/nodectld/remote_commands/update.rb)
+replaces `veth-up`, plus `pre-start` and `post-mount` when the VPS configuration
+contains mounts. It writes the host-side hook tree without starting, stopping
+or reviving a container. It requires a writable pool and valid inputs. The
+fleet update is not atomic: if it fails partway, inspect the affected IDs
+before retrying or repairing their hooks.
+
+### Supervisor compatibility and rollback
+
+Enabling retained-VPS polling requires no node update or database migration.
+Existing node clients accept replies with or without retained VPSes. RPC
+workers that omit retained VPSes give uneven status coverage and manual hook
+targets when mixed with workers that include them. Activate status consumers
+with the retained-VPS policy guards before widening RPC selection, or switch
+the workers together. Avoid manual hook refreshes until the workers are
+consistent. Monitor sample freshness, RPC errors, queue lag, status
+history/metrics load and autostart discrepancies.
+
+To roll back, restore the previous selection first, drain outstanding status
+reports while keeping the guards, then restore the previous status consumers.
+Stored samples remain readable but may become stale again. This does not undo
+manual hook writes; inspect partial updates separately before an authorized
+repair.
+
 ## Package inputs and service restarts
 
 The node package set retains the complete source tree for each Ruby gem it uses:
