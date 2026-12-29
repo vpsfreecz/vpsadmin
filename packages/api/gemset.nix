@@ -552,10 +552,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1vx6xrrc3vp7vaia4m0gkjir6xbyr537l44qj08d0dv44m0fwgmf";
+      sha256 = "1mswn2758dmgfnpcfwsjkxdmvvzxfsxqjsmnm8siqp3q0c5cd6fv";
       type = "gem";
     };
-    version = "3.5.0";
+    version = "3.6.0";
   };
   language_server-protocol = {
     groups = [
