@@ -219,14 +219,16 @@ module VpsAdmin::Supervisor
       end
 
       def list_vps_status_check
+        # Shared by status polling and explicit script-hook updates. Retained
+        # VPSes can run without revival and need observation and current hooks.
         ::Vps
           .where(
             node: @node,
-            object_state: %w[active suspended],
+            object_state: %w[active suspended soft_delete],
             confirmed: ::Vps.confirmed(:confirmed)
           ).left_outer_joins(dataset_in_pool: :pool)
           .select(
-            'vpses.id, vpses.manage_hostname, vpses.autostart_enable, ' \
+            'vpses.id, vpses.object_state, vpses.manage_hostname, vpses.autostart_enable, ' \
             'pools.filesystem AS pool_fs'
           )
           .filter_map do |vps|
@@ -242,7 +244,7 @@ module VpsAdmin::Supervisor
 
             {
               id: vps.id,
-              read_hostname: !vps.manage_hostname,
+              read_hostname: !vps.soft_delete? && !vps.manage_hostname,
               autostart_enable: vps.autostart_enable,
               pool_fs:
             }

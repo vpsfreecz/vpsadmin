@@ -60,7 +60,9 @@ module VpsAdmin::Supervisor
           cpu_idle: ((cpus * 100.0) - new_status['cpu_usage']) / cpus
         )
 
-        ::Vps.where(id: current_status.vps_id).update_all(hostname: new_status['hostname']) if new_status['hostname']
+        if new_status['hostname'] && !current_status.vps.soft_delete?
+          ::Vps.where(id: current_status.vps_id).update_all(hostname: new_status['hostname'])
+        end
       else
         current_status.assign_attributes(
           uptime: nil,
@@ -76,7 +78,7 @@ module VpsAdmin::Supervisor
       if current_status.status && !current_status.is_running && current_status.halted
         current_status.halted = false
 
-        if current_status.vps.autostart_enable
+        if current_status.vps.autostart_enable && !current_status.vps.soft_delete?
           begin
             TransactionChains::Vps::Autostart.fire2(
               args: [current_status.vps],
