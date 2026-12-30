@@ -206,10 +206,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "157s3ffrbxf0wcf1x5wnih2dk9v56sdy1dbg2qpvml6z8il89n09";
+      sha256 = "132knfw7fg9mjcq1syqsj31lbxkgqjywj9s4ygykycjw2vbi6ki0";
       type = "gem";
     };
-    version = "3.2026.1222";
+    version = "3.2026.1229";
   };
   minitest = {
     dependencies = [
@@ -306,10 +306,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "0saldf4kdq8d6fipcnfjq8bj9hkwv2vg98y6rc2rh4c8jxnz2ky6";
+      sha256 = "1pnjbmg2c2qbplykyy1w8m9cdb9yicjaa99j3x08ap3axxal7336";
       type = "gem";
     };
-    version = "3.13.7";
+    version = "3.13.8";
   };
   rspec-expectations = {
     dependencies = [
@@ -323,10 +323,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "0d9gs81alv270yxfx8082g6z4f301ifdnzx8hl6mpzv7sfk8qlxz";
+      sha256 = "1j3hhpk22db6k0bprh14hij0fqfikc3xi9az4mv4h820fpvzh9sx";
       type = "gem";
     };
-    version = "3.13.6";
+    version = "3.13.7";
   };
   rspec-mocks = {
     dependencies = [
@@ -340,10 +340,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "0c1acydkadw3r27vx07glfldasgc1bwcxairc359hq2a0prpyp7a";
+      sha256 = "0wf3ympcij159anajjq6nf5awl5j1s1c4bmcj9hlcvjcgi89hqbr";
       type = "gem";
     };
-    version = "3.13.9";
+    version = "3.13.10";
   };
   rspec-support = {
     groups = [
@@ -353,10 +353,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1mpzl1c5537wd36h4m1g2rvwbz2xlchfgpv3k2fkwzlv60q005p4";
+      sha256 = "1qck3qwrlm9dl6jcj6v4s7aj0w4hfhgs59lh1q6mwjdmxhcm6awl";
       type = "gem";
     };
-    version = "3.13.8";
+    version = "3.13.9";
   };
   ruby-progressbar = {
     groups = [ "default" ];
