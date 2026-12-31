@@ -552,10 +552,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1mswn2758dmgfnpcfwsjkxdmvvzxfsxqjsmnm8siqp3q0c5cd6fv";
+      sha256 = "00k7vdvwdjcvgc8vc8iynjfib8rz53f7ddjiqzdh1ln72s6qqb7k";
       type = "gem";
     };
-    version = "3.6.0";
+    version = "3.6.1";
   };
   language_server-protocol = {
     groups = [
@@ -1296,10 +1296,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "14f0cxrdc5syginbn81iwc2g1ni42kbiwjg0ad74yqrh0g7pxqrv";
+      sha256 = "1asks7852dj9xjskm2fij8d4k116q5fcil9pczav273k7rx2iwcv";
       type = "gem";
     };
-    version = "3.11.0";
+    version = "3.12.0";
   };
   ruby-progressbar = {
     groups = [
