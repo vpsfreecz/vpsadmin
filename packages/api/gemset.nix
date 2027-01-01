@@ -541,10 +541,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1jgivknk82sbcsqxpr96c9iqmp2wkhqpf38w9bby3s927qf7rqwp";
+      sha256 = "0gb4rfsz8zk6cj305fhj6j9w2vqxh3ai88sjnh8sj3hjj4f4gxjy";
       type = "gem";
     };
-    version = "1.17.2";
+    version = "1.17.3";
   };
   jwt = {
     dependencies = [ "base64" ];
@@ -1090,10 +1090,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1fyd9y5l4zd4w8ws3sp0yjf0v7p4qykkjx4y9bxx75plrqkwqxay";
+      sha256 = "02ql1qbbpwmfwqw9r859n0dsxxwwa35sn255snjdvv0k9cmqzf54";
       type = "gem";
     };
-    version = "2.14.1";
+    version = "2.14.2";
   };
   reline = {
     dependencies = [ "io-console" ];
