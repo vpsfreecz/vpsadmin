@@ -334,10 +334,10 @@ let
     "sebastian/exporter" = {
       targetDir = "";
       src = composerEnv.buildZipPackage {
-        name = "sebastian-exporter-24a3b69bba4a12ab615fca9d34680c5598d9ab7a";
+        name = "sebastian-exporter-cc63260c79808223cd6400283e066b62f1d2cd0b";
         src = fetchurl {
-          url = "https://api.github.com/repos/sebastianbergmann/exporter/zipball/24a3b69bba4a12ab615fca9d34680c5598d9ab7a";
-          sha256 = "0vhkkd38y8r6dcmhnwjrrm88cjbak3xlmmsw0g8gsph4plsp61yp";
+          url = "https://api.github.com/repos/sebastianbergmann/exporter/zipball/cc63260c79808223cd6400283e066b62f1d2cd0b";
+          sha256 = "1nd1dqv602lk845xxv4cmrzd27fdzn47da5ms0swcz15krwdxyxj";
         };
       };
     };
