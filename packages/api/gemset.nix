@@ -871,10 +871,10 @@
     platforms = [ ];
     source = {
       remotes = [ "https://rubygems.org" ];
-      sha256 = "1jibadlm6r5z9x0cdgs6qca2wx5qr8v1z7sra0p5dzxdblplvv1w";
+      sha256 = "0l7k016hwfhqnr95gp95h6s20zz8mbh3lzn43psj1fj5x7c6pi2h";
       type = "gem";
     };
-    version = "2.3.1";
+    version = "2.4.0";
   };
   parser = {
     dependencies = [

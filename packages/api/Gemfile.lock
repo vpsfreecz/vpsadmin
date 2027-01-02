@@ -164,7 +164,7 @@ GEM
     paper_trail (17.0.1)
       activerecord (>= 7.1)
       request_store (~> 1.4)
-    parallel (2.3.1)
+    parallel (2.4.0)
     parser (3.3.14.0)
       ast (~> 2.4.1)
       racc
