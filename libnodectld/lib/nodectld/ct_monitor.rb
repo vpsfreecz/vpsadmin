@@ -82,11 +82,11 @@ module NodeCtld
           send_event(vps_id, 'exit', { 'exit_type' => event[:opts][:exit_type] })
         end
 
-      when 'osctl_oomd'
+      when 'osctl_oomd', 'osguard_oom'
         vps_id = event[:opts][:id].to_i
 
         if vps_id > 0
-          log(:info, "osctl-oomd action #{event[:opts][:action]} on VPS #{vps_id}")
+          log(:info, "#{event[:type]} action #{event[:opts][:action]} on VPS #{vps_id}")
           send_event(
             vps_id,
             'oomd',

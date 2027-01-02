@@ -173,6 +173,14 @@ resources and fields before enabling the feature. Members cannot change settings
 
 ## Source, ownership and time boundaries
 
+`CtMonitor` accepts the legacy `osctl_oomd` event and OsGuard's `osguard_oom`
+event. It forwards both as `oomd` VPS events, preserving the producer's action
+and original timestamp. Incidents retain the `oomd` codename for both `restart`
+and `stop`; existing identity and deduplication rules apply.
+
+Run a node reader that accepts both event names before enabling the
+`osguard_oom` producer. Readers that accept only `osctl_oomd` ignore the new event.
+
 The initial site selector requires `node_vps_event` provenance, source key/node,
 `restart`/`stop` action and `oomd` codename. Ingestion validates the current node.
 Saved source-node attribution survives later VPS migration. The unique key includes
